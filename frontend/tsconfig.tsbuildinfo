@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/components/citydioramacanvas.tsx","./src/components/commandpalette.tsx","./src/components/diplomacyandtechview.tsx","./src/components/onboardingview.tsx","./src/components/throneroomview.tsx","./src/components/warfareview.tsx","./src/components/worldmapcanvas.tsx"],"version":"5.9.3"}
