@@ -1,0 +1,11 @@
+# Binaries & build artifacts
+backend/bin/
+backend/sumer-server
+frontend/dist/
+frontend/node_modules/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+.env
+.env.local
