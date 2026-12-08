@@ -229,8 +229,8 @@ var Buildings = map[BuildingType]BuildingSpec{
 	BldgZiggurat: {
 		ID: BldgZiggurat, Name: "Great Ziggurat", SumerianName: "E-temen",
 		Description: "City heart, Patron favor, storage capacity, and Act IV Wonder tiers (Tier 7 wins Divine Kingship).",
-		MaxLevel: 7, BaseCost: Resources{Mudbrick: 260, Barley: 140, Bitumen: 90, Silver: 80, Cedar: 15},
-		CostGrowth: 1.75, BaseSeconds: 45,
+		MaxLevel: 7, BaseCost: Resources{Mudbrick: 240, Barley: 140, Bitumen: 80, Silver: 75},
+		CostGrowth: 1.65, BaseSeconds: 30,
 	},
 	BldgCanalSluice: {
 		ID: BldgCanalSluice, Name: "Canal Sluice & Drainage", SumerianName: "Pa-gal",
@@ -313,9 +313,9 @@ func BuildingUpgradeCost(bt BuildingType, nextLevel int, deity PatronDeity) Reso
 	if bt == BldgCanalSluice && d.DrainageCostMult > 0 {
 		cost = cost.Scale(d.DrainageCostMult)
 	}
-	// Upper Ziggurat tiers (4+) require escalating Sacred Cedar
-	if bt == BldgZiggurat && nextLevel >= 4 {
-		cost.Cedar += float64((nextLevel - 3) * 60)
+	// Upper Ziggurat tiers (3+) require escalating Sacred Cedar
+	if bt == BldgZiggurat && nextLevel >= 3 {
+		cost.Cedar += float64((nextLevel - 2) * 45)
 	}
 	return cost
 }

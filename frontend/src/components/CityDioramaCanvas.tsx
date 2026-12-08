@@ -312,9 +312,9 @@ export function CityDioramaCanvas({ city, selectedBuilding, onSelectBuilding }: 
           g.on('pointertap', () => onSelectRef.current(slot.id));
           buildingLayer.addChild(g);
 
-          // Crisp level badge on Ziggurat & selected district
+          // Crisp level badge cleanly elevated above the Ziggurat braziers / selected district
           if (isSel || slot.id === 'ziggurat') {
-            const p = iso(slot.gx + slot.gw * 0.5, slot.gy + slot.gd * 0.5, slot.id === 'ziggurat' ? 28 + lvl * 11 : 28);
+            const p = iso(slot.gx + slot.gw * 0.5, slot.gy + slot.gd * 0.5, slot.id === 'ziggurat' ? 44 + lvl * 11 : 34);
             const txt = new Text({
               text: `${slot.label} · Lv ${lvl}`,
               style: new TextStyle({
@@ -326,7 +326,7 @@ export function CityDioramaCanvas({ city, selectedBuilding, onSelectBuilding }: 
               }),
             });
             txt.anchor.set(0.5, 1);
-            txt.position.set(p.x, p.y - 4);
+            txt.position.set(p.x, p.y - 6);
             labelLayer.addChild(txt);
           }
         }

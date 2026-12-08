@@ -99,16 +99,29 @@ func (e *Engine) RegisterPlayer(ctx context.Context, in RegisterInput) (*store.P
 	}
 	defer tx.Rollback(ctx)
 
-	// Pick an open fertile alluvial hex along the Two Rivers
+	// Pick an open fertile alluvial hex along the Two Rivers with clean spacing from existing cities
 	var spawnQ, spawnR int
 	err = tx.QueryRow(ctx, `
-		SELECT q, r FROM map_tiles
-		WHERE season_id = $1 AND kind = 'alluvial' AND city_id = '' AND r BETWEEN 8 AND 26
-		ORDER BY water_pressure DESC, ABS(r - 17) ASC, q ASC
+		SELECT mt.q, mt.r FROM map_tiles mt
+		WHERE mt.season_id = $1 AND mt.kind = 'alluvial' AND mt.city_id = '' AND mt.r BETWEEN 7 AND 27
+		  AND NOT EXISTS (
+		    SELECT 1 FROM cities c2
+		    WHERE c2.season_id = $1 AND ABS(c2.q - mt.q) + ABS(c2.r - mt.r) < 4
+		  )
+		ORDER BY mt.water_pressure DESC, ABS(mt.r - 16) ASC, mt.q ASC
 		LIMIT 1
 		FOR UPDATE`, store.DefaultSeasonID).Scan(&spawnQ, &spawnR)
 	if err != nil {
-		return nil, nil, "", fmt.Errorf("find open alluvial spawn hex: %w", err)
+		// Fallback without spacing constraint if shard is dense
+		err = tx.QueryRow(ctx, `
+			SELECT q, r FROM map_tiles
+			WHERE season_id = $1 AND kind = 'alluvial' AND city_id = '' AND r BETWEEN 6 AND 28
+			ORDER BY water_pressure DESC, ABS(r - 16) ASC, q ASC
+			LIMIT 1
+			FOR UPDATE`, store.DefaultSeasonID).Scan(&spawnQ, &spawnR)
+		if err != nil {
+			return nil, nil, "", fmt.Errorf("find open alluvial spawn hex: %w", err)
+		}
 	}
 
 	_, err = tx.Exec(ctx, `
@@ -1227,7 +1240,7 @@ func (e *Engine) executeEvent(ctx context.Context, eventID string) error {
 				ev.SeasonID,
 				fmt.Sprintf("Battle of %s: %s Prevails", dst.Name, map[string]string{"attacker": src.Name, "defender": dst.Name}[report.Winner]),
 				fmt.Sprintf("%s clashed with %s across the %s (power ratio %.2fx). Enki's Mercy recovered %d defending wounded.",
-					src.Name, dst.Name, report.Terrain, report.PowerRatio, report.DefenderWounded.Total()),
+					src.Name, dst.Name, strings.ReplaceAll(string(report.Terrain), "_", " "), report.PowerRatio, report.DefenderWounded.Total()),
 			)
 		}
 	}
@@ -1394,7 +1407,7 @@ func (e *Engine) ProposeClayContract(ctx context.Context, playerID, targetPlayer
 	_, _ = e.Store.DB.Exec(ctx, `INSERT INTO chronicle_entries (season_id, category, title, body) VALUES ($1,'diplomacy',$2,$3)`,
 		store.DefaultSeasonID,
 		fmt.Sprintf("Clay Contract Sealed: %s & %s", p1.DisplayName, p2.DisplayName),
-		fmt.Sprintf("A binding %s tablet has been stamped: %s", contractType, terms),
+		fmt.Sprintf("A binding %s tablet has been stamped: %s", strings.ReplaceAll(contractType, "_", " "), terms),
 	)
 	return c, nil
 }

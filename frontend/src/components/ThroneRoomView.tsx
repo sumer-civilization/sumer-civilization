@@ -247,7 +247,7 @@ export function ThroneRoomView({ me, catalog, onRefresh, onToast }: Props) {
                             >
                               {Object.entries(TIER_INFO).map(([k, v]) => (
                                 <option key={k} value={k}>
-                                  {v.label}
+                                  {v.label.replace(' (Read-Only)', '').replace(' (Default)', '').replace(' (Full)', '')}
                                 </option>
                               ))}
                             </select>

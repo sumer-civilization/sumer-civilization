@@ -38,7 +38,7 @@ function tileFill(kind: string, isFlooded: boolean): number {
 
 export function WorldMapCanvas({ tiles, playerCityId, selectedTile, onSelectTile }: Props) {
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(1.2);
   const tilesRef = useRef(tiles);
   const selRef = useRef(selectedTile);
   const playerCityRef = useRef(playerCityId);
@@ -80,11 +80,12 @@ export function WorldMapCanvas({ tiles, playerCityId, selectedTile, onSelectTile
       const labelLayer = new Container();
       world.addChild(mapG, overlayG, labelLayer);
 
-      // Center on the player's capital or heart of Sumer
+      // Center on the player's capital or heart of Sumer at 1.2x comfortable zoom
       const focusTile = tilesRef.current.find((t) => t.city_id === playerCityRef.current) || { q: 16, r: 16 };
       const fx = (focusTile.q - focusTile.r) * (HEX_W * 0.5);
       const fy = (focusTile.q + focusTile.r) * (HEX_H * 0.5);
-      world.position.set(app.screen.width * 0.5 - fx, app.screen.height * 0.5 - fy);
+      world.scale.set(1.2);
+      world.position.set(app.screen.width * 0.5 - fx * 1.2, app.screen.height * 0.5 - fy * 1.2);
 
       const drawMap = () => {
         mapG.clear();

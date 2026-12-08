@@ -205,7 +205,7 @@ func ResolveBattle(attacker, defender ArmyForce, ctx BattleContext) BattleReport
 	phases := []StelePhaseFrame{
 		{
 			Phase: 1, Name: "Skirmish & Volley",
-			Narrative:     fmt.Sprintf("Slingers and rampart towers loose bronze-tipped volleys across the %s.", ctx.Terrain),
+			Narrative:     fmt.Sprintf("Slingers and rampart towers loose bronze-tipped volleys across the %s.", humanTerrain(ctx.Terrain)),
 			AttackerPower: round2(p1Atk * atkMorale),
 			DefenderPower: round2(p1Def * defMorale),
 		},
@@ -398,6 +398,17 @@ func shockNarrative(bluntedByPhalanx, boggedInMarsh bool) string {
 		return "Disciplined Phalanx spear-walls hold firm against the thunder of Kunga battle-carts."
 	}
 	return "Four-wheeled Kunga battle-carts crash into enemy ranks with bronze javelins flying."
+}
+
+func humanTerrain(t TerrainType) string {
+	switch t {
+	case TerrainPlain:
+		return "alluvial plain"
+	case TerrainRiverCrossing:
+		return "river crossing"
+	default:
+		return string(t)
+	}
 }
 
 func capitalize(s string) string {
