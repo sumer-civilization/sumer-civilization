@@ -8,7 +8,8 @@ var x: int = 0            ## west-most tile of the (rotated) footprint
 var y: int = 0            ## north-most tile of the (rotated) footprint
 var rot: int = 0          ## quarter turns clockwise seen from above, 0..3
 var level: int = 1        ## e.g. Ziggurat tier 1..7, house tier 1..3
-var progress: float = 1.0 ## construction progress 0..1; < 1.0 means still being built
+var progress: float = 1.0 ## initial construction progress 0..1; < 1.0 means still being built
+var upgrade_progress: float = 0.0 ## 0..1 while level+1 is under construction, otherwise 0
 var workers: int = 0      ## citizens currently assigned
 var farm_mode: int = 2    ## BasinGrid.FarmMode, only used by farmland
 var flooded: bool = false ## footprint is under water
@@ -42,7 +43,7 @@ static func rotated_footprint(def: Dictionary, rotation: int) -> Vector2i:
 func to_dict() -> Dictionary:
 	return {
 		"id": id, "type": String(type), "x": x, "y": y, "rot": rot, "level": level,
-		"progress": progress, "workers": workers, "farm_mode": farm_mode,
+		"progress": progress, "upgrade_progress": upgrade_progress, "workers": workers, "farm_mode": farm_mode,
 		"flooded": flooded, "state": state,
 	}
 
@@ -55,6 +56,7 @@ func from_dict(data: Dictionary) -> void:
 	rot = int(data.get("rot", 0))
 	level = int(data.get("level", 1))
 	progress = float(data.get("progress", 1.0))
+	upgrade_progress = float(data.get("upgrade_progress", 0.0))
 	workers = int(data.get("workers", 0))
 	farm_mode = int(data.get("farm_mode", 2))
 	flooded = bool(data.get("flooded", false))

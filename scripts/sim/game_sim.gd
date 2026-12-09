@@ -391,12 +391,12 @@ func max_canal_elevation() -> int:
 
 
 func refresh_hydrology() -> void:
-	Hydrology.recompute(grid, river_level, max_canal_elevation())
+	Hydrology.recompute(grid, river_level, max_canal_elevation(), mod(&"river_flow_add"))
 	grid.notify_changed(&"hydrology")
 
 
 func _canals_changed() -> void:
-	Hydrology.recompute(grid, river_level, max_canal_elevation())
+	Hydrology.recompute(grid, river_level, max_canal_elevation(), mod(&"river_flow_add"))
 	grid.notify_changed(&"terrain")
 
 

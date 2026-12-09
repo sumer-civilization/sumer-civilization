@@ -103,6 +103,22 @@ func to_data_image() -> Image:
 	return Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBA8, bytes)
 
 
+## Packs per-tile layout for shaders: R = elevation / MAX_ELEVATION, G = farm_mode / 3,
+## B = channel kind / 4 (0 land, 1 river, 2 canal, 3 open sluice, 4 closed sluice),
+## A = 1 when a building occupies the tile.
+func to_layout_image() -> Image:
+	var bytes := PackedByteArray()
+	bytes.resize(TILE_COUNT * 4)
+	for i in TILE_COUNT:
+		var o := i * 4
+		bytes[o] = elevation[i] * 255 / MAX_ELEVATION
+		bytes[o + 1] = farm_mode[i] * 85
+		var kind := 1 if river[i] != 0 else (canal[i] + 1 if canal[i] != 0 else 0)
+		bytes[o + 2] = kind * 255 / 4
+		bytes[o + 3] = 255 if building[i] != 0 else 0
+	return Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBA8, bytes)
+
+
 func to_dict() -> Dictionary:
 	return {
 		"size": SIZE,

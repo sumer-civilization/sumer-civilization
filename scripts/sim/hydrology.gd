@@ -9,9 +9,10 @@ const NEIGHBORS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0,
 
 ## Recomputes grid.water_flow and grid.moisture from the river through open canals.
 ## Does not emit grid.changed (callers do).
-static func recompute(grid: BasinGrid, river_level: float = 1.0, _max_canal_elevation: int = 2) -> void:
+## River tiles carry clamp(100 * river_level + flow_add, 0, 100).
+static func recompute(grid: BasinGrid, river_level: float = 1.0, _max_canal_elevation: int = 2, flow_add: float = 0.0) -> void:
 	var size := BasinGrid.SIZE
-	var source := clampi(int(round(100.0 * river_level)), 0, 100)
+	var source := clampi(int(round(100.0 * river_level + flow_add)), 0, 100)
 	var queue: Array[int] = []
 	for i in BasinGrid.TILE_COUNT:
 		grid.water_flow[i] = source if grid.river[i] != 0 else 0
