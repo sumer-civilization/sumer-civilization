@@ -1,0 +1,41 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="SUMER: River of Decrees"
+config/description="Singleplayer narrative hydraulic city-builder set in Early Bronze Age Mesopotamia."
+run/main_scene="res://scenes/world_basin.tscn"
+config/features=PackedStringArray("4.5", "Forward Plus")
+
+[autoload]
+
+InputActions="*res://scripts/autoload/input_actions.gd"
+SimClock="*res://scripts/autoload/sim_clock.gd"
+CampaignState="*res://scripts/autoload/campaign_state.gd"
+DevCapture="*res://scripts/autoload/dev_capture.gd"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=0
+gdscript/warnings/integer_division=0
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
