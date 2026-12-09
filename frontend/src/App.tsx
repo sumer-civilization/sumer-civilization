@@ -21,6 +21,68 @@ import type {
 
 type TabID = 'city' | 'map' | 'war' | 'diplomacy' | 'throne';
 
+function getDistrictPreviewUrl(buildingId: string, city: City): string {
+  if (buildingId === 'ziggurat') {
+    const lvl = city.buildings.ziggurat || 1;
+    if (lvl >= 5) return '/assets/sprites/city/ziggurat_tier3.png';
+    if (lvl >= 3) return '/assets/sprites/city/ziggurat_tier2.png';
+    return '/assets/sprites/city/ziggurat_tier1.png';
+  }
+  if (buildingId === 'rampart') return '/assets/sprites/city/rampart_tower.png';
+  if (buildingId === 'barley_terraces') {
+    if (city.farming_mode === 'fallow_flush') return '/assets/sprites/city/barley_fallow.png';
+    return city.salinity >= 0.35 ? '/assets/sprites/city/barley_salted.png' : '/assets/sprites/city/barley_lush.png';
+  }
+  return `/assets/sprites/city/${buildingId}.png`;
+}
+
+function ResourceGlyph({ kind }: { kind: 'barley' | 'mudbrick' | 'bitumen' | 'bronze' | 'silver' | 'cedar' }) {
+  switch (kind) {
+    case 'barley':
+      return (
+        <svg className="res-glyph" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 14V3M8 5L5 3M8 5l3-2M8 8L4.5 6M8 8l3.5-2M8 11L5 9M8 11l3-2" stroke="#9ec44e" strokeWidth="1.5" strokeLinecap="square" fill="none" />
+        </svg>
+      );
+    case 'mudbrick':
+      return (
+        <svg className="res-glyph" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 7l6-3.5L14 7 8 10.5 2 7z" fill="#e0b072" />
+          <path d="M2 7v4l6 3.5v-4L2 7z" fill="#b37b42" />
+          <path d="M14 7v4l-6 3.5v-4L14 7z" fill="#855529" />
+        </svg>
+      );
+    case 'bitumen':
+      return (
+        <svg className="res-glyph" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 2.2C6 5.4 4 7.8 4 10.3a4 4 0 0 0 8 0C12 7.8 10 5.4 8 2.2z" fill="#3a332e" stroke="#a68a6a" strokeWidth="1.2" />
+          <circle cx="6.8" cy="10.2" r="1" fill="#8b7d72" />
+        </svg>
+      );
+    case 'bronze':
+      return (
+        <svg className="res-glyph" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 11.5L5.2 6h5.6L13 11.5H3z" fill="#d9873c" stroke="#f7c873" strokeWidth="1" />
+          <path d="M5.5 7.5h5" stroke="#ffe19e" strokeWidth="1.2" />
+        </svg>
+      );
+    case 'silver':
+      return (
+        <svg className="res-glyph" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="4.6" fill="none" stroke="#d8dee6" strokeWidth="2" />
+          <circle cx="8" cy="8" r="2.2" fill="none" stroke="#8a97a6" strokeWidth="1" />
+        </svg>
+      );
+    case 'cedar':
+      return (
+        <svg className="res-glyph" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 2.5L4.5 6.5h7L8 2.5zM3.5 9.5h9L8 5.2 3.5 9.5zM3 12.2h10L8 8.2 3 12.2z" fill="#528a42" />
+          <rect x="7" y="12" width="2" height="2.5" fill="#8a5a32" />
+        </svg>
+      );
+  }
+}
+
 export function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [me, setMe] = useState<MePayload | null>(null);
@@ -250,21 +312,25 @@ export function App() {
 
       <section className="resource-bar" aria-label="Empire resources">
         <div className="res-cell">
+          <ResourceGlyph kind="barley" />
           <span>Barley</span>
           <strong className="tabular">{Math.floor(liveResources.barley)}</strong>
           <em>{city.rates.barley_net_per_hr >= 0 ? `+${Math.round(city.rates.barley_net_per_hr)}/h` : `${Math.round(city.rates.barley_net_per_hr)}/h`}</em>
         </div>
         <div className="res-cell">
+          <ResourceGlyph kind="mudbrick" />
           <span>Mudbrick</span>
           <strong className="tabular">{Math.floor(liveResources.mudbrick)}</strong>
           <em>+{Math.round(city.rates.mudbrick_per_hr)}/h</em>
         </div>
         <div className="res-cell">
+          <ResourceGlyph kind="bitumen" />
           <span>Bitumen</span>
           <strong className="tabular">{Math.floor(liveResources.bitumen)}</strong>
           <em>+{Math.round(city.rates.bitumen_per_hr)}/h</em>
         </div>
         <div className="res-cell">
+          <ResourceGlyph kind="bronze" />
           <span>Bronze</span>
           <strong className="tabular">{Math.floor(liveResources.bronze)}</strong>
           <em>
@@ -272,11 +338,13 @@ export function App() {
           </em>
         </div>
         <div className="res-cell">
+          <ResourceGlyph kind="silver" />
           <span>Silver</span>
           <strong className="tabular">{Math.floor(liveResources.silver)}</strong>
           <em>+{Math.round(city.rates.silver_per_hr)}/h</em>
         </div>
         <div className="res-cell">
+          <ResourceGlyph kind="cedar" />
           <span>Cedar</span>
           <strong className="tabular">{Math.floor(liveResources.cedar)}</strong>
           <em>Ziggurat Tier {city.buildings.ziggurat || 1}/7</em>
@@ -313,15 +381,26 @@ export function App() {
               </div>
 
               <div className="inspector-block">
-                <div className="block-title-row">
-                  <h3>
-                    {selSpec.name} ({selSpec.sumerian_name})
-                  </h3>
-                  <strong className="tabular">
-                    Lv {selMeta?.level ?? 1} / {selSpec.max_level}
-                  </strong>
+                <div className="district-preview-row">
+                  <div className="district-thumb-frame">
+                    <img
+                      src={getDistrictPreviewUrl(selSpec.id, city)}
+                      alt={selSpec.name}
+                      className="district-thumb-img"
+                    />
+                  </div>
+                  <div className="district-preview-meta">
+                    <div className="block-title-row">
+                      <h3>
+                        {selSpec.name} ({selSpec.sumerian_name})
+                      </h3>
+                      <strong className="tabular district-lvl-tag">
+                        Lv {selMeta?.level ?? 1} / {selSpec.max_level}
+                      </strong>
+                    </div>
+                    <p className="muted-copy">{selSpec.description}</p>
+                  </div>
                 </div>
-                <p className="muted-copy">{selSpec.description}</p>
                 {selMeta && selMeta.level < selMeta.max_level && (
                   <>
                     <div className="cost-line tabular">
