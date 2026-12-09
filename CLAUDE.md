@@ -12,13 +12,14 @@ tools/shot.sh res://tests/visual/foo.tscn out.png 40 --days=200 --speed=4
 
 - `tools/shot.sh` uses `xvfb-run` and the lavapipe software Vulkan driver when there is no display/GPU. Software rendering is slow (roughly 0.1–1 s per frame); keep frame counts low.
 - Extra args after the frame count reach the game via `OS.get_cmdline_user_args()`. `DevCapture` (autoload) understands `--shot= --frames= --speed= --days=`; `world_root.gd` understands `--seed=`.
+- Checks that need autoloads / the scene tree live in `tests/scenes/` and run as scenes: `godot --headless --path . res://tests/scenes/save_manager_check.tscn`.
 - Put throwaway screenshots in `.shots/` (git-ignored).
 - The Godot binary is `godot` on PATH (override with `GODOT_BIN`).
 
 ## Architecture
 
 - `scripts/sim/` — pure simulation (RefCounted, no nodes, no autoload references). `game_sim.gd` is the campaign: one `step_day()` = one in-game day. Deterministic for a seed; everything serialises through `to_dict()/from_dict()`.
-- `scripts/autoload/` — `SimClock` (pause/1×/2×/4×, 4 ticks/s, 3 ticks/day, 360 days/year), `CampaignState` (owns `sim`, steps it each day), `InputActions` (all key bindings), `DevCapture`.
+- `scripts/autoload/` — `SimClock` (pause/1×/2×/4×, 4 ticks/s, 3 ticks/day, 360 days/year), `CampaignState` (owns `sim`, steps it each day), `InputActions` (all key bindings), `SaveManager` (JSON slots in `user://saves/`, F5/F9, yearly autosave; loading reloads the world scene), `DevCapture`.
 - `scripts/world/` — 3D views of the sim. `world_root.gd` builds the scene tree in code; `world_space.gd` holds the tile ↔ world conventions.
 - `scripts/voxel/` — procedural voxel model builder and models (no external art assets).
 - `scripts/ui/` — HUD and modals (`game_ui.gd` is the entry point).

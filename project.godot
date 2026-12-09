@@ -20,6 +20,7 @@ config/features=PackedStringArray("4.5", "Forward Plus")
 InputActions="*res://scripts/autoload/input_actions.gd"
 SimClock="*res://scripts/autoload/sim_clock.gd"
 CampaignState="*res://scripts/autoload/campaign_state.gd"
+SaveManager="*res://scripts/autoload/save_manager.gd"
 DevCapture="*res://scripts/autoload/dev_capture.gd"
 
 [debug]
