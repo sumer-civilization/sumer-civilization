@@ -32,6 +32,9 @@ const TERRACE_ELEVATION := 2
 const MARSH_MAX_ELEVATION := 1
 ## Level regions smaller than this that sit in a hollow or on a knoll are merged away.
 const MIN_REGION_TILES := 8
+## Land touching the river (8 directions) is never higher than this: a bluff, reachable with
+## one level of water lifts.
+const MAX_BANK_ELEVATION := 3
 ## Natural salinity of the wettest marsh soil (elevation 0), upper bound.
 const MARSH_SALINITY_MAX := 0.04
 ## Seed detail levels tried in order until the map validates (0 = the pure authored layout).
@@ -67,6 +70,7 @@ static func build(grid: BasinGrid, map_id: StringName, seed_value: int, detail: 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _mix_seed(map_id, seed_value)
 	var layout := _layout(map_id, rng, clampf(detail, 0.0, 1.0))
+	layout["detail"] = clampf(detail, 0.0, 1.0)
 	var river := _rasterize_river(layout, rng)
 	var dist := _chamfer(river)
 	var coarse := _noise_field(rng, 15.0)
@@ -74,6 +78,7 @@ static func build(grid: BasinGrid, map_id: StringName, seed_value: int, detail: 
 	var salt := _noise_field(rng, 5.0)
 	var lv := _levels(layout, river, dist, coarse, fine, clampf(detail, 0.0, 1.0))
 	_median_filter(lv, river)
+	_cap_banks(lv, river)
 	_limit_steps(lv, river)
 	_merge_small_regions(lv, river)
 	for i in _COUNT:
@@ -443,7 +448,7 @@ static func _layout_eridu(rng: RandomNumberGenerator, detail: float) -> Dictiona
 	])
 	# A dead-end slough winding off into the reeds.
 	var slough := PackedVector2Array([
-		points[6], _jit(rng, Vector2(12, 47.5), j * 0.5), _jit(rng, Vector2(7.5, 46.5), j * 0.5), Vector2(6.5, 48.5),
+		points[6], _jit(rng, Vector2(12.5, 46), j * 0.5), _jit(rng, Vector2(8.5, 43), j * 0.5), Vector2(5.5, 39.5),
 	])
 	return {
 		"channels": [
@@ -476,7 +481,7 @@ static func _layout_eridu(rng: RandomNumberGenerator, detail: float) -> Dictiona
 			# south-west mound.
 			_raise(_jit(rng, Vector2(57.5, 6.5), j), Vector2(9.5, 8.0), -25.0, 3, 4),
 			_raise(_jit(rng, Vector2(47.5, 13.5), j * 0.5), Vector2(6.6, 6.0), -25.0, 3, 3),
-			_raise(_jit(rng, Vector2(5, 58), j), Vector2(8.0, 7.5), 0.0, 3, 4),
+			_raise(_jit(rng, Vector2(4.5, 59.5), j), Vector2(7.5, 7.0), 0.0, 3, 4),
 		],
 	}
 
@@ -568,7 +573,7 @@ static func _rasterize_river(layout: Dictionary, rng: RandomNumberGenerator) -> 
 		var points: PackedVector2Array = channel["points"]
 		var radius: float = channel["radius"]
 		var wobble: float = channel["wobble"]
-		var phase := rng.randf_range(0.0, TAU)
+		var phase: float = rng.randf_range(0.0, TAU) * float(layout["detail"])
 		var travelled := 0.0
 		var count := points.size()
 		for s in count - 1:
@@ -682,6 +687,22 @@ static func _median_filter(lv: PackedByteArray, river: PackedByteArray) -> void:
 				if seen >= need:
 					lv[i] = level
 					break
+
+
+## Caps the land tiles that touch the river (8 directions) at MAX_BANK_ELEVATION.
+static func _cap_banks(lv: PackedByteArray, river: PackedByteArray) -> void:
+	for y in _SIZE:
+		for x in _SIZE:
+			var i := y * _SIZE + x
+			if river[i] != 0 or lv[i] <= MAX_BANK_ELEVATION:
+				continue
+			var on_bank := false
+			for ny in range(maxi(0, y - 1), mini(_SIZE, y + 2)):
+				for nx in range(maxi(0, x - 1), mini(_SIZE, x + 2)):
+					if river[ny * _SIZE + nx] != 0:
+						on_bank = true
+			if on_bank:
+				lv[i] = MAX_BANK_ELEVATION
 
 
 ## Lowers land until 8-adjacent land tiles differ by at most one level (rivers are ignored:

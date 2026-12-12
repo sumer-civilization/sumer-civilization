@@ -28,11 +28,11 @@ static func palm(_level: int = 1, variant: int = 0, _state: StringName = &"") ->
 static func reed_clump(_level: int = 1, variant: int = 0, _state: StringName = &"") -> VoxelModel:
 	var m := VoxelModel.new(8, 10, 8)
 	if posmod(variant, REED_VARIANTS) == 0:
-		Kit.stalks(m, 1, 0, 1, 6, 6, 3, 7, 0.42, 211, P.GREEN_DARK, P.GREEN, P.REED_LIGHT)
-		Kit.stalks(m, 2, 0, 2, 4, 4, 5, 9, 0.35, 223, P.GREEN_DARK, P.GREEN, P.GREEN_LIGHT)
+		Kit.stalks(m, 1, 0, 1, 6, 6, 3, 7, 0.42, 211, P.GREEN_DARK, P.GREEN, P.GREEN_LIGHT)
+		Kit.stalks(m, 2, 0, 2, 4, 4, 5, 9, 0.35, 223, P.GREEN_DARK, P.GREEN, P.REED_LIGHT)
 	else:
 		Kit.stalks(m, 0, 0, 2, 5, 5, 2, 6, 0.4, 227, P.GREEN_DARK, P.GREEN, P.GREEN_LIGHT)
-		Kit.stalks(m, 4, 0, 0, 4, 5, 3, 8, 0.4, 229, P.GREEN_DARK, P.GREEN_LIGHT, P.REED_LIGHT)
+		Kit.stalks(m, 4, 0, 0, 4, 5, 3, 8, 0.4, 229, P.GREEN_DARK, P.GREEN, P.REED_LIGHT)
 	return m
 
 

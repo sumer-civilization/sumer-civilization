@@ -22,7 +22,7 @@ static func build(level: int, variant: int = 0, _state: StringName = &"") -> Vox
 	return m
 
 
-## Level 1: arched reed house (mudhif) with bundled ribs.
+## Level 1: arched reed house (mudhif): barrel vault of reed mats between bundled pillars.
 static func _reed_hut(alt: bool) -> VoxelModel:
 	var m := VoxelModel.new(16, 12, 16)
 	var profile: Array[int] = [4, 6, 7, 8, 8, 8, 8, 7, 6, 4]
@@ -31,32 +31,34 @@ static func _reed_hut(alt: bool) -> VoxelModel:
 	var length := 12
 	for i in profile.size():
 		m.box(x0 + i, 0, z0, 1, profile[i], length, P.REED)
-	# lighter ridge and darker eaves
+	# pale ridge mat, darker skirt where the vault meets the ground
 	m.recolor(x0 + 3, 7, z0, 4, 1, length, P.REED, P.REED_LIGHT)
-	m.recolor(x0, 0, z0, 1, 2, length, P.REED, P.REED_DARK)
-	m.recolor(x0 + 9, 0, z0, 1, 2, length, P.REED, P.REED_DARK)
-	# bundled arch ribs stand one voxel proud
-	for rz: int in [z0, z0 + 5, z0 + length - 2]:
-		for i in profile.size():
-			m.box(x0 + i, 0, rz, 1, profile[i] + 1, 2, P.REED_DARK)
-		m.box(x0 - 1, 0, rz, 1, 4, 2, P.REED_DARK)
-		m.box(x0 + 10, 0, rz, 1, 4, 2, P.REED_DARK)
-	# woven end walls with a doorway at the front
-	m.recolor(x0 + 1, 0, z0 + length - 1, 8, 7, 1, P.REED_DARK, P.REED_LIGHT)
-	m.recolor(x0 + 1, 0, z0, 8, 7, 1, P.REED_DARK, P.REED_LIGHT)
-	Kit.door_front(m, x0 + 4, 0, z0 + length - 1, 2, 4)
-	m.speckle_all(P.REED, P.REED_LIGHT, 0.12, 31)
-	m.speckle_all(P.REED, P.REED_DARK, 0.08, 37)
-	# yard: jars, a reed bundle and a mat
-	Kit.jar(m, 13, 0, 12)
+	m.recolor(x0, 0, z0, 10, 1, length, P.REED, P.REED_DARK)
+	# arch ribs: flush dark bands every four voxels
+	for rz: int in [z0 + 3, z0 + 4, z0 + 7, z0 + 8]:
+		m.recolor(x0, 0, rz, 10, 9, 1, P.REED, P.REED_DARK)
+		m.recolor(x0, 0, rz, 10, 9, 1, P.REED_LIGHT, P.REED)
+	# woven end walls, set in one voxel, with a doorway at the front
+	for ez: int in [z0, z0 + length - 1]:
+		m.recolor(x0, 0, ez, 10, 9, 1, -1, P.REED_LIGHT)
+		m.recolor(x0, 0, ez, 10, 1, 1, -1, P.REED)
+	Kit.door_front(m, x0 + 4, 0, z0 + length - 1, 2, 4, P.REED_DARK)
+	# bundled reed pillars at the four corners, standing proud of the eaves
+	for px: int in [x0 - 1, x0 + 9]:
+		for pz: int in [z0 - 1, z0 + length - 1]:
+			m.box(px, 0, pz, 2, 6, 2, P.REED_DARK)
+			m.box(px, 2, pz, 2, 1, 2, P.TRUNK)
+			m.box(px, 6, pz, 2, 1, 2, P.REED_LIGHT)
+	m.speckle_all(P.REED, P.REED_LIGHT, 0.05, 31)
+	# yard: jars, a reed bundle or sheaf, a mat
+	Kit.jar(m, 13, 0, 9)
 	if alt:
 		Kit.reed_bundle(m, 0, 0, 14, 6)
-		m.box(13, 0, 3, 2, 1, 4, P.REED_LIGHT)
+		m.box(13, 0, 4, 2, 1, 4, P.REED_LIGHT)
 	else:
-		Kit.reed_sheaf(m, 0, 0, 0, 6)
-		m.box(13, 0, 5, 2, 1, 5, P.CLOTH_OCHRE)
-		m.box(13, 0, 6, 2, 1, 1, P.PLASTER_SHADE)
-		m.box(13, 0, 8, 2, 1, 1, P.PLASTER_SHADE)
+		Kit.reed_sheaf(m, 0, 0, 5, 6)
+		m.box(13, 0, 4, 2, 1, 4, P.CLOTH_OCHRE)
+		m.box(13, 0, 5, 2, 1, 1, P.PLASTER_SHADE)
 	return m
 
 

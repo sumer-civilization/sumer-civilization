@@ -21,6 +21,7 @@ const GAP := 8.0
 var _box: VBoxContainer
 var _anchor: Control
 var _side: int = SIDE_BOTTOM
+var _gap: float = GAP
 var _provider: Callable
 var _content_hash: int = 0
 var _settle: int = 0
@@ -40,15 +41,16 @@ func _init() -> void:
 
 ## Shows the card while the pointer is over `control`. `provider` returns a content dictionary
 ## (an empty one shows nothing). `side` is where the card opens relative to the control.
-func attach(control: Control, provider: Callable, side: int = SIDE_BOTTOM) -> void:
+## `gap` is the distance kept from the control (use a larger one to clear a surrounding panel).
+func attach(control: Control, provider: Callable, side: int = SIDE_BOTTOM, gap: float = GAP) -> void:
 	if control.mouse_filter == Control.MOUSE_FILTER_IGNORE:
 		control.mouse_filter = Control.MOUSE_FILTER_STOP
-	control.mouse_entered.connect(_on_entered.bind(control, provider, side))
+	control.mouse_entered.connect(_on_entered.bind(control, provider, side, gap))
 	control.mouse_exited.connect(_on_exited.bind(control))
 
 
-func show_for(control: Control, provider: Callable, side: int = SIDE_BOTTOM) -> void:
-	_on_entered(control, provider, side)
+func show_for(control: Control, provider: Callable, side: int = SIDE_BOTTOM, gap: float = GAP) -> void:
+	_on_entered(control, provider, side, gap)
 
 
 func hide_card() -> void:
@@ -63,10 +65,11 @@ func refresh() -> void:
 	_apply(_provider.call())
 
 
-func _on_entered(control: Control, provider: Callable, side: int) -> void:
+func _on_entered(control: Control, provider: Callable, side: int, gap: float = GAP) -> void:
 	_anchor = control
 	_provider = provider
 	_side = side
+	_gap = gap
 	_content_hash = 0
 	_apply(provider.call())
 
@@ -169,13 +172,13 @@ func _process(_delta: float) -> void:
 	var pos := Vector2.ZERO
 	match _side:
 		SIDE_TOP:
-			pos = Vector2(anchor_rect.get_center().x - size.x * 0.5, anchor_rect.position.y - size.y - GAP)
+			pos = Vector2(anchor_rect.get_center().x - size.x * 0.5, anchor_rect.position.y - size.y - _gap)
 		SIDE_LEFT:
-			pos = Vector2(anchor_rect.position.x - size.x - GAP, anchor_rect.position.y)
+			pos = Vector2(anchor_rect.position.x - size.x - _gap, anchor_rect.position.y)
 		SIDE_RIGHT:
-			pos = Vector2(anchor_rect.end.x + GAP, anchor_rect.position.y)
+			pos = Vector2(anchor_rect.end.x + _gap, anchor_rect.position.y)
 		_:
-			pos = Vector2(anchor_rect.get_center().x - size.x * 0.5, anchor_rect.end.y + GAP)
+			pos = Vector2(anchor_rect.get_center().x - size.x * 0.5, anchor_rect.end.y + _gap)
 	pos.x = clampf(pos.x, 8.0, maxf(8.0, view.x - size.x - 8.0))
 	pos.y = clampf(pos.y, 8.0, maxf(8.0, view.y - size.y - 8.0))
 	global_position = pos.round()

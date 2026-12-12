@@ -268,10 +268,8 @@ func test_deluge_raises_the_water_day_by_day() -> void:
 	var previous: float = sim.grid.flood_level
 	var monotonic := true
 	var biggest_step := 0.0
-	var surge_started := false
-	sim.timeline.event_started.connect(func(e: Dictionary) -> void:
-		if e["id"] == "seven_day_deluge":
-			surge_started = true)
+	var started: Array = []  # lambdas capture locals by value, so collect into an Array
+	sim.timeline.event_started.connect(func(e: Dictionary) -> void: started.append(e["id"]))
 	while sim.outcome == &"" and sim.day < FINAL_DAY + 5:
 		_advance(sim, 1)
 		var level: float = sim.grid.flood_level
@@ -288,7 +286,8 @@ func test_deluge_raises_the_water_day_by_day() -> void:
 			check(sim.grid.flood_level > 1.0 and sim.grid.flood_level < 2.0, "elevation 1 under water by year 39")
 	check(monotonic, "flood level never drops")
 	check(biggest_step < 0.01, "the water rises smoothly before the final surge")
-	check(surge_started, "the Seven-Day Deluge is announced")
+	check(started.has("great_deluge"), "the Rising Waters are announced")
+	check(started.has("seven_day_deluge"), "the Seven-Day Deluge is announced")
 	check_eq(sim.day, FINAL_DAY, "the campaign ends on the last day of year 40")
 	check(sim.grid.flood_level > 2.0, "elevation 2 is under water at the end")
 	check(sim.grid.flood_level < 3.0, "elevation 3 stays dry")

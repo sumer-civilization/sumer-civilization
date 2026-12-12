@@ -35,6 +35,13 @@ const SPEAKERS := {
 	"engineer": "Canal Engineer",
 	"sailor": "Dilmun Sailor",
 	"envoy": "Foreign Envoy",
+	"priestess": "The En-Priestess",
+	"farmer": "A Farmer",
+	"widow": "A Widow",
+	"soldier": "Captain of the Wall",
+	"scribe": "Scribe of the Tablet House",
+	"merchant": "A Merchant",
+	"elder": "An Elder",
 }
 
 const FARM_MODE_NAMES: Array[String] = ["", "Intensive", "Balanced", "Fallow Flush"]

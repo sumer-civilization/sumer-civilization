@@ -205,17 +205,18 @@ func _gallery_rows() -> Array:
 		row.append([&"lapis_gate", 1, 0])
 		return [row]
 	if only != "":
-		var id := StringName(only)
 		var row: Array = []
-		var levels: Array = range(1, Models.max_level(id) + 1)
-		if _args.has("level"):
-			levels = [int(_args["level"])]
-		for level: int in levels:
-			var variants := Models.variant_count(id, level)
-			if id == &"house" and not _args.has("level"):
-				variants = 2
-			for v in variants:
-				row.append([id, level, v])
+		for part: String in only.split(","):
+			var id := StringName(part)
+			var levels: Array = range(1, Models.max_level(id) + 1)
+			if _args.has("level"):
+				levels = [int(_args["level"])]
+			for level: int in levels:
+				var variants := Models.variant_count(id, level)
+				if id == &"house" and not _args.has("level"):
+					variants = 2
+				for v in variants:
+					row.append([id, level, v])
 		return [row]
 	rows.append([[&"ziggurat", 1, 0], [&"ziggurat", 2, 0], [&"ziggurat", 3, 0], [&"ziggurat", 4, 0]])
 	rows.append([[&"ziggurat", 5, 0], [&"ziggurat", 6, 0], [&"ziggurat", 7, 0], [&"brewery", 1, 0], [&"barley_terrace", 1, 0]])
@@ -312,13 +313,13 @@ func _build_city() -> void:
 			var i := BasinGrid.idx(x, y)
 			var bank := 41 + int(round(sin(x * 0.21) * 1.6))
 			var elev := 0
-			if y < bank - 26:
+			if y < bank - 27:
 				elev = 4
-			elif y < bank - 22:
+			elif y < bank - 23:
 				elev = 3
-			elif y < bank - 12:
+			elif y < bank - 11:
 				elev = 2
-			elif y < bank - 4:
+			elif y < bank - 2:
 				elev = 1
 			if y >= bank and y < bank + 4:
 				grid.river[i] = 1
@@ -384,8 +385,8 @@ func _build_city() -> void:
 	for dx in 3:
 		qy = mini(qy, int(bank_at.call(qx + dx)) - 2)
 	_mock.place(&"quay", qx, qy, 0)
-	_mock.place(&"reed_yard", 22, int(bank_at.call(22)) - 3)
-	_mock.place(&"reed_yard", 37, int(bank_at.call(37)) - 3, 1)
+	_mock.place(&"reed_yard", 22, mini(int(bank_at.call(22)), int(bank_at.call(23))) - 2)
+	_mock.place(&"reed_yard", 37, mini(int(bank_at.call(37)), int(bank_at.call(38))) - 2, 1)
 	if _args.has("ghost"):
 		var ghost_type := StringName(String(_args["ghost"]))
 		_building_view.show_ghost(ghost_type, 33, 31, 0, true)

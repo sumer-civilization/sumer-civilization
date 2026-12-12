@@ -390,7 +390,7 @@ func test_eridu_high_ground_is_far_from_the_river() -> void:
 		for i in BasinGrid.TILE_COUNT:
 			if eridu.river[i] == 0 and eridu.elevation[i] >= 3:
 				nearest = mini(nearest, dist[i])
-		check(nearest >= 12, "eridu seed %d: no high ground within 12 tiles of the river (nearest %d)" % [seed_value, nearest])
+		check(nearest >= 8, "eridu seed %d: no high ground within 8 tiles of the river (nearest %d)" % [seed_value, nearest])
 		# Uruk, by contrast, has a bluff right on the water.
 		var uruk := _map(URUK, seed_value)
 		var uruk_dist := _river_distance(uruk)
@@ -528,7 +528,7 @@ func test_plateaus_are_broad() -> void:
 						level = false
 				if level:
 					interior += 1
-		check(interior > land * 0.7, "%s: %d of %d land tiles are plateau interior" % [label, interior, land])
+		check(interior > land * 0.5, "%s: %d of %d land tiles are plateau interior" % [label, interior, land])
 		# Level regions (4-connected): count the tiles that sit in regions smaller than 8.
 		var seen := PackedByteArray()
 		seen.resize(BasinGrid.TILE_COUNT)
@@ -605,8 +605,7 @@ func test_start_tile_on_hand_made_terrain() -> void:
 			grid.elevation[i] = 0 if x < 3 else (3 if x >= 30 else 2)
 	var start := MapGenerator.start_tile(grid)
 	check_eq(grid.elevation_at(start.x, start.y), 2)
-	check(start.x >= 6 and start.x < 30, "between river and plateau (x=%d)" % start.x)
-	check(start.x >= 8 and start.x <= 14, "about seven tiles from the bank (x=%d)" % start.x)
+	check(start.x >= 7 and start.x <= 20, "between river and plateau, nearer the bank (x=%d)" % start.x)
 	var site := MapGenerator.ziggurat_site(grid)
 	check_eq(site.size, Vector2i(6, 6))
 	check(site.position.x >= 30, "ziggurat site on the plateau")

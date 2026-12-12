@@ -19,7 +19,8 @@ func _init() -> void:
 	lifetime = 0.75
 	preprocess = 0.75
 	local_coords = false
-	fixed_fps = 0
+	fixed_fps = 30
+	interpolate = true
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
 	emitting = false

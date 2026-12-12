@@ -11,6 +11,7 @@ extends Control
 ##   body: String
 ##   stats: Array          [[label, value], ...] shown as a small ledger under the body
 ##   options: Array        [{ label, hint, available (default true), unavailable_reason }]
+##   dismiss: String       label of a quiet "not now" link under the options; "" hides it
 ## The modal never closes itself: the owner reacts to `option_chosen` and calls close().
 
 const UITheme := preload("res://scripts/ui/ui_theme.gd")
@@ -21,6 +22,8 @@ const ClayOption := preload("res://scripts/ui/clay_option.gd")
 const PANEL_WIDTH := 660.0
 
 signal option_chosen(index: int)
+## The quiet "not now" link was used (see `dismiss`).
+signal dismissed
 signal opened
 signal closed
 
@@ -34,6 +37,7 @@ var _speaker_name: Label
 var _body: Label
 var _stats: GridContainer
 var _options: VBoxContainer
+var _dismiss: Button
 var _open := false
 var _locked := false
 var _was_paused := true
@@ -115,6 +119,22 @@ func _init() -> void:
 	_options.add_theme_constant_override(&"separation", 7)
 	box.add_child(_options)
 
+	_dismiss = Button.new()
+	_dismiss.flat = true
+	_dismiss.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_dismiss.add_theme_font_override(&"font", UITheme.body(600))
+	_dismiss.add_theme_font_size_override(&"font_size", UITheme.FONT_SMALL + 1)
+	for state: StringName in [&"font_color", &"font_focus_color"]:
+		_dismiss.add_theme_color_override(state, UITheme.INK_DIM)
+	for state: StringName in [&"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color"]:
+		_dismiss.add_theme_color_override(state, UITheme.LAPIS)
+	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled"]:
+		_dismiss.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	_dismiss.add_theme_stylebox_override(&"focus", UITheme.focus_style(UITheme.LAPIS_LIGHT, 3))
+	_dismiss.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_dismiss.pressed.connect(_on_dismiss_pressed)
+	box.add_child(_dismiss)
+
 
 ## Horizontal rule of pressed cuneiform wedges.
 func _wedge_rule() -> Control:
@@ -182,6 +202,9 @@ func open(data: Dictionary) -> void:
 		strip.pressed.connect(_on_option_pressed.bind(i))
 		_options.add_child(strip)
 
+	_dismiss.text = String(data.get("dismiss", ""))
+	_dismiss.visible = _dismiss.text != ""
+
 	if not _open:
 		_open = true
 		_was_paused = SimClock.paused
@@ -202,6 +225,12 @@ func close(restore_pause: bool = true) -> void:
 	if restore_pause:
 		SimClock.set_paused(_was_paused)
 	closed.emit()
+
+
+func _on_dismiss_pressed() -> void:
+	if _locked or not _open:
+		return
+	dismissed.emit()
 
 
 func _on_option_pressed(index: int) -> void:

@@ -47,6 +47,7 @@ var banner: Banner
 var lens: StringName = &"none"
 
 var _pause_pill: PanelContainer
+var _petition_chip: Button
 var _narrative: Object
 var _modal_mode: StringName = MODAL_NONE
 var _petition: Dictionary = {}
@@ -99,9 +100,17 @@ func _build() -> void:
 	_pin(banner, Vector2(0.5, 0.0), Vector2(0, 150.0), Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END)
 	hud.add_child(banner)
 
+	var status := VBoxContainer.new()
+	status.name = "Status"
+	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	status.add_theme_constant_override(&"separation", 6)
+	_pin(status, Vector2(0.5, 0.0), Vector2(0, bar_bottom + 8.0), Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END)
+	hud.add_child(status)
 	_pause_pill = _make_pause_pill()
-	_pin(_pause_pill, Vector2(0.5, 0.0), Vector2(0, bar_bottom + 8.0), Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END)
-	hud.add_child(_pause_pill)
+	_pause_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	status.add_child(_pause_pill)
+	_petition_chip = _make_petition_chip()
+	status.add_child(_petition_chip)
 
 	lens_panel = LensPanel.new()
 	lens_panel.name = "LensPanel"
@@ -134,6 +143,7 @@ func _build() -> void:
 	modal = ClayModal.new()
 	modal.name = "Modal"
 	modal.option_chosen.connect(_on_modal_option)
+	modal.dismissed.connect(_on_modal_dismissed)
 	modal.opened.connect(_on_modal_toggled)
 	modal.closed.connect(_on_modal_toggled)
 	hud.add_child(modal)
@@ -171,6 +181,19 @@ func _make_pause_pill() -> PanelContainer:
 	return pill
 
 
+## Reminder that a petition still waits at court; click to hear it again.
+func _make_petition_chip() -> Button:
+	var chip := Button.new()
+	chip.name = "PetitionChip"
+	chip.theme_type_variation = &"LapisButton"
+	chip.focus_mode = Control.FOCUS_NONE
+	chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	chip.add_theme_font_size_override(&"font_size", UITheme.FONT_SMALL)
+	chip.visible = false
+	chip.pressed.connect(_on_petition_chip_pressed)
+	return chip
+
+
 # --- Binding -------------------------------------------------------------------------------
 
 func _on_campaign_started(new_sim) -> void:
@@ -182,11 +205,16 @@ func _bind(new_sim) -> void:
 		&"notice": _on_notice,
 		&"act_changed": _on_act_changed,
 		&"campaign_ended": _on_campaign_ended,
+		&"day_advanced": _on_day_advanced,
 	})
 	var new_narrative: Object = null
 	if new_sim != null and new_sim.get("narrative") != null:
 		new_narrative = new_sim.narrative
-	UIUtil.swap_signals(_narrative, new_narrative, {&"petition_raised": _on_petition_raised})
+	UIUtil.swap_signals(_narrative, new_narrative, {
+		&"petition_raised": _on_petition_raised,
+		&"petition_updated": _on_petition_updated,
+		&"petition_resolved": _on_petition_resolved,
+	})
 	_narrative = new_narrative
 	sim = new_sim
 
@@ -199,6 +227,8 @@ func _bind(new_sim) -> void:
 	dock.bind(sim)
 	inspector.bind(sim)
 	set_lens(&"none")
+	_petition = {}
+	_petition_chip.visible = false
 	if sim == null:
 		return
 	top_bar.refresh()
@@ -206,10 +236,8 @@ func _bind(new_sim) -> void:
 	# Pick up anything that was already waiting (loaded save, petition raised before the UI).
 	if sim.outcome != &"":
 		show_campaign_end(sim.outcome)
-	elif _narrative != null:
-		var pending: Variant = _narrative.get("active_petition")
-		if pending is Dictionary and not (pending as Dictionary).is_empty():
-			show_petition(pending)
+	elif not _pending_petition().is_empty():
+		show_petition(_pending_petition())
 
 
 # --- Clock ---------------------------------------------------------------------------------
@@ -283,20 +311,101 @@ func _on_petition_raised(petition: Dictionary) -> void:
 	show_petition(petition)
 
 
+## Option availability changed while the petition waits (resources moved).
+func _on_petition_updated(petition: Dictionary) -> void:
+	if _modal_mode == MODAL_PETITION and modal.is_open():
+		show_petition(petition)
+
+
+## The court has settled a petition (by the player's seal or by waiting too long).
+func _on_petition_resolved(petition: Dictionary, _option_index: int) -> void:
+	_petition_chip.visible = false
+	if String(_petition.get("id", "")) == String(petition.get("id", "")):
+		_petition = {}
+	if _modal_mode == MODAL_PETITION and modal.is_open():
+		_modal_mode = MODAL_NONE
+		modal.close()
+	var outcome := String(petition.get("outcome", ""))
+	if outcome != "" and not petition.get("timed_out", false):
+		toasts.push(&"info", outcome)
+
+
+func _pending_petition() -> Dictionary:
+	if _narrative == null:
+		return {}
+	var pending: Variant = _narrative.get("active_petition")
+	return pending if pending is Dictionary else {}
+
+
 ## Shows a Court Petition on the clay tablet (contract: scripts/sim/narrative_director.gd).
 func show_petition(petition: Dictionary) -> void:
 	if petition.is_empty() or _modal_mode == MODAL_END:
 		return
 	_petition = petition
 	_modal_mode = MODAL_PETITION
+	_petition_chip.visible = false
+	var speaker := String(petition.get("speaker", "sukkal"))
+	var speaker_name := String(petition.get("speaker_name", ""))
+	var role := String(petition.get("speaker_role", ""))
+	if speaker_name == "":
+		speaker_name = UIText.speaker_name(speaker)
+	elif role != "":
+		speaker_name += "\n" + role
+	# A petition that came from the court can wait there; say how long.
+	var dismiss := ""
+	var any_available := false
+	for option: Dictionary in petition.get("options", []):
+		if option.get("available", true):
+			any_available = true
+	if petition.has("deadline_day") and sim != null:
+		var days_left := maxi(0, int(petition["deadline_day"]) - int(sim.day))
+		dismiss = "Let the court wait (%d days left)" % days_left
+	elif not any_available:
+		dismiss = "Let the court wait"
 	modal.open({
 		"kicker": String(petition.get("kicker", "Court Petition")),
 		"title": String(petition.get("title", "A Petition")),
-		"speaker": String(petition.get("speaker", "sukkal")),
-		"speaker_name": String(petition.get("speaker_name", UIText.speaker_name(String(petition.get("speaker", "sukkal"))))),
+		"speaker": speaker,
+		"speaker_name": speaker_name,
 		"body": String(petition.get("body", "")),
 		"options": petition.get("options", []),
+		"dismiss": dismiss,
 	})
+
+
+func _on_modal_dismissed() -> void:
+	if _modal_mode != MODAL_PETITION:
+		return
+	_modal_mode = MODAL_NONE
+	modal.close()
+	_refresh_petition_chip()
+
+
+func _on_petition_chip_pressed() -> void:
+	var pending := _pending_petition()
+	if pending.is_empty():
+		pending = _petition
+	show_petition(pending)
+
+
+func _on_day_advanced(_day: int) -> void:
+	if _petition_chip.visible:
+		_refresh_petition_chip()
+
+
+## Shows the reminder chip while a petition waits unanswered and no tablet is open.
+func _refresh_petition_chip() -> void:
+	var pending := _pending_petition()
+	if pending.is_empty():
+		pending = _petition
+	if pending.is_empty() or modal.is_open():
+		_petition_chip.visible = false
+		return
+	var text := "A petition waits at court: " + String(pending.get("title", ""))
+	if pending.has("deadline_day") and sim != null:
+		text += "%s%d days left" % [UIText.DOT, maxi(0, int(pending["deadline_day"]) - int(sim.day))]
+	_petition_chip.text = text
+	_petition_chip.visible = true
 
 
 ## Shows the end-of-campaign summary for an outcome id.
@@ -335,15 +444,20 @@ func _on_modal_option(index: int) -> void:
 	_modal_mode = MODAL_NONE
 	match mode:
 		MODAL_PETITION:
-			_petition = {}
+			var answered := _petition
 			modal.close()
+			var accepted: Variant = true
 			if _narrative != null and _narrative.has_method("resolve"):
-				_narrative.resolve(sim, index)
+				accepted = _narrative.resolve(sim, index)
+			if accepted is bool and accepted == false and not _pending_petition().is_empty():
+				# The court refused the seal (the option is no longer possible): ask again.
+				show_petition(_pending_petition())
+				return
+			if _petition == answered:
+				_petition = {}
 			# A follow-up petition raised without a signal is still picked up.
-			if not modal.is_open() and _narrative != null:
-				var pending: Variant = _narrative.get("active_petition")
-				if pending is Dictionary and not (pending as Dictionary).is_empty():
-					show_petition(pending)
+			if not modal.is_open() and not _pending_petition().is_empty():
+				show_petition(_pending_petition())
 		MODAL_END:
 			modal.close(false)
 			if index == 0:

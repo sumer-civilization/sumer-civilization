@@ -356,10 +356,10 @@ func _selftest() -> void:
 	# Camera: wheel zoom, key orbit / pan, middle-drag orbit, clamping.
 	camera_rig.focus_on(Vector3(32.0, 0.0, 32.0), true)
 	camera_rig.set_view(45.0, 42.0, 46.0)
-	var wheel := InputEventMouseButton.new()
-	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
-	wheel.pressed = true
 	for i in 3:
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+		wheel.pressed = true
 		Input.parse_input_event(wheel)
 	await _frames(40)
 	ok = _expect(report, "wheel zooms in", camera_rig.get_distance() < 40.0, "distance %.2f" % camera_rig.get_distance()) and ok

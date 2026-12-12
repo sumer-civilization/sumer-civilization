@@ -1,5 +1,5 @@
-extends VBoxContainer
-## Centre-screen announcement that fades in, holds and fades out (act changes).
+extends PanelContainer
+## Centre-screen announcement on a basalt band that fades in, holds and fades out (act changes).
 
 const UITheme := preload("res://scripts/ui/ui_theme.gd")
 const UIText := preload("res://scripts/ui/ui_text.gd")
@@ -12,28 +12,28 @@ var _tween: Tween
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
-	alignment = BoxContainer.ALIGNMENT_CENTER
-	add_theme_constant_override(&"separation", 2)
-	_kicker = UITheme.label("", 16, UITheme.GOLD, UITheme.caption())
+	var band := UITheme.flat(Color(UITheme.BASALT, 0.86), UITheme.GOLD_DIM, 0, 0, 56.0, 12.0)
+	band.border_width_top = 1
+	band.border_width_bottom = 1
+	band.shadow_color = Color(0, 0, 0, 0.35)
+	band.shadow_size = 10
+	add_theme_stylebox_override(&"panel", band)
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override(&"separation", 2)
+	add_child(box)
+	_kicker = UITheme.label("", 15, UITheme.GOLD, UITheme.caption())
 	_kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_shadow(_kicker)
-	add_child(_kicker)
+	box.add_child(_kicker)
 	var rule := Control.new()
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule.custom_minimum_size = Vector2(420, 9)
 	rule.draw.connect(_draw_rule.bind(rule))
-	add_child(rule)
-	_title = UITheme.label("", 38, UITheme.SALT, UITheme.display(700))
+	box.add_child(rule)
+	_title = UITheme.label("", 34, UITheme.SALT, UITheme.display(700))
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_shadow(_title)
-	add_child(_title)
-
-
-func _shadow(label: Label) -> void:
-	label.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.75))
-	label.add_theme_constant_override(&"shadow_offset_x", 0)
-	label.add_theme_constant_override(&"shadow_offset_y", 2)
-	label.add_theme_constant_override(&"shadow_outline_size", 8)
+	box.add_child(_title)
 
 
 func _draw_rule(rule: Control) -> void:

@@ -10,7 +10,11 @@ extends Node
 ##   toasts | banner | petition | victory | defeat
 ##   lens | lens_elevation | running | low_food | unrest
 ##   hover_building | hover_tool | hover_barley | hover_devotion | hover_people | hover_date
+##   petition_wait                                              petition put aside: reminder chip
 ##   icons                                                      icon + portrait sheet
+##   selftest          drives every tool, panel and modal, steps the sim, rebinds to a new
+##                     campaign, prints "ui_demo selftest: OK" and quits (run it headless:
+##                     godot --headless --path . res://tests/visual/ui_demo.tscn -- --state=selftest)
 ## Other args: --build=<building id> (default house), --pointer=x,y (screen position).
 
 const WorldScene := preload("res://scenes/world_basin.tscn")
@@ -132,8 +136,13 @@ func _apply(state: String) -> void:
 			ui.top_bar.show_card_for(&"people")
 		"hover_date":
 			ui.top_bar.show_card_for(&"date")
+		"petition_wait":
+			ui.show_petition(FAKE_PETITION)
+			ui._on_modal_dismissed()
 		"icons":
 			_icon_sheet()
+		"selftest":
+			_selftest()
 		_:
 			push_warning("ui_demo: unknown state '%s'" % state)
 
@@ -222,10 +231,163 @@ func _icon_sheet() -> void:
 	var portraits := HBoxContainer.new()
 	portraits.add_theme_constant_override(&"separation", 16)
 	column.add_child(portraits)
-	for speaker in ["sukkal", "priest", "engineer", "sailor", "envoy", "unknown"]:
+	for speaker in ["sukkal", "priest", "engineer", "sailor", "envoy", "priestess", "farmer", "widow", "soldier", "scribe", "merchant", "elder", "unknown"]:
 		var cell := VBoxContainer.new()
 		cell.add_child(Portrait.new(speaker))
 		var caption := UITheme.label(speaker, 11, UITheme.TEXT_DIM)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(caption)
 		portraits.add_child(cell)
+
+
+# --- Self test -----------------------------------------------------------------------------
+
+func _frames(count: int = 2) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+
+func _expect(condition: bool, what: String) -> void:
+	if not condition:
+		_failures.append(what)
+		push_error("ui_demo selftest: " + what)
+
+
+var _failures: PackedStringArray = []
+
+
+## Drives the whole UI without a mouse so runtime errors surface in a headless run.
+func _selftest() -> void:
+	var tools: ToolController = ui.tools
+	tools.set_enabled(true)
+	tools.pointer_override = pointer
+	var centre := _tile_at(pointer)
+	_expect(centre.x >= 0, "the pointer picks a tile")
+
+	# Every building tool: ghost, rotate, a placement attempt.
+	for id in ContentDB.building_ids():
+		tools.set_tool(ToolController.BUILD, id)
+		await _frames(1)
+		tools.rotate_tool()
+		await _frames(1)
+		tools.click_tile(centre + Vector2i(6, 6))
+	_expect(tools.tool == ToolController.BUILD, "build tool stays selected after placing")
+
+	# Canals, sluices, filling.
+	tools.set_tool(ToolController.CANAL)
+	var canal_row := centre + Vector2i(-2, 9)
+	for step in ToolController.tile_path(canal_row, canal_row + Vector2i(6, 0)):
+		tools.click_tile(step)
+	await _frames()
+	tools.set_tool(ToolController.SLUICE)
+	tools.click_tile(canal_row + Vector2i(3, 0))
+	tools.click_tile(canal_row + Vector2i(3, 0))
+	tools.click_tile(centre)
+	await _frames()
+	tools.set_tool(ToolController.FILL)
+	tools.click_tile(canal_row + Vector2i(6, 0))
+	await _frames()
+
+	# Farm brush and the inspector on every building that exists.
+	tools.set_tool(ToolController.FARM)
+	for b in sim.buildings.values():
+		tools.set_farm_mode(1)
+		tools.click_tile(Vector2i(b.x, b.y))
+	tools.set_farm_mode(3)
+	tools.set_farm_mode(2)
+	await _frames()
+	for b in sim.buildings.values():
+		ui.inspect_building(b.id)
+		_expect(ui.inspector.is_open(), "inspector opens on %s" % b.type)
+		await _frames(1)
+		ui.inspector._on_priority(1)
+		ui.inspector._on_priority(3)
+		ui.inspector._on_farm_mode(2)
+		ui.inspector._on_upgrade()
+		ui.inspector._on_buy(&"copper")
+		ui.inspector._on_demolish_pressed()
+		await _frames(1)
+		ui.inspector._on_demolish_cancelled()
+	tools.cancel()
+	_expect(not ui.inspector.is_open(), "cancel closes the inspector")
+
+	# Hover cards, lenses, notices, banner.
+	for id in ContentDB.building_ids():
+		ui.dock.show_card_for(String(id))
+		await _frames(1)
+	for id in ["inspect", "canal", "sluice", "fill", "farm", "demolish"]:
+		ui.dock.show_card_for(id)
+		await _frames(1)
+	for what in [&"barley", &"mudbrick", &"bitumen", &"copper", &"tin", &"bronze", &"silver", &"cedar", &"insight", &"people", &"devotion", &"unrest", &"date", &"river"]:
+		ui.top_bar.show_card_for(what)
+		await _frames(1)
+	ui.hover.hide_card()
+	ui.toggle_lens(&"hydrology")
+	ui.toggle_lens(&"elevation")
+	ui.toggle_lens(&"elevation")
+	_expect(ui.lens == &"none", "toggling a lens twice turns it off")
+	for kind in [&"info", &"good", &"warning", &"crisis", &"mystery"]:
+		sim.notice.emit(kind, "Self-test notice of kind %s." % kind)
+	sim.notice.emit(&"info", "Self-test notice of kind info.")
+	ui.banner.show_act(3)
+	await _frames()
+
+	# Demolish through the tool.
+	tools.set_tool(ToolController.DEMOLISH)
+	var victim = _first_building(&"house")
+	if victim != null:
+		var count: int = sim.buildings.size()
+		tools.click_tile(Vector2i(victim.x, victim.y))
+		_expect(sim.buildings.size() == count - 1, "demolish tool removes the building")
+	tools.set_tool(ToolController.INSPECT)
+
+	# Petition modal: pause, put aside, reopen, answer.
+	SimClock.set_speed(2)
+	ui.show_petition(FAKE_PETITION)
+	_expect(ui.modal.is_open() and SimClock.paused, "petition opens and pauses the clock")
+	await _frames()
+	ui._on_modal_dismissed()
+	_expect(not ui.modal.is_open() and not SimClock.paused, "putting it aside restores the running clock")
+	_expect(ui._petition_chip.visible, "a reminder chip shows while the petition waits")
+	ui._on_petition_chip_pressed()
+	_expect(ui.modal.is_open(), "the chip reopens the petition")
+	ui._on_modal_option(1)
+	_expect(not ui.modal.is_open() and not SimClock.paused, "answering closes the tablet and resumes")
+
+	# Let the real campaign run under the UI (notices, petitions, construction).
+	for i in 500:
+		sim.step_day()
+		if ui.modal.is_open():
+			ui._on_modal_option(0)
+			if ui.modal.is_open():
+				ui._on_modal_dismissed()
+		if i % 50 == 0:
+			await _frames(1)
+	await _frames()
+	SimClock.set_paused(true)
+
+	# A new campaign replaces the sim: everything must rebind.
+	var replaced = CampaignState.new_campaign(11)
+	await _frames()
+	_expect(ui.sim == replaced and ui.top_bar.sim == replaced and ui.dock.sim == replaced and ui.tools.sim == replaced and ui.inspector.sim == replaced, "all pieces rebound to the new campaign")
+	sim = replaced
+	sim.step_day()
+	sim.notice.emit(&"good", "Notices reach the HUD after a rebind.")
+	await _frames()
+	_expect(ui.toasts.get_child_count() > 0, "notices arrive from the new campaign")
+
+	# Campaign end.
+	sim.end_campaign(&"defeat_unrest")
+	_expect(ui.modal.is_open(), "the end summary opens")
+	await _frames()
+	ui._on_modal_option(1)
+	_expect(not ui.modal.is_open() and SimClock.paused, "staying leaves the clock paused")
+	await _frames()
+
+	if _failures.is_empty():
+		print("ui_demo selftest: OK")
+	else:
+		print("ui_demo selftest: FAILED (%d)" % _failures.size())
+		for failure in _failures:
+			print("  ", failure)
+	get_tree().quit(0 if _failures.is_empty() else 1)

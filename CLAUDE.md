@@ -42,6 +42,14 @@ tools/shot.sh res://tests/visual/foo.tscn out.png 40 --days=200 --speed=4
 - River / flood surface is at `Y = grid.flood_level * 0.5` (`flood_level` is in elevation units; base level −0.25). A tile is submerged when `flood_level > elevation`.
 - Building models: 8 voxels per tile (voxel = 0.125), origin at the centre of the footprint on the ground, front facing +Z at `rot = 0`; `rot` is quarter turns clockwise seen from above.
 
+## Hydrology rules (`scripts/sim/hydrology.gd`)
+
+- River tiles carry `clamp(100 * river_level + flow_add, 0, 100)`. Canal flow loses 1.5 per tile from the intake (floor 1 on any wet tile).
+- Water never climbs. Each wet tile has a head: river = `sim.max_canal_elevation()` (2, +1 with Shaduf Lifts); a wet canal tile = its own elevation. Water enters canal tile B from wet neighbour A only when `elevation(B) <= head(A)`. Consequence: a canal that starts on elevation 0-1 marsh can never reach the elevation-2 terraces. Intakes for terrace irrigation must be dug where elevation-2 land touches the river ("cut banks"; `MapGenerator.river_frontage(grid, 2)` lists them). A dug canal that stays dry is the player-visible symptom, so tooltips should say why.
+- Moisture: channel tiles = their flow; land within Chebyshev distance 3 of a wet channel gets 100 / 60 / 30 % of its flow, downhill or level only (a canal irrigates land at or below its own elevation, the river irrigates elevation <= 1). Submerged tiles are 100.
+- Salinity per year by farm mode: Intensive +0.025, Balanced +0.010 (x0.1 with a wet canal within distance 2), Fallow -0.080 (quarter rate when dry), idle land -0.005. Positive rates scale with `(0.5 + 0.5 * moisture / 100)` and `salinity_rate_mult`.
+- Seasonal river level: peak 1.25 on day 105, low 0.80 on day 285, mean 1.0.
+
 ## Modifier keys (`sim.mod(key)`)
 
 Sources (deity, decrees, techs, events) register dictionaries with `sim.set_modifier_source(id, {...})`. Keys ending in `_mult` multiply (default 1.0); all other keys add (default 0.0).

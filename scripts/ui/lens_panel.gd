@@ -101,7 +101,7 @@ func _lens_button(hover, lens: StringName, icon_id: StringName, action: StringNa
 		button.add_child(key)
 	button.pressed.connect(_on_pressed.bind(lens))
 	var footer := ("Hotkey: " + key_text) if key_text != "" else ""
-	hover.attach(button, _card.bind(title, body, footer), SIDE_TOP)
+	hover.attach(button, _card.bind(title, body, footer), SIDE_TOP, 28.0)
 	_buttons[lens] = button
 	return button
 

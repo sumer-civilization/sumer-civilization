@@ -13,6 +13,13 @@ const STYLES := {
 	"engineer": {"robe": Color("#9A6338"), "trim": Color("#4FA3A5"), "skin": Color("#A8724A"), "beard": 1, "hat": "band"},
 	"sailor": {"robe": Color("#2E6F73"), "trim": Color("#E8DFCE"), "skin": Color("#9C6A45"), "beard": 1, "hat": "cloth"},
 	"envoy": {"robe": Color("#8E2F25"), "trim": Color("#D9A441"), "skin": Color("#B98558"), "beard": 2, "hat": "cone"},
+	"priestess": {"robe": Color("#E8DFCE"), "trim": Color("#3B6FD4"), "skin": Color("#B98558"), "beard": 0, "hat": "veil"},
+	"farmer": {"robe": Color("#6E8F3D"), "trim": Color("#A8B84E"), "skin": Color("#9C6A45"), "beard": 1, "hat": "band"},
+	"widow": {"robe": Color("#4A4038"), "trim": Color("#A99D89"), "skin": Color("#B07A4E"), "beard": 0, "hat": "veil", "hair": Color("#4A4038")},
+	"soldier": {"robe": Color("#9A6338"), "trim": Color("#D39A45"), "skin": Color("#A8724A"), "beard": 1, "hat": "helmet"},
+	"scribe": {"robe": Color("#D7B285"), "trim": Color("#1D3E8A"), "skin": Color("#B98558"), "beard": 2, "hat": "none"},
+	"merchant": {"robe": Color("#4FA3A5"), "trim": Color("#D9A441"), "skin": Color("#B07A4E"), "beard": 2, "hat": "cap"},
+	"elder": {"robe": Color("#8A7F70"), "trim": Color("#E8DFCE"), "skin": Color("#A8724A"), "beard": 2, "hat": "band", "hair": Color("#D8D2C6")},
 }
 const DEFAULT_STYLE := {"robe": Color("#6E6557"), "trim": Color("#D9A441"), "skin": Color("#B07A4E"), "beard": 1, "hat": "band"}
 
@@ -41,7 +48,8 @@ func _draw() -> void:
 	var skin: Color = style["skin"]
 	var robe: Color = style["robe"]
 	var trim: Color = style["trim"]
-	var hair := Color("#231710")
+	var hair: Color = style.get("hair", Color("#231710"))
+	var feature := Color("#231710")
 
 	# Shoulders and robe
 	_poly([Vector2(8, 116), Vector2(13, 90), Vector2(34, 76), Vector2(66, 76), Vector2(87, 90), Vector2(92, 116)], robe)
@@ -81,10 +89,10 @@ func _draw() -> void:
 		draw_line(Vector2(45, 57), Vector2(55, 57), skin.darkened(0.35), 1.6, true)
 
 	# Face
-	draw_circle(Vector2(42.5, 43), 2.3, hair, true, -1.0, true)
-	draw_circle(Vector2(57.5, 43), 2.3, hair, true, -1.0, true)
-	draw_line(Vector2(38, 38), Vector2(47, 37.5), hair, 2.0, true)
-	draw_line(Vector2(53, 37.5), Vector2(62, 38), hair, 2.0, true)
+	draw_circle(Vector2(42.5, 43), 2.3, feature, true, -1.0, true)
+	draw_circle(Vector2(57.5, 43), 2.3, feature, true, -1.0, true)
+	draw_line(Vector2(38, 38), Vector2(47, 37.5), feature, 2.0, true)
+	draw_line(Vector2(53, 37.5), Vector2(62, 38), feature, 2.0, true)
 	draw_line(Vector2(50, 42), Vector2(48.5, 50), skin.darkened(0.25), 1.6, true)
 
 	# Headgear
@@ -99,6 +107,17 @@ func _draw() -> void:
 			_poly([Vector2(30, 37), Vector2(32, 24), Vector2(42, 17), Vector2(58, 17), Vector2(68, 24), Vector2(70, 37)], trim)
 			_poly([Vector2(66, 30), Vector2(74, 36), Vector2(76, 58), Vector2(70, 56)], trim.darkened(0.1))
 			draw_line(Vector2(30, 34), Vector2(70, 34), robe, 2.0, true)
+		"veil":
+			# hair / cloth framing the face down to the shoulders, with a circlet
+			_poly([Vector2(30, 40), Vector2(32, 25), Vector2(42, 17), Vector2(58, 17), Vector2(68, 25), Vector2(70, 40), Vector2(64, 30), Vector2(50, 26), Vector2(36, 30)], hair)
+			_poly([Vector2(30, 40), Vector2(34, 40), Vector2(36, 62), Vector2(34, 78), Vector2(26, 80)], hair)
+			_poly([Vector2(70, 40), Vector2(66, 40), Vector2(64, 62), Vector2(66, 78), Vector2(74, 80)], hair)
+			draw_line(Vector2(32, 28), Vector2(68, 28), trim, 2.2, true)
+		"helmet":
+			_poly([Vector2(30, 37), Vector2(32, 24), Vector2(41, 16), Vector2(59, 16), Vector2(68, 24), Vector2(70, 37)], trim)
+			draw_rect(Rect2(29, 33, 42, 4.5), trim.darkened(0.25))
+			_poly([Vector2(30, 37), Vector2(35, 37), Vector2(34, 52), Vector2(30, 50)], trim.darkened(0.1))
+			_poly([Vector2(70, 37), Vector2(65, 37), Vector2(66, 52), Vector2(70, 50)], trim.darkened(0.1))
 		"cone":
 			_poly([Vector2(31, 34), Vector2(44, 6), Vector2(56, 6), Vector2(69, 34)], trim)
 			draw_rect(Rect2(29, 30, 42, 5.5), robe)

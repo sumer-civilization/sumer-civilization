@@ -11,6 +11,8 @@ const ContentDB := preload("res://scripts/sim/content_db.gd")
 const ToolController := preload("res://scripts/ui/tool_controller.gd")
 
 const BUTTON_SIZE := 44
+## Hover cards open above the whole dock panel, not just above the button.
+const CARD_GAP := 34.0
 
 ## Player tools, in dock order. `key` is the default physical key (skipped when taken).
 const TOOLS: Array[Dictionary] = [
@@ -185,7 +187,7 @@ func _build_dock() -> void:
 		var tool_id: StringName = entry["tool"]
 		var button := _dock_button(tool_id, _key_text(tool_action(tool_id)))
 		button.pressed.connect(_on_tool_pressed.bind(tool_id))
-		hover.attach(button, _tool_card.bind(entry), SIDE_TOP)
+		hover.attach(button, _tool_card.bind(entry), SIDE_TOP, CARD_GAP)
 		tool_group.add_child(button)
 		_tool_buttons[tool_id] = button
 	row.add_child(tool_group.get_parent())
@@ -211,7 +213,7 @@ func _build_dock() -> void:
 		for id: String in by_category[category]:
 			var button := _dock_button(StringName(id), _key_text(build_action(id)))
 			button.pressed.connect(_select_building.bind(id))
-			hover.attach(button, _building_card.bind(id), SIDE_TOP)
+			hover.attach(button, _building_card.bind(id), SIDE_TOP, CARD_GAP)
 			group.add_child(button)
 			_building_buttons[id] = button
 			_building_icons[id] = button.get_child(0)
@@ -357,11 +359,11 @@ func _unique_built(id: String) -> bool:
 ## `id` is a tool id ("canal") or a building id ("house").
 func show_card_for(id: String) -> void:
 	if _building_buttons.has(id):
-		hover.show_for(_building_buttons[id], _building_card.bind(id), SIDE_TOP)
+		hover.show_for(_building_buttons[id], _building_card.bind(id), SIDE_TOP, CARD_GAP)
 		return
 	for entry in TOOLS:
 		if String(entry["tool"]) == id:
-			hover.show_for(_tool_buttons[entry["tool"]], _tool_card.bind(entry), SIDE_TOP)
+			hover.show_for(_tool_buttons[entry["tool"]], _tool_card.bind(entry), SIDE_TOP, CARD_GAP)
 
 
 func _cost_rows(cost: Dictionary) -> Array:

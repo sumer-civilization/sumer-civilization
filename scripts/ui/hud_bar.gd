@@ -12,8 +12,8 @@ const Meter := preload("res://scripts/ui/meter.gd")
 const RESOURCE_ORDER: Array[StringName] = [
 	&"barley", &"mudbrick", &"bitumen", &"copper", &"tin", &"bronze", &"silver", &"cedar", &"insight",
 ]
-const FOOD_WARN_DAYS := 12.0
-const FOOD_CRISIS_DAYS := 5.0
+const FOOD_WARN_DAYS := 20.0    ## fallback when the sim has no balance table
+const FOOD_CRISIS_DAYS := 6.0
 const REFRESH_INTERVAL := 0.2
 
 var sim
@@ -293,11 +293,11 @@ func refresh() -> void:
 		var food_color := UITheme.TEXT_DIM
 		if days < FOOD_CRISIS_DAYS:
 			food_color = UITheme.CRISIS
-		elif days < FOOD_WARN_DAYS:
+		elif days < _food_warn_days():
 			food_color = UITheme.WARNING
 		_food_label.text = "%sd" % (UIText.amount(days) if days < 999.0 else "999+")
 		_food_label.add_theme_color_override(&"font_color", food_color)
-		(_amount_labels[&"barley"] as Label).add_theme_color_override(&"font_color", UITheme.SALT if days >= FOOD_WARN_DAYS else food_color)
+		(_amount_labels[&"barley"] as Label).add_theme_color_override(&"font_color", UITheme.SALT if days >= _food_warn_days() else food_color)
 	else:
 		_food_label.text = ""
 
@@ -356,6 +356,16 @@ func refresh() -> void:
 		river_color = UITheme.LAPIS_PALE
 	_river_label.add_theme_color_override(&"font_color", river_color)
 	hover.refresh()
+
+
+## Days of barley below which the granary reads as "low" (the sim's own warning threshold).
+func _food_warn_days() -> float:
+	var balance: Variant = sim.get("balance") if sim != null else null
+	if balance is Dictionary:
+		for section: Variant in (balance as Dictionary).values():
+			if section is Dictionary and (section as Dictionary).has("low_food_warning_days"):
+				return float(section["low_food_warning_days"])
+	return FOOD_WARN_DAYS
 
 
 func _campaign_years() -> int:
@@ -431,10 +441,10 @@ func _resource_card(id: StringName) -> Dictionary:
 		var food_color := UITheme.SALT
 		if days < FOOD_CRISIS_DAYS:
 			food_color = UITheme.CRISIS
-		elif days < FOOD_WARN_DAYS:
+		elif days < _food_warn_days():
 			food_color = UITheme.WARNING
 		rows.append({"text": "Food left", "value": "%s days" % (UIText.amount(days) if days < 999.0 else "999+"), "color": food_color})
-		if days < FOOD_WARN_DAYS:
+		if days < _food_warn_days():
 			notes.append("The granary is running low. Hungry citizens grow restless, then starve.")
 	if _has(&"market_price"):
 		var price: float = sim.market_price(id)

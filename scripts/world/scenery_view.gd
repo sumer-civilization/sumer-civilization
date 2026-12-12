@@ -20,8 +20,8 @@ const SEED := 9173
 
 ## Tuning: chance per eligible tile.
 const PALM_CHANCE_BY_DISTANCE: Array[float] = [0.0, 0.34, 0.26, 0.15, 0.07, 0.03]
-const REED_CHANCE_BY_DISTANCE: Array[float] = [0.0, 0.62, 0.22]
-const ROCK_CHANCE := 0.07
+const REED_CHANCE_BY_DISTANCE: Array[float] = [0.0, 0.5, 0.16]
+const ROCK_CHANCE := 0.04
 const RUBBLE_CHANCE := 0.012
 
 var sim
@@ -103,7 +103,7 @@ func rebuild() -> void:
 				if r < chance:
 					var clumps := 1 + VoxelModel.hash3(x, y, 1, SEED) % 3
 					for k in clumps:
-						_add(buffers, "reed_clump", x, y, 10 + k, ground, 0.8, 1.25, 0.14)
+						_add(buffers, "reed_clump", x, y, 10 + k, ground, 0.6, 0.95, 0.16)
 					continue
 			# date palms on the first terraces, close to any water
 			if elev >= 1 and elev <= 2 and dw < PALM_CHANCE_BY_DISTANCE.size():
@@ -116,7 +116,7 @@ func rebuild() -> void:
 			# rocks on the high ground
 			if elev >= 3:
 				if r < ROCK_CHANCE * (0.6 + 0.4 * (elev - 3)):
-					_add(buffers, "rock", x, y, 30, ground, 0.8, 1.5, 0.2)
+					_add(buffers, "rock", x, y, 30, ground, 0.7, 1.25, 0.2)
 					if VoxelModel.rand3(x, y, 3, SEED) < 0.4:
 						_add(buffers, "rock", x, y, 31, ground, 0.6, 1.0, 0.12)
 					continue
@@ -146,7 +146,9 @@ func _add(buffers: Dictionary, prop: String, x: int, y: int, salt: int, ground: 
 	var c := cos(yaw) * s
 	var sn := sin(yaw) * s
 	# Transform3D rows (basis | origin) for a yaw rotation with uniform scale
-	(buffers[key] as PackedFloat32Array).append_array([c, 0.0, sn, px, 0.0, s, 0.0, ground, -sn, 0.0, c, pz])
+	var buffer: PackedFloat32Array = buffers[key]
+	buffer.append_array([c, 0.0, sn, px, 0.0, s, 0.0, ground, -sn, 0.0, c, pz])
+	buffers[key] = buffer
 
 
 func _apply(buffers: Dictionary) -> void:
