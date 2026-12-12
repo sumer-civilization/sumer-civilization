@@ -1,0 +1,253 @@
+{
+	"campaign": {
+		"years": 40,
+		"epithet_line": "And the scribes who lived pressed your name into the King List: {epithet}."
+	},
+	"acts": [
+		{
+			"act": 1, "name": "Dawn of the Reeds", "years": [1, 8],
+			"description": "Establish barley and brick, dig the first canals, house the marsh folk who come to your mound.",
+			"chronicle": "When the kingship descended from heaven, the marsh waters parted. Between the Two Rivers rose a mound of sun-baked silt, and you stamped your seal upon it.",
+			"notice": "Act I — Dawn of the Reeds"
+		},
+		{
+			"act": 2, "name": "Bronze and Rivalry", "years": [9, 20],
+			"description": "Forge bronze from Dilmun copper and Zagros tin, keep the peace of the river, and send to the north for cedar.",
+			"chronicle": "The reed huts had become a city, and the city had become a thing that other cities watched. So began the years of bronze and rivalry.",
+			"notice": "Act II — Bronze and Rivalry"
+		},
+		{
+			"act": 3, "name": "Salt and Wrath", "years": [21, 32],
+			"description": "Rest the bleaching fields, dig the deep drains, and hold the wall against the mountain peoples.",
+			"chronicle": "A generation had watered the plain, and the plain began to answer in white. So began the years of salt and wrath.",
+			"notice": "Act III — Salt and Wrath"
+		},
+		{
+			"act": 4, "name": "The Seven-Day Deluge", "years": [33, 40],
+			"description": "Move the low town to high ground and finish the Great Ziggurat or Ziusudra's Barge before the valley disappears.",
+			"chronicle": "The elders said the river had a different voice that spring. So began the last years, which the tablets call the years of the Deluge.",
+			"notice": "Act IV — The Seven-Day Deluge"
+		}
+	],
+	"events": [
+		{
+			"id": "receding_silt", "name": "The Receding Silt", "act": 1,
+			"description": "The spring flood has drawn back and left a hand's depth of black silt on the plain. For two years the soil gives freely and holds no salt.",
+			"start": { "day": 0 },
+			"duration_days": 720,
+			"modifiers": { "barley_yield_mult": 1.2, "salinity_rate_mult": 0.6 },
+			"chronicle": "The flood drew back from the mound and left the plain black and glistening. The first barley was sown in silt no plough had ever turned.",
+			"notice": "The Receding Silt: the new soil is rich. Barley yields are high for two years.",
+			"notice_kind": "good",
+			"chronicle_end": "The gift of the first silt was spent. From now on the fields would give only what water and care could draw from them.",
+			"notice_end": "The first silt is spent: barley yields return to normal."
+		},
+		{
+			"id": "first_dilmun_sail", "name": "First Dilmun Sail", "act": 1,
+			"description": "A bitumen-black ship with a square reed sail has come up from the Gulf: the first Dilmun trader to moor at your bank. She will stay a season.",
+			"start": { "year": [2, 4] },
+			"duration_days": 120,
+			"effects_on_start": { "flags": { "dilmun_contact": true }, "resources": { "copper": 10 } },
+			"chronicle": "A sail was sighted on the river from the south: a ship of Dilmun, low in the water with copper. Her captain left ten ingots on the bank as a greeting-gift.",
+			"notice": "A ship from Dilmun has moored at your bank with copper in her hold.",
+			"notice_kind": "good",
+			"chronicle_end": "The Dilmun ship went down the river on the falling water. Others would follow her wake."
+		},
+		{
+			"id": "envoy_of_nippur", "name": "Envoy of Nippur", "act": 1,
+			"description": "A shaven priest of the Ekur, Enlil's house in holy Nippur, has arrived with a train of donkeys to see what manner of city has risen on the bend.",
+			"start": { "year": [5, 7] },
+			"duration_days": 120,
+			"chronicle": "An envoy came from Nippur, where Enlil grants the kingship and takes it away, to look upon the new city and to weigh its ruler.",
+			"notice": "An envoy from holy Nippur has arrived at court.",
+			"notice_kind": "info",
+			"chronicle_end": "The envoy of Nippur loaded his donkeys and took the road north with his report."
+		},
+		{
+			"id": "boat_of_heaven", "name": "Inanna's Boat of Heaven", "act": 2,
+			"description": "A golden barge is coming up the river from Eridu toward Uruk. They say it carries the Me, the decrees of civilization, which Inanna won from Enki at his own table.",
+			"start": { "year": [9, 11] },
+			"duration_days": 90,
+			"chronicle": "Word ran along the river: the Boat of Heaven was on the water, golden, bound for Uruk with the Me of Eridu in her hold.",
+			"notice": "Inanna's Boat of Heaven is passing on the river with the sacred Me aboard.",
+			"notice_kind": "info",
+			"chronicle_end": "The Boat of Heaven passed beyond the bend and the river was an ordinary river again."
+		},
+		{
+			"id": "gu_edin_drought", "name": "The Gu-Edin Drought", "act": 2,
+			"description": "The snows failed in the far mountains. The Euphrates runs a third lower than any elder remembers, and the canal heads stand dry-lipped above the water.",
+			"start": { "year": [12, 15] },
+			"duration_days": 720,
+			"modifiers": { "river_level_mult": 0.7 },
+			"conditional_modifiers": [
+				{ "conditions": { "decrees_all": ["water_crisis:sacred_water_sharing"] }, "modifiers": { "river_flow_add": -10 } }
+			],
+			"refresh_hydrology": true,
+			"omen": "the river will fail. Two years of drought are coming to the Gu-Edin.",
+			"chronicle": "The river did not rise. Along the Gu-Edin, the Edge of the Plain, the canals shrank to threads and the cities looked at one another across the cracked mud.",
+			"notice": "The Gu-Edin Drought has begun: the Euphrates has dropped by nearly a third.",
+			"notice_kind": "crisis",
+			"chronicle_end": "In the third spring the brown water came down from the mountains again, and the children who had never seen the river full ran along the banks shouting.",
+			"notice_end": "The drought has broken: the Euphrates runs full again.",
+			"notice_end_kind": "good"
+		},
+		{
+			"id": "cedar_expedition", "name": "Humbaba's Cedar Expedition", "act": 2,
+			"description": "Trappers from the north speak of a forest where a single trunk would roof a temple, and of the thing called Humbaba that Enlil set to guard it.",
+			"start": { "year": [17, 19] },
+			"duration_days": 180,
+			"chronicle": "Men came down from the north with resin on their hands and a story: a mountain of cedar ten days beyond the last village, and a guardian whose voice is the flood.",
+			"notice": "Word has come of the Cedar Forest in the north, and of its guardian Humbaba.",
+			"notice_kind": "info",
+			"chronicle_end": "The season for the northern road closed with the first mountain snows."
+		},
+		{
+			"id": "white_harvest", "name": "The White Harvest", "act": 3,
+			"description": "The water table has risen under a generation of irrigation. Salt blooms on field after field, and what barley comes up is short, pale and bitter.",
+			"start": { "year": [21, 23] },
+			"duration_days": 1080,
+			"modifiers": { "salinity_rate_mult": 1.6 },
+			"omen": "the earth will turn white. Salt is rising under the fields.",
+			"chronicle": "At harvest the reapers went out and found the fields white, as if frost had come to the plain in the month of fire. They called it the White Harvest.",
+			"notice": "The White Harvest: salt is rising everywhere. Soil salinization is much faster for three years.",
+			"notice_kind": "crisis",
+			"chronicle_end": "The groundwater sank back at last. Where the fields had been rested and drained, green showed through the white.",
+			"notice_end": "The White Harvest has passed: salt rises at its usual pace again.",
+			"notice_end_kind": "good"
+		},
+		{
+			"id": "anzu_storm", "name": "The Anzu Storm", "act": 3,
+			"description": "A lion-headed storm bird has been seen wheeling over the city. Its wings are the dust storm and the hail, and while it darkens the sky the star-readers are blind.",
+			"start": { "year": [25, 27] },
+			"duration_days": 1440,
+			"end_conditions": { "flags_any": ["anzu_slain", "anzu_appeased"] },
+			"modifiers": { "barley_yield_mult": 0.92, "devotion_gain_mult": 0.85 },
+			"suppresses_omens": true,
+			"omen": "wings will cover the stars. A storm with a lion's face is coming.",
+			"chronicle": "A shadow crossed the sun at noon. Anzu, who once stole the Tablet of Destinies from Enlil himself, had come to roost in the storm above the city.",
+			"notice": "The Anzu Storm darkens the sky: no omens can be read until the storm bird is dealt with.",
+			"notice_kind": "crisis",
+			"chronicle_end": "The sky over the city cleared, and the star-readers climbed their towers and found the heavens where they had left them.",
+			"notice_end": "The Anzu Storm is over: the star-readers can see the sky again.",
+			"notice_end_kind": "good"
+		},
+		{
+			"id": "elamite_incursion", "name": "Elamite and Gutian Incursion", "act": 3,
+			"description": "Elamite spearmen and Gutian hillmen have come down the Zagros passes together. Their host is gathering on the eastern road and will reach the walls within the season.",
+			"start": { "year": [29, 31] },
+			"duration_days": 150,
+			"omen": "smoke will stand over the eastern passes. The mountain peoples are arming.",
+			"chronicle": "Herdsmen ran in from the east: the Elamites had come down from the passes, and with them the Gutians, a people who know no barley and no city.",
+			"notice": "An Elamite and Gutian host is gathering in the east. It will reach your walls within five months.",
+			"notice_kind": "crisis",
+			"effects_on_end": {
+				"raid": {
+					"name": "The Elamite and Gutian host",
+					"strength": 100,
+					"strength_flags": { "gutians_bribed": -35, "elam_wronged": 15, "turned_away_umma": 10 },
+					"defense": {
+						"base": 10, "per_rampart": 1.5, "rampart_cap": 60, "per_gate": 6, "gate_cap": 24,
+						"per_bronze": 0.5, "bronze_cap": 30, "per_citizen": 0.05, "citizen_cap": 15
+					},
+					"defense_flags": { "levy_raised": 15, "flank_guarded": 25, "kish_alliance": 15, "rival_nap": 10, "shared_water_with_ur": 10 },
+					"bronze_spent": 0.25,
+					"victory": { "silver": 60, "devotion": 8, "unrest": -5, "population": 0.02 },
+					"loss": {
+						"resources": { "barley": 0.4, "silver": 0.5, "bronze": 0.5, "mudbrick": 0.15 },
+						"population": 0.25, "unrest": 25, "devotion": -10
+					},
+					"flag_won": "raid_repelled", "flag_lost": "walls_breached",
+					"chronicle_won": "{name} broke on the walls like water on a quay. {dead} defenders fell; the enemy left their dead, their donkeys and {spoils} shekels of silver in the ditch.",
+					"chronicle_lost": "{name} came over the wall at dawn. {dead} citizens died or were led away in neck-stocks, and the raiders carried off {barley} measures of barley and {silver} shekels of silver before they tired of burning.",
+					"notice_won": "The walls held! The mountain host is thrown back, leaving {spoils} Silver in spoils.",
+					"notice_lost": "The walls are breached! {dead} citizens are lost and the granaries are plundered."
+				}
+			}
+		},
+		{
+			"id": "enki_whisper", "name": "Enki's Whisper Through the Reed Wall", "act": 4,
+			"description": "In the night a voice spoke to the reed wall of the temple, so that the oath of the gods would not be broken: the assembly has decreed a flood.",
+			"start": { "year": 33, "day_of_year": [5, 20] },
+			"duration_days": 0,
+			"effects_on_start": { "flags": { "deluge_warned": true } },
+			"chronicle": "In the night a voice spoke to the reed wall: 'Reed hut, reed hut! Wall, wall! Hear, O reed hut. The gods in assembly have decreed a flood. In the thirty-fifth year the waters will begin to rise, and in the fortieth they will cover the plain.'",
+			"notice": "Enki has whispered through the reed wall: a Great Deluge will begin in year 35 and drown the valley in year 40. Build high, or build a boat.",
+			"notice_kind": "crisis"
+		},
+		{
+			"id": "great_deluge", "name": "The Rising Waters", "act": 4,
+			"description": "The river no longer falls after the spring flood. Season by season it climbs: first the marshes, then the low terraces, then the barley plain itself.",
+			"start": { "year": 35, "day_of_year": 0 },
+			"duration_days": 2160,
+			"modifiers": { "unrest_base_add": 6 },
+			"omen": "the river will rise and not fall again. The Deluge begins.",
+			"chronicle": "The spring flood came, and stayed. The marsh villages moved their hearths up the bank, and then moved them again.",
+			"notice": "The Rising Waters: the Deluge has begun. The marshes will drown first.",
+			"notice_kind": "crisis",
+			"flood_curve": [
+				{ "day": 0, "level": -0.25 },
+				{ "day": 150, "level": 0.0 },
+				{ "day": 360, "level": 0.25 },
+				{ "day": 720, "level": 0.6 },
+				{ "day": 1080, "level": 0.9 },
+				{ "day": 1260, "level": 1.05 },
+				{ "day": 1440, "level": 1.25 },
+				{ "day": 1800, "level": 1.7 },
+				{ "day": 1980, "level": 2.0 },
+				{ "day": 2152, "level": 2.25 },
+				{ "day": 2159, "level": 2.85 }
+			]
+		},
+		{
+			"id": "seven_day_deluge", "name": "The Seven-Day Deluge", "act": 4,
+			"description": "The sluices of heaven are open. For seven days and seven nights the storm will sweep the land, and the water will climb to the foot of the high mounds.",
+			"start": { "year": 40, "day_of_year": 353 },
+			"duration_days": 7,
+			"modifiers": { "unrest_base_add": 10 },
+			"chronicle": "At first light a black cloud rose from the foundation of heaven. The south wind blew for seven days and seven nights, and brother could not see brother.",
+			"notice": "The Seven-Day Deluge has begun. The waters will crest in seven days.",
+			"notice_kind": "crisis"
+		}
+	],
+	"endings": [
+		{
+			"outcome": "victory_ziggurat", "name": "Nam-Lugal: The Great Ziggurat",
+			"conditions": { "has_building": { "type": "ziggurat", "min_level": 7, "min_elevation": 3, "dry": true } },
+			"chronicle": [
+				"On the seventh day the storm was spent. All the plain was water, flat as a roof, and out of it rose seven terraces of brick with fire burning on the highest.",
+				"The people came down from Etemenanki, the House of the Foundation of Heaven and Earth, onto mud that had been their fields, and they were alive."
+			],
+			"notice": "Etemenanki stands above the flood. Your people live: the kingship endures."
+		},
+		{
+			"outcome": "victory_ark", "name": "Ziusudra's Ark",
+			"conditions": { "flags_all": ["ark_launched"], "min_counters": { "me_tablets": 5 } },
+			"chronicle": [
+				"The Great Barge rode the flood six days and seven nights with the seed of living things and the tablets of the Me sealed in bitumen below her decks.",
+				"On the seventh day you opened a hatch and the light fell on your face. You sent out a dove, and it returned; a swallow, and it returned; a raven, and it did not."
+			],
+			"notice": "The Great Barge rides the flood with the Me aboard. Civilization will begin again."
+		},
+		{
+			"outcome": "defeat_deluge", "name": "Washed Away",
+			"conditions": {},
+			"chronicle": [
+				"The water came over the last threshold in the night. There was no tower high enough and no hull ready, and the city went under with its lamps still lit.",
+				"When the flood drew back there was a low mound on a bend of the river, and reeds growing on it, and no one who remembered its name."
+			],
+			"notice": "The Deluge has swallowed the city. Neither tower nor barge was ready."
+		}
+	],
+	"epithets": [
+		{ "conditions": { "flags_all": ["ark_launched", "spared_umma_refugees"] }, "text": "Savior of the Reeds" },
+		{ "conditions": { "decrees_all": ["labor_mandate:corvee_shift_law", "water_crisis:upstream_sluice_seizure"] }, "text": "the Iron Tyrant of the Dry Plain" },
+		{ "conditions": { "decrees_all": ["salinity_policy:enkis_fallow_ordinance", "water_crisis:sacred_water_sharing"] }, "text": "the Merciful Canal-Builder" },
+		{ "conditions": { "decrees_all": ["debt_justice:amargi"] }, "text": "the Breaker of Tablets, who gave the word Freedom" },
+		{ "conditions": { "flags_all": ["walls_breached"] }, "text": "the One Whose Walls Were Climbed" },
+		{ "conditions": { "min_counters": { "me_tablets": 5 } }, "text": "Keeper of the Me" },
+		{ "conditions": { "decrees_all": ["salinity_policy:double_crop_extraction"] }, "text": "the Sower of Salt" },
+		{ "conditions": { "min_devotion": 70 }, "text": "the Beloved of the Black-Headed People" },
+		{ "conditions": { "min_unrest": 60 }, "text": "the One the City Endured" },
+		{ "conditions": {}, "text": "Shepherd of the River Bend" }
+	]
+}

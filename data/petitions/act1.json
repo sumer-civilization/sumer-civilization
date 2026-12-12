@@ -1,0 +1,202 @@
+[
+	{
+		"id": "reed_cutters_quarrel", "title": "The Reed-Cutters' Quarrel", "speaker": "elder",
+		"body": "Ensi, two crowds stand shouting in your courtyard. The kiln-men have been cutting the south reed beds for fuel, bundle upon bundle. The marsh families say those beds are where the carp spawn and the ducks nest, and that their grandfathers' boats knew every channel. 'Bricks do not fill a belly,' says their headwoman. 'Neither do reeds left standing,' says the kiln-master. The beds will not serve both.",
+		"conditions": { "acts": [1] }, "weight": 1.0, "once": true,
+		"options": [
+			{
+				"label": "The reeds go to the kilns",
+				"hint": "+40 Mudbrick, +4 Unrest",
+				"effects": { "resources": { "mudbrick": 40 }, "unrest": 4 },
+				"outcome": "The south beds were cut to the waterline for the kilns. The marsh families poled away into the deeper channels, and were slow to bring fish to market after that."
+			},
+			{
+				"label": "The beds belong to the marsh families",
+				"hint": "+30 Barley in fish and fowl for the stores, +3 Devotion",
+				"effects": { "resources": { "barley": 30 }, "devotion": 3 },
+				"outcome": "The reed beds were left to the marsh families, who sent smoked carp and duck to the palace stores and spoke well of the Ensi in the channels."
+			},
+			{
+				"label": "Set a boundary stone between them",
+				"hint": "−10 Silver, +20 Mudbrick, +15 Barley",
+				"requires": { "min_resources": { "silver": 10 } },
+				"effects": { "resources": { "silver": -10, "mudbrick": 20, "barley": 15 } },
+				"outcome": "A surveyor stretched his cord across the marsh and a stone was set: reeds to the east for the kilns, reeds to the west for the nets. Neither side was content, which the Sukkal took as proof of a fair line."
+			}
+		]
+	},
+	{
+		"id": "canal_cut_drowning", "title": "The Boy in the Canal Cut", "speaker": "engineer",
+		"body": "Ensi, the bank of the new cut gave way before dawn. Three diggers were pulled out alive. The fourth was a boy of eleven carrying baskets for his father, and the water had him before anyone saw. The diggers have put down their hoes and sit on the spoil heap. The father asks for nothing; he only stands at your gate. I must remind you that the flood season will not wait for mourning.",
+		"conditions": { "acts": [1] }, "weight": 1.0, "once": true,
+		"options": [
+			{
+				"label": "Seven days of mourning, and the palace feeds the mourners",
+				"hint": "−50 Barley, +6 Devotion, −3 Unrest",
+				"requires": { "min_resources": { "barley": 50 } },
+				"effects": { "resources": { "barley": -50 }, "devotion": 6, "unrest": -3 },
+				"outcome": "For seven days no hoe was lifted. The palace sent bread and beer to the father's house, and the Ensi was seen to pour water on the grave."
+			},
+			{
+				"label": "Blood-silver to the father, and back to work",
+				"hint": "−15 Silver, +2 Unrest",
+				"requires": { "min_resources": { "silver": 15 } },
+				"effects": { "resources": { "silver": -15 }, "unrest": 2 },
+				"outcome": "Fifteen shekels were weighed out to the father, who took them without a word. The diggers went back into the cut before noon, and the canal was finished ahead of the flood."
+			},
+			{
+				"label": "Flog the overseer who shored the bank",
+				"hint": "−4 Unrest, −4 Devotion",
+				"effects": { "unrest": -4, "devotion": -4 },
+				"outcome": "The overseer was flogged at the canal head. The diggers watched and were satisfied. The priests said that a bank does not fall because of one man, and that the river had not been asked."
+			}
+		]
+	},
+	{
+		"id": "nippur_envoy_offering", "title": "The Envoy of Nippur", "speaker": "envoy",
+		"body": "The shaven priest of the Ekur has walked your walls, counted your granaries with his eyes, and now stands before you with his hands folded. 'Enlil's house keeps the tablets of kingship,' he says mildly. 'Cities that remember the Ekur are remembered by it. Cities that forget...' He lets your scribe's stylus finish the sentence. The Sukkal whispers that Nippur commands no army, and has never needed one.",
+		"conditions": { "events_active": ["envoy_of_nippur"] }, "urgent": true, "priority": 10, "once": true,
+		"options": [
+			{
+				"label": "Send silver for the Ekur's lamps",
+				"hint": "−40 Silver, +6 Devotion, +1 Me tablet. Nippur will remember.",
+				"requires": { "min_resources": { "silver": 40 } },
+				"effects": { "resources": { "silver": -40 }, "devotion": 6, "me_tablets": 1, "flags": { "nippur_favor": true } },
+				"outcome": "Forty shekels of silver went north on the envoy's donkeys. In return he left a tablet from the Ekur's own archive: one of the Me, copied in a hand older than the city."
+			},
+			{
+				"label": "Send barley and good beer",
+				"hint": "−80 Barley, +3 Devotion. Nippur will remember.",
+				"requires": { "min_resources": { "barley": 80 } },
+				"effects": { "resources": { "barley": -80 }, "devotion": 3, "flags": { "nippur_favor": true } },
+				"outcome": "Barley and sealed jars of beer went north for the Ekur's festival. The envoy called it a farmer's gift, and wrote it down all the same."
+			},
+			{
+				"label": "Nippur may pray for us without our silver",
+				"hint": "−5 Devotion",
+				"default": true,
+				"effects": { "devotion": -5 },
+				"outcome": "The envoy of Nippur was given a meal and a road. He left without a blessing, and the priests of the city did not hide their dismay."
+			}
+		]
+	},
+	{
+		"id": "dilmun_first_sail", "title": "A Sail from Dilmun", "speaker": "sailor",
+		"body": "The captain is a broad man in a wide reed hat, and he bows like someone who has bowed in many ports. 'In Dilmun,' he says through the interpreter, 'the water runs sweet under the sea and the raven does not croak. But we have no barley. You have no copper. The gods plainly intend us to be friends.' His ship rides low at your bank, her hull black with bitumen. Your smiths have never seen so much metal in one place.",
+		"conditions": { "events_active": ["first_dilmun_sail"] }, "urgent": true, "priority": 10, "once": true,
+		"options": [
+			{
+				"label": "Barley for copper, measure for ingot",
+				"hint": "−60 Barley, +25 Copper. A tablet of friendship with Dilmun.",
+				"requires": { "min_resources": { "barley": 60 } },
+				"effects": { "resources": { "barley": -60, "copper": 25 }, "flags": { "dilmun_charter": true } },
+				"outcome": "Barley went down into the black ship and copper came up out of her. The captain pressed his seal beside the Ensi's on a tablet of friendship, and promised to return with the next north wind."
+			},
+			{
+				"label": "Feast him, and ask for nothing yet",
+				"hint": "−30 Barley, +3 Devotion. A tablet of friendship with Dilmun.",
+				"requires": { "min_resources": { "barley": 30 } },
+				"effects": { "resources": { "barley": -30 }, "devotion": 3, "flags": { "dilmun_charter": true } },
+				"outcome": "The Dilmun crew were feasted for three days and sent home with full bellies and an empty order-book. 'A patient prince,' the captain was heard to say. 'Those are the dangerous ones.'"
+			},
+			{
+				"label": "A stranger pays the quay toll like anyone else",
+				"hint": "+25 Silver. The sea-traders will talk.",
+				"default": true,
+				"effects": { "resources": { "silver": 25 }, "flags": { "dilmun_wary": true } },
+				"outcome": "The harbour-master weighed out a fifth of the stranger's cargo as toll. The captain paid, smiling, and sailed on the next tide without unloading anything more."
+			}
+		]
+	},
+	{
+		"id": "widow_boundary_stone", "title": "The Widow's Boundary Stone", "speaker": "widow",
+		"body": "A woman kneels at the gate with a clod of earth in her hands, as the old custom allows. Her husband died of fever digging your first canal. Since the mourning, she says, the boundary stone of her field has walked three furrows east in the night, into the land of Lu-Enlila, who lends barley to half the lower town and sits on the council of elders. Lu-Enlila says, with great courtesy, that the stone has not moved and that grief plays tricks on the eye. He adds that he farms every furrow he owns, and pays his dues to the palace on the day.",
+		"conditions": { "acts": [1] }, "weight": 1.0, "once": true,
+		"options": [
+			{
+				"label": "Measure the field by the old tablet and restore her stone",
+				"hint": "+5 Devotion, −20 Silver in dues Lu-Enlila will now be slow to pay",
+				"effects": { "resources": { "silver": -20 }, "devotion": 5, "flags": { "widow_justice": true } },
+				"outcome": "The surveyor's cord was stretched in front of the whole quarter, and the stone went back three furrows. The widow was given a tablet of the judgement with the Ensi's seal. Lu-Enlila bowed very low."
+			},
+			{
+				"label": "Lu-Enlila farms it better. Let the stone lie.",
+				"hint": "+40 Barley, −4 Devotion, +3 Unrest",
+				"effects": { "resources": { "barley": 40 }, "devotion": -4, "unrest": 3 },
+				"outcome": "The stone stayed where it stood. Lu-Enlila sent forty measures of barley to the palace as a mark of respect, and the widow went to glean in other people's fields."
+			}
+		]
+	},
+	{
+		"id": "levee_squatters", "title": "Reed Huts on the Levee", "speaker": "sukkal",
+		"body": "Ensi, forty marsh people came in the night with their children and their fishing spears, and built reed huts along the top of the new levee. The flood took their village upstream, they say. The Gugal is beside himself: their cook-fires and their goats will ruin the bank before the season turns. They are thin, but their hands are hard. They ask only for dry ground, and they offer to work for it.",
+		"conditions": { "acts": [1] }, "weight": 1.0, "once": true,
+		"options": [
+			{
+				"label": "Give them house-plots and a ration",
+				"hint": "−40 Barley, +10 citizens, +3 Devotion",
+				"requires": { "min_resources": { "barley": 40 } },
+				"effects": { "resources": { "barley": -40 }, "population": 10, "devotion": 3 },
+				"outcome": "The marsh people were given plots below the mound and a ration until their first harvest. They built their houses of reed, as they always had, and the levee stood."
+			},
+			{
+				"label": "Put them to the brickyards for their keep",
+				"hint": "+6 citizens, +30 Mudbrick, +3 Unrest",
+				"effects": { "resources": { "mudbrick": 30 }, "population": 6, "unrest": 3 },
+				"outcome": "The marsh people were marched to the brickyards. Some slipped away to the reeds within the month; the rest learned to make bricks, and to keep their opinions of the city to themselves."
+			},
+			{
+				"label": "Drive them off the levee before it fails",
+				"hint": "−4 Devotion",
+				"effects": { "devotion": -4 },
+				"outcome": "The guard cleared the levee at spear-point and burned the huts. The marsh people went back into the reeds with their children on their shoulders."
+			}
+		]
+	},
+	{
+		"id": "first_sheaf_festival", "title": "The First Sheaf", "speaker": "priest",
+		"body": "The harvest is in, Ensi, and I have come down the temple stair in person, which I do not do for small matters. The god gave the silt. The god expects to be thanked: seven days of offerings, beer for every hearth, the first sheaf carried through the streets with drums. I see the Sukkal, who keeps the granary tallies, has turned pale. Let him. A long dry season stands between this harvest and the next, and the people will remember through all of it whether their Ensi was grateful.",
+		"conditions": { "acts": [1] }, "weight": 1.0, "once": true,
+		"options": [
+			{
+				"label": "Seven days of feasting",
+				"hint": "−70 Barley, +9 Devotion, −5 Unrest",
+				"requires": { "min_resources": { "barley": 70 } },
+				"effects": { "resources": { "barley": -70 }, "devotion": 9, "unrest": -5 },
+				"outcome": "For seven days the city ate and drank at the god's expense, which is to say its own. The first sheaf was carried through every street, and children born that week were named for it."
+			},
+			{
+				"label": "One day, one sheaf, one jar of beer for each street",
+				"hint": "−20 Barley, +3 Devotion",
+				"requires": { "min_resources": { "barley": 20 } },
+				"effects": { "resources": { "barley": -20 }, "devotion": 3 },
+				"outcome": "The first sheaf was offered with a single day of feasting. The high priest pronounced it adequate, in the tone of a man tasting thin beer."
+			},
+			{
+				"label": "The god will be thanked with full granaries",
+				"hint": "−4 Devotion",
+				"effects": { "devotion": -4 },
+				"outcome": "The granary doors were sealed and no feast was held. The harvest was safe. The priests offered the first sheaf alone, at night, and let it be known that they had."
+			}
+		]
+	},
+	{
+		"id": "east_field_bloom", "title": "White Bloom on the East Field", "speaker": "engineer",
+		"body": "I have brought you a clod, Ensi. Look at the edge: crusted white, like the rim of a cooking pot. It is from the east field, below the first canal. The water goes on and does not come off again; it sinks, and what it leaves behind is this. Give that field one year fallow and let me flush it, and it will mend. Sow it again and it will give well enough, for a while. I know the families there have already borrowed against the next crop. I am only telling you what the earth is telling me.",
+		"conditions": { "acts": [1], "min_year": 3 }, "weight": 1.2, "once": true,
+		"options": [
+			{
+				"label": "Rest the east field and flush it",
+				"hint": "−40 Barley. The Gugal will remember that you listened.",
+				"effects": { "resources": { "barley": -40 }, "flags": { "heeded_salt_warning": true } },
+				"outcome": "The east field lay fallow for a year under a sheet of slow water. The families who farmed it were fed from the palace, grumbling, and the Gugal began a tablet for the field with the date of its first flushing."
+			},
+			{
+				"label": "Sow it. One clod is not a famine.",
+				"hint": "+35 Barley. The salt stays in the ground.",
+				"effects": { "resources": { "barley": 35 }, "flags": { "ignored_salt_warning": true } },
+				"outcome": "The east field was sown again and gave a fair crop. The Gugal put the white clod on a shelf in his office, where it stayed."
+			}
+		]
+	}
+]

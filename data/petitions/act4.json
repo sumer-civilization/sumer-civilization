@@ -1,0 +1,192 @@
+[
+	{
+		"id": "whisper_council", "title": "The Whisper Through the Reed Wall", "speaker": "priest",
+		"body": "Only five people know, Ensi: you, the Sukkal, the Gugal, myself, and the temple servant who was sleeping against the reed wall when the voice came through it, and who has not stopped trembling since. A flood, to cover the plain. Two years until the water starts to rise; seven until it is finished. If we tell the people, half will run mad and the other half will run away. The Gugal says: 'If we do not, who will carry the bricks? You cannot build a mountain in secret.' The Sukkal says nothing. He is waiting for you.",
+		"conditions": { "flags_all": ["deluge_warned"] }, "urgent": true, "priority": 10, "once": true,
+		"options": [
+			{
+				"label": "Proclaim it from the temple steps",
+				"hint": "+12 Unrest, +6 Devotion. The people will know what they are building for.",
+				"effects": { "unrest": 12, "devotion": 6, "flags": { "people_warned": true } },
+				"outcome": "The Ensi stood on the temple steps and told the city what the reed wall had heard. There was screaming, and then there was silence, and then a brick-maker in the crowd asked how high the tower had to be."
+			},
+			{
+				"label": "Tell them the god demands a great work, and not why",
+				"hint": "+6 Devotion. The truth stays hidden, for now.",
+				"effects": { "devotion": 6, "flags": { "warning_hidden": true } },
+				"outcome": "It was proclaimed that the god had commanded a work greater than any before it. The people took up their baskets gladly. The five who knew the reason avoided one another's eyes."
+			},
+			{
+				"label": "Keep it within these walls",
+				"hint": "No cost today. Secrets leak.",
+				"default": true,
+				"effects": { "flags": { "warning_hidden": true } },
+				"outcome": "The five swore silence. The temple servant was sent to a distant shrine. The works went on as before, a little faster, and no one was told why."
+			}
+		]
+	},
+	{
+		"id": "marsh_villages", "title": "The Marsh Villages", "speaker": "elder",
+		"body": "The headwoman of the marsh people has poled up to the quay in a boat with her whole house in it: bedding, a loom, two goats, a grandfather. Behind her the reed villages stand to their eaves in brown water. 'We have always lived with the river,' she says. 'This is not the river. This is something else.' They are three hundred, Ensi, and they know boats as your people know ploughs. They ask for dry ground on the mound. The people of the mound say there is no room on it for marsh-dwellers and their goats.",
+		"conditions": { "acts": [4], "events_active": ["great_deluge"] }, "weight": 1.5, "once": true,
+		"options": [
+			{
+				"label": "Raise houses for them on the high ground",
+				"hint": "−80 Mudbrick, +12 citizens, +4 Devotion",
+				"requires": { "min_resources": { "mudbrick": 80 } },
+				"effects": { "resources": { "mudbrick": -80 }, "population": 12, "devotion": 4 },
+				"outcome": "A quarter of reed and brick went up on the high ground for the marsh people. Their boats, drawn up between the houses, were the first thing the city's children learned to envy."
+			},
+			{
+				"label": "Take them into the work-gangs for their keep",
+				"hint": "+8 citizens, +5 Unrest",
+				"effects": { "population": 8, "unrest": 5 },
+				"outcome": "The marsh people who would carry bricks were given a ration and a place to sleep under the scaffolding. The rest poled away to look for some other mound."
+			},
+			{
+				"label": "The mound is full",
+				"hint": "−6 Devotion",
+				"default": true,
+				"effects": { "devotion": -6 },
+				"outcome": "The quay gate stayed shut. The marsh people tied their boats together into a floating village below the wall, and each week it was a little smaller."
+			}
+		]
+	},
+	{
+		"id": "great_barge_launch", "title": "The Great Barge", "speaker": "sailor",
+		"body": "She lies on the slip above the quay, Ensi: six decks in the Gugal's drawings, and so far a keel and a forest of props. The shipwrights have the reckoning ready. Cedar for the ribs and decks. Bitumen for three coats, inside and out. Barley to provision her. And every Me tablet the city holds, sealed in the lowest hold. 'Give us the timber and the pitch and she will float when nothing else does. But a hull is not built in the last week, and once we begin there is no taking the cedar back for the temple.' They say also that a boat without the Me aboard saves only people; with five tablets or more, she saves what people are for.",
+		"conditions": { "acts": [4], "min_year": 36, "flags_all": ["ark_unlocked"], "flags_none": ["ark_launched"] },
+		"urgent": true, "priority": 6, "once": false, "cooldown_days": 200,
+		"options": [
+			{
+				"label": "Lay her down, pitch her, and load the tablets",
+				"hint": "{costs}, +5 Devotion. The Great Barge is built and manned: with 5 Me tablets aboard, your people will outlive the flood.",
+				"cost_scale": "ark_cost_mult",
+				"requires": { "has_building": "quay", "min_resources": { "cedar": 100, "bitumen": 120, "barley": 150 } },
+				"effects": { "resources": { "cedar": -100, "bitumen": -120, "barley": -150 }, "devotion": 5, "flags": { "ark_launched": true } },
+				"outcome": "Cedar ribs rose on the slip, and the hull was pitched inside and out until it shone black. The tablets of the Me went down into her hold wrapped in wool. On the day the water reached the slip, the Great Barge floated."
+			},
+			{
+				"label": "Not yet",
+				"hint": "No cost. The shipwrights will ask again.",
+				"default": true,
+				"effects": {},
+				"outcome": "The keel stayed on the slip under its reed mats. The shipwrights went back to counting days."
+			}
+		]
+	},
+	{
+		"id": "tablets_in_the_low_temple", "title": "The Tablets in the Low Temple", "speaker": "scribe",
+		"body": "The old shrine by the quay has water in its forecourt, Ensi, and in its back room, on reed shelves, lie the oldest tablets in the city: the founding hymns, the star lists, and one of the Me, the tablet of the scribe's art itself, which I call the mother of all the others. Unbaked clay. A single wet night and they are mud. I beg you for porters, and for the kiln to fire them hard. The kiln-master says his kilns are firing bricks for the works day and night, and asks which the Ensi would rather have above the water: a wall, or a poem.",
+		"conditions": { "acts": [4], "events_active": ["great_deluge"] }, "weight": 1.5, "once": true,
+		"options": [
+			{
+				"label": "Carry them up and fire them in the brick kilns",
+				"hint": "−50 Mudbrick, +1 Me tablet, +3 Devotion",
+				"requires": { "min_resources": { "mudbrick": 50 } },
+				"effects": { "resources": { "mudbrick": -50 }, "me_tablets": 1, "devotion": 3 },
+				"outcome": "The kilns stood empty of brick for three days while the old tablets were fired. They came out the colour of bread crust, hard enough to ring, and were carried up to the high store."
+			},
+			{
+				"label": "Let the scribes copy the Me, and leave the rest",
+				"hint": "−40 Insight, +1 Me tablet",
+				"requires": { "min_resources": { "insight": 40 } },
+				"effects": { "resources": { "insight": -40 }, "me_tablets": 1 },
+				"outcome": "Every scribe in the tablet house worked through the night copying the one tablet onto clay that could be fired later. The hymns and star lists stayed on their shelves, and the water took them."
+			},
+			{
+				"label": "Bricks before poems",
+				"hint": "+30 Mudbrick, −5 Devotion",
+				"effects": { "resources": { "mudbrick": 30 }, "devotion": -5 },
+				"outcome": "The kilns went on firing bricks. When the shrine flooded, the Ummia waded in alone and came out with his arms full of wet clay that had once been writing."
+			}
+		]
+	},
+	{
+		"id": "grain_under_the_floor", "title": "Grain Under the Floor", "speaker": "sukkal",
+		"body": "I have a list, Ensi, and I do not enjoy reading it. Eleven of the great households have stopped sending grain to market. They are buying boats: every reed boat, every coracle, every pot of bitumen between here and the marsh. Their cellars are full to the beams while the ration in the lower town has been cut twice. They are afraid, like everyone. But their fear has more silver than other people's. The heads of the eleven houses are waiting outside, with a respectful offer to contribute to the works, in exchange for being left alone.",
+		"conditions": { "acts": [4], "events_active": ["great_deluge"] }, "weight": 1.0, "once": true,
+		"options": [
+			{
+				"label": "Open their cellars and share out the grain",
+				"hint": "+150 Barley, −6 Unrest. −15% silver income for good: the great houses will not forgive it.",
+				"effects": { "resources": { "barley": 150 }, "unrest": -6, "modifiers": { "story_houses_slighted": { "silver_income_mult": 0.85 } } },
+				"outcome": "The guard broke the seals on eleven cellars and the grain was carried out past the owners' faces to the public store. The lower town ate. The great houses paid their dues, from then on, in the smallest coin of obedience."
+			},
+			{
+				"label": "Accept their contribution and look away",
+				"hint": "+80 Silver, +40 Bitumen, +7 Unrest",
+				"effects": { "resources": { "silver": 80, "bitumen": 40 }, "unrest": 7 },
+				"outcome": "Silver and pitch came to the works from eleven grateful houses. Their cellars stayed sealed. In the lower town, people counted the boats tied up behind the great houses' walls, and counted their own children."
+			}
+		]
+	},
+	{
+		"id": "the_day_counter", "title": "The Man Who Counts the Days", "speaker": "priest",
+		"body": "A potter named Ubar has stopped making pots. He stands on an upturned jar in the market and counts, aloud, the days that are left. He says the Ensi's sins have drowned the land: the diverted river, the broken oaths, the mountain of brick raised in pride. He says the only boat is repentance. Each day more people stand and listen, and fewer report to the works. I want him silenced. The Sukkal points out that men on jars are easier to listen to than to kill, and that a drum in the temple court is also a kind of jar.",
+		"conditions": { "acts": [4] }, "weight": 1.0, "once": true,
+		"options": [
+			{
+				"label": "Arrest him quietly, at night",
+				"hint": "+7 Unrest",
+				"effects": { "unrest": 7 },
+				"outcome": "Ubar was taken from his house before dawn. In the morning his jar was still in the market, and someone had chalked the day's number on it. Someone did so every morning after that."
+			},
+			{
+				"label": "Give him a drum and a place in the temple court, to count for the god",
+				"hint": "−25 Silver, +5 Devotion",
+				"requires": { "min_resources": { "silver": 25 } },
+				"effects": { "resources": { "silver": -25 }, "devotion": 5 },
+				"outcome": "Ubar was given a temple ration and a great drum. He beat it once for every day remaining, and the work-gangs set their pace by it."
+			},
+			{
+				"label": "Let him count",
+				"hint": "−6 Devotion, +3 Unrest",
+				"default": true,
+				"effects": { "devotion": -6, "unrest": 3 },
+				"outcome": "No one touched the potter. His crowd grew until it filled the market, and the works ran short of hands on every day he preached."
+			}
+		]
+	},
+	{
+		"id": "torchlight_shifts", "title": "Work by Torchlight", "speaker": "sukkal",
+		"body": "The masters of the works have asked for an audience together, Ensi, which they have never done. The water is where the Gugal said it would be by now, and the works are not. 'There are not enough days,' they say, 'but there are nights. Give us torches, double rations and beer for a night shift, and we can make up a year in two. The men will do it. They can see the water from the scaffolding.' I can tell you that the granary will bear it, barely, if nothing else goes wrong. Things have been going wrong.",
+		"conditions": { "acts": [4], "min_year": 36 }, "weight": 1.5, "once": true,
+		"options": [
+			{
+				"label": "Light the torches",
+				"hint": "−120 Barley, +5 Unrest. +20% construction speed until the end.",
+				"requires": { "min_resources": { "barley": 120 } },
+				"effects": { "resources": { "barley": -120 }, "unrest": 5, "modifiers": { "story_night_shifts": { "construction_speed_mult": 1.2 } } },
+				"outcome": "From that night the works never went dark. Seen from the plain, the scaffolding burned like a second city hung above the first, and the sound of the mallets did not stop."
+			},
+			{
+				"label": "Men who never sleep fall off scaffolds",
+				"hint": "+3 Devotion",
+				"effects": { "devotion": 3 },
+				"outcome": "The Ensi ruled that the gangs would rest at night as they always had. The masters of the works bowed and went out, doing sums on their fingers."
+			}
+		]
+	},
+	{
+		"id": "the_last_feast", "title": "The Last Feast", "speaker": "priest",
+		"body": "There is a custom older than the city, Ensi: before a great journey, a feast. I ask leave to open the last beer jars and roast the last fat oxen, for everyone, on the high ground, under whatever sky there is. They have carried bricks for forty years. Let them eat like people who expect a morning. The Sukkal says the barley would be better kept dry for afterwards. I notice that he says it without much conviction.",
+		"conditions": { "acts": [4], "min_year": 40 }, "priority": 2, "once": true,
+		"options": [
+			{
+				"label": "Open every jar",
+				"hint": "−80 Barley, +12 Devotion, −8 Unrest",
+				"requires": { "min_resources": { "barley": 80 } },
+				"effects": { "resources": { "barley": -80 }, "devotion": 12, "unrest": -8 },
+				"outcome": "The whole city ate and drank on the high ground while the rain came down, and sang the old harvest songs to the water. Those who lived said afterwards that it was the best feast they ever attended."
+			},
+			{
+				"label": "Keep the stores sealed for after",
+				"hint": "+4 Unrest",
+				"default": true,
+				"effects": { "unrest": 4 },
+				"outcome": "The jars stayed sealed against the days after the flood. The people ate their ration in the rain and watched the water."
+			}
+		]
+	}
+]

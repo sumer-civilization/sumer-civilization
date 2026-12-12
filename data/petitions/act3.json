@@ -1,0 +1,232 @@
+[
+	{
+		"id": "white_harvest_farmers", "title": "The White Harvest", "speaker": "farmer",
+		"body": "We have brought the harvest to show you, Ensi: three baskets where there should be thirty, and the grain in them small and grey. We stand in your court with salt to our ankles. We owe the palace its share; there is no share. We owe the lenders; there is nothing left to lend against. Forgive us the grain-tax this year, or take our fields, for they are worth nothing, and tell us where to go. The Gugal says the land can be saved. Perhaps. But only by people who stay on it, and we cannot stay on it and eat.",
+		"conditions": { "events_active": ["white_harvest"] }, "urgent": true, "priority": 10, "once": true,
+		"options": [
+			{
+				"label": "Remit the grain-tax and feed them from the palace",
+				"hint": "−100 Barley, −8 Unrest, +4 Devotion",
+				"requires": { "min_resources": { "barley": 100 } },
+				"effects": { "resources": { "barley": -100 }, "unrest": -8, "devotion": 4 },
+				"outcome": "The tax tablets for the lower plain were broken, and palace grain went out to the salted villages. The farmers stayed on their land and began, under the Gugal's eye, to dig drains."
+			},
+			{
+				"label": "Move them to the brickyards on the high ground",
+				"hint": "+50 Mudbrick, +5 Unrest. −5% Barley yield for good as plots are abandoned.",
+				"effects": { "resources": { "mudbrick": 50 }, "unrest": 5, "modifiers": { "story_plain_abandoned": { "barley_yield_mult": 0.95 } } },
+				"outcome": "The families of the lower plain were resettled by the kilns. Their fields went back to crust and camel-thorn, and nobody has farmed them since."
+			},
+			{
+				"label": "The tax is the tax. Take it from their seed-grain.",
+				"hint": "+60 Barley, +10 Unrest, −5 Devotion",
+				"effects": { "resources": { "barley": 60 }, "unrest": 10, "devotion": -5 },
+				"outcome": "The collectors took the palace's share out of the seed-jars. There were fights at two threshing floors. In spring, a third of the lower plain was not sown at all."
+			}
+		]
+	},
+	{
+		"id": "shadow_of_anzu", "title": "The Shadow of Anzu", "speaker": "priest",
+		"body": "It roosts in the storm above the temple, Ensi. A lion's head; an eagle's wings wider than the river. This is Anzu, who stole the Tablet of Destinies from Enlil's own chamber while the god bathed. The star-readers have seen nothing but cloud for a month. We do not know what is coming, and that is the worst omen of all. In the old song, Ninurta shot the bird down with an arrow on the mountain. Or it may be bought off with offerings, as a lion is with meat. But it will not leave by itself. Listen to the hail on the roof.",
+		"conditions": { "events_active": ["anzu_storm"] }, "urgent": true, "priority": 10, "once": false, "cooldown_days": 300,
+		"options": [
+			{
+				"label": "Send the temple guard to hunt it on the mountain",
+				"hint": "−20 Bronze. Risky: clear skies and glory if the arrow flies true, dead guardsmen if it does not.",
+				"requires": { "min_resources": { "bronze": 20 } },
+				"effects": { "resources": { "bronze": -20 } },
+				"outcome": "The temple guard climbed into the storm with bronze-tipped arrows and the god's emblem.",
+				"rolls": [
+					{
+						"weight": 2,
+						"effects": { "devotion": 10, "me_tablets": 1, "flags": { "anzu_slain": true } },
+						"outcome": "On the third day the cloud tore open and something vast fell burning into the hills. In its nest the guard found a tablet no scribe could have written, and brought it down wrapped in a cloak."
+					},
+					{
+						"weight": 1,
+						"effects": { "population": -4, "devotion": -5 },
+						"outcome": "The storm threw them off the mountain. Four did not come down. The shadow still wheels over the city."
+					}
+				]
+			},
+			{
+				"label": "Buy it off with offerings",
+				"hint": "−120 Barley, −30 Silver, +3 Devotion. The storm bird departs.",
+				"requires": { "min_resources": { "barley": 120, "silver": 30 } },
+				"effects": { "resources": { "barley": -120, "silver": -30 }, "devotion": 3, "flags": { "anzu_appeased": true } },
+				"outcome": "Oxen, beer and silver were laid out on the highest roof. In the night there was a sound of great wings, and in the morning the offerings were gone, and so was the storm."
+			},
+			{
+				"label": "Endure. Storms pass.",
+				"hint": "No cost. The omens stay dark while the storm lasts.",
+				"default": true,
+				"effects": {},
+				"outcome": "The city pulled its shutters closed and waited. The shadow went on circling."
+			}
+		]
+	},
+	{
+		"id": "dust_on_the_eastern_road", "title": "Dust on the Eastern Road", "speaker": "soldier",
+		"body": "I have counted their cook-fires from the wall, Ensi. Elamites in the centre, with bronze and discipline. Gutians on the wings, with neither, but a great many of them. Five months, perhaps less, and they are at the ditch. I can call up the levy now and drill it, if the granary will feed men who are not farming. Or the Sukkal knows a way to reach the Gutian chiefs: they are hired men at heart, and what Elam has promised them, silver can promise better. Or we trust to the wall as it stands, and to whatever bronze lies in the armoury on the day.",
+		"conditions": { "events_active": ["elamite_incursion"] }, "urgent": true, "priority": 10, "once": true,
+		"options": [
+			{
+				"label": "Call up the levy and drill it",
+				"hint": "−80 Barley, +3 Unrest. The levy will stand on the wall when the assault comes.",
+				"requires": { "min_resources": { "barley": 80 } },
+				"effects": { "resources": { "barley": -80 }, "unrest": 3, "flags": { "levy_raised": true } },
+				"outcome": "The levy was called from the fields and drilled below the wall until it could lock shields without looking down. The granary paid for every day of it."
+			},
+			{
+				"label": "Send silver to the Gutian chiefs",
+				"hint": "−80 Silver. Part of the host will melt away before the assault.",
+				"requires": { "min_resources": { "silver": 80 } },
+				"effects": { "resources": { "silver": -80 }, "flags": { "gutians_bribed": true } },
+				"outcome": "A man who spoke the hill tongue went out by night with a mule-load of silver. Within the month, the cook-fires on the enemy's wings had grown noticeably fewer."
+			},
+			{
+				"label": "The wall will speak for us",
+				"hint": "No cost. Ramparts, gates and bronze in the armoury will decide the day.",
+				"default": true,
+				"effects": {},
+				"outcome": "No levy was called and no silver sent. The city went about its work with one eye on the eastern road."
+			}
+		]
+	},
+	{
+		"id": "salt_is_a_judgement", "title": "The Salt Is a Judgement", "speaker": "priest",
+		"body": "The temple has an answer for the white fields, Ensi, and it is not the Gugal's answer. Salt is what remains when a god withdraws his hand. This city has dug and diverted and measured as though the river were a ledger. Let there be a month of penance: no digging, no flushing, offerings at every canal head. I hear the Gugal at the back of the hall saying that a month without flushing will lose the lower terrace, and that he would like to meet the god who salted the fields of Lagash. I will not answer him. I am waiting for you to.",
+		"conditions": { "acts": [3] }, "weight": 1.0, "once": true,
+		"options": [
+			{
+				"label": "A month of penance, as the temple asks",
+				"hint": "−50 Barley, +9 Devotion",
+				"requires": { "min_resources": { "barley": 50 } },
+				"effects": { "resources": { "barley": -50 }, "devotion": 9 },
+				"outcome": "For a month no hoe touched a canal. Offerings smoked at every sluice. The people were comforted; the lower terrace, unflushed, was whiter at the end of it than at the beginning."
+			},
+			{
+				"label": "The Gugal keeps digging",
+				"hint": "+40 Insight, −6 Devotion",
+				"effects": { "resources": { "insight": 40 }, "devotion": -6 },
+				"outcome": "The Ensi ruled that salt is a matter of water, not of sin. The Gugal's surveyors went on with their levels and their tablets, and the high priest went back up the stair without a word."
+			},
+			{
+				"label": "Rites at dawn, shovels by noon",
+				"hint": "−30 Silver, +3 Devotion",
+				"requires": { "min_resources": { "silver": 30 } },
+				"effects": { "resources": { "silver": -30 }, "devotion": 3 },
+				"outcome": "The palace paid for a month of dawn offerings at the canal heads, and the digging went on behind them. Priest and Gugal each believed the Ensi had secretly taken his side."
+			}
+		]
+	},
+	{
+		"id": "the_deep_drain", "title": "The Deep Drain", "speaker": "engineer",
+		"body": "One cut, Ensi. Look, I will draw it with my heel: from the lower terraces straight to the marsh, twice the depth of a man. The bitter water under the fields will run off into it instead of rising. It is the hardest digging we have ever asked for: wet clay, in the hot months, with the walls shored at every cubit. The corvée will hate me. Hired men will cost you. But in ten years the fields will still be fields.",
+		"conditions": { "acts": [3] }, "weight": 1.2, "once": true,
+		"options": [
+			{
+				"label": "Order it dug by the corvée",
+				"hint": "−60 Mudbrick, +7 Unrest. −12% soil salinization for good.",
+				"requires": { "min_resources": { "mudbrick": 60 } },
+				"effects": { "resources": { "mudbrick": -60 }, "unrest": 7, "modifiers": { "story_deep_drain": { "salinity_rate_mult": 0.88 } } },
+				"outcome": "The drain was dug by forced labour through the hot months. Men fainted in it. When the first bitter water ran out of the field-banks and away to the marsh, the Gugal sat down on the spoil heap and laughed until he cried."
+			},
+			{
+				"label": "Hire diggers for silver",
+				"hint": "−70 Silver, −60 Mudbrick. −12% soil salinization for good.",
+				"requires": { "min_resources": { "silver": 70, "mudbrick": 60 } },
+				"effects": { "resources": { "silver": -70, "mudbrick": -60 }, "modifiers": { "story_deep_drain": { "salinity_rate_mult": 0.88 } } },
+				"outcome": "Paid gangs dug the great drain in a single season, shored with baked brick. The bitter water ran away to the marsh, and the diggers drank their wages in the city's beer-houses."
+			},
+			{
+				"label": "Not this year",
+				"hint": "No cost. The water under the fields keeps rising.",
+				"effects": {},
+				"outcome": "The Gugal rubbed out his drawing with his foot. The drain stayed a line in the dust."
+			}
+		]
+	},
+	{
+		"id": "fever_in_the_potters_quarter", "title": "Fever in the Potters' Quarter", "speaker": "priest",
+		"body": "It began among the potters, by the stagnant end of the old canal: a burning fever, a rash like millet seed, and death on the seventh day for one in three. Our physicians, the asu, ask for silver to buy willow and myrrh, and for leave to nurse the sick in the temple court. The captain of the gate asks for something simpler: wall up the quarter's lane and let the fever burn itself out behind the bricks. The potters can hear every word of this through the courtyard wall.",
+		"conditions": { "acts": [3] }, "weight": 1.0, "once": true,
+		"options": [
+			{
+				"label": "Let the physicians tend them in the temple court",
+				"hint": "−30 Silver, −2 citizens, +5 Devotion",
+				"requires": { "min_resources": { "silver": 30 } },
+				"effects": { "resources": { "silver": -30 }, "population": -2, "devotion": 5 },
+				"outcome": "The sick were carried to the temple court and nursed with willow-water and incantations. Most lived. The physicians asked for nothing more than the cost of the myrrh."
+			},
+			{
+				"label": "Drain the old canal and purge the bad water, as the tablets teach",
+				"hint": "−20 Mudbrick, −1 citizen, +4 Devotion, −3 Unrest",
+				"requires": { "techs_all": ["temple_medicine"], "min_resources": { "mudbrick": 20 } },
+				"requires_text": "Requires the teaching of Temple Medicine and 20 Mudbrick.",
+				"effects": { "resources": { "mudbrick": -20 }, "population": -1, "devotion": 4, "unrest": -3 },
+				"outcome": "The physicians had read of this fever. The stagnant canal was drained and bricked over, the quarter's wells were emptied and refilled, and the sickness stopped at the end of the lane where it had begun."
+			},
+			{
+				"label": "Wall up the lane",
+				"hint": "−6 citizens, +5 Unrest",
+				"default": true,
+				"effects": { "population": -6, "unrest": 5 },
+				"outcome": "Masons bricked up the lane in a night. Food was passed over the wall on poles. When it was opened again there were fewer potters, and those who came out did not look at the guards."
+			}
+		]
+	},
+	{
+		"id": "the_captives", "title": "The Captives in the Ditch", "speaker": "soldier",
+		"body": "Two hundred of the mountain men did not get away, Ensi. They sit roped in the dry ditch below the wall: Gutians mostly, big silent men who had never seen a city from the inside. I want them in the brickyards under guard for the rest of their lives. An Elamite go-between has appeared, as such men do, offering silver a head for their return. And the Sukkal, of all people, has a third thought. 'They came because their hills are hungry,' he says. 'Give them the salted land no one else will farm, and they will hold it against their own cousins.'",
+		"conditions": { "acts": [3, 4], "flags_all": ["raid_repelled"] }, "priority": 3, "once": true,
+		"options": [
+			{
+				"label": "To the brickyards in neck-stocks",
+				"hint": "+70 Mudbrick, −4 Devotion, +3 Unrest",
+				"effects": { "resources": { "mudbrick": 70 }, "devotion": -4, "unrest": 3 },
+				"outcome": "The captives were yoked and driven to the brickyards. They worked well under the rod and died quickly of the lowland fevers, and the city grew used to the sight."
+			},
+			{
+				"label": "Ransom them back to Elam",
+				"hint": "+60 Silver",
+				"effects": { "resources": { "silver": 60 } },
+				"outcome": "The go-between weighed out silver for each head, and the captives walked east with their hands untied. Some of them looked back at the wall with professional interest."
+			},
+			{
+				"label": "Settle them on the margin as free men",
+				"hint": "−50 Barley, +10 citizens, +3 Devotion",
+				"requires": { "min_resources": { "barley": 50 } },
+				"effects": { "resources": { "barley": -50 }, "population": 10, "devotion": 3 },
+				"outcome": "The Gutians were given seed, salted fields and their freedom, to their open astonishment. They proved poor farmers and excellent neighbours: no raider came by the eastern margin again."
+			}
+		]
+	},
+	{
+		"id": "bronze_for_the_plough", "title": "Bronze for the Plough", "speaker": "sukkal",
+		"body": "The smiths have forty mina of bronze from the last casting, Ensi, and two men want it. The Shagina wants spearheads and shield-rims: 'The hills are not getting emptier.' The steward of the fields wants ploughshares and sickles: 'Salt land is hard land. A wooden share breaks in it; bronze cuts through.' They have been shouting at each other in my office since dawn. There is not enough metal for both, and I would be grateful for a decision before one of them is armed.",
+		"conditions": { "acts": [3], "min_resources": { "bronze": 20 } }, "weight": 1.0, "once": true,
+		"options": [
+			{
+				"label": "Ploughshares and sickles",
+				"hint": "−20 Bronze. +6% Barley yield for good.",
+				"requires": { "min_resources": { "bronze": 20 } },
+				"effects": { "resources": { "bronze": -20 }, "modifiers": { "story_bronze_ploughs": { "barley_yield_mult": 1.06 } } },
+				"outcome": "The bronze went to the fields. Ploughs that had skated over the hard crust now bit into it, and the reapers finished a day early."
+			},
+			{
+				"label": "Spearheads and shield-rims",
+				"hint": "−20 Bronze. +10% Phalanx defense for good.",
+				"requires": { "min_resources": { "bronze": 20 } },
+				"effects": { "resources": { "bronze": -20 }, "modifiers": { "story_bronze_spears": { "phalanx_defense_mult": 1.1 } } },
+				"outcome": "The bronze went to the armoury. The wall guard drilled with new spearheads, and the steward of the fields went back to mending wooden ploughs."
+			},
+			{
+				"label": "Keep the ingots in the treasury",
+				"hint": "No cost. Both men go away angry.",
+				"effects": {},
+				"outcome": "The ingots were locked in the treasury against a clearer need. The Shagina and the steward, united at last, complained of the Ensi to anyone who would listen."
+			}
+		]
+	}
+]

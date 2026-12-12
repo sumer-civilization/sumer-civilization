@@ -1,0 +1,29 @@
+{
+	"interval_days": [90, 200],
+	"grace_days": [25, 45],
+	"retry_days": 20,
+	"min_gap_days": 30,
+	"urgent_gap_days": 5,
+	"timeout_days": 60,
+	"default_cooldown_days": 720,
+	"raise_notice": "{speaker} waits at court: {title}",
+	"timeout_notice": "The court waited in vain. \"{title}\" was settled without your seal.",
+	"timeout_penalty": {
+		"effects": { "unrest": 3, "devotion": -2 },
+		"outcome": "The court waited in vain. The petitioners went home unanswered, and the city took note."
+	},
+	"speakers": {
+		"sukkal": { "name": "The Sukkal", "role": "Royal Vizier" },
+		"priest": { "name": "The High Priest", "role": "Keeper of the Temple" },
+		"priestess": { "name": "The En-Priestess", "role": "Voice of the Goddess" },
+		"engineer": { "name": "The Gugal", "role": "Inspector of Canals" },
+		"sailor": { "name": "The Dilmun Captain", "role": "Sea Merchant of the Gulf" },
+		"envoy": { "name": "A Foreign Envoy", "role": "Messenger of a Rival City" },
+		"farmer": { "name": "A Farmer", "role": "Tenant of the Barley Plain" },
+		"widow": { "name": "A Widow", "role": "Petitioner at the Gate" },
+		"soldier": { "name": "The Shagina", "role": "Captain of the Wall" },
+		"scribe": { "name": "The Ummia", "role": "Father of the Tablet House" },
+		"merchant": { "name": "A Merchant", "role": "Trader of the Quay" },
+		"elder": { "name": "An Elder", "role": "Voice of the Lower Town" }
+	}
+}

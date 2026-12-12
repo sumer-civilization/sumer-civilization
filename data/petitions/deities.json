@@ -1,0 +1,163 @@
+[
+	{
+		"id": "enki_sweet_water", "title": "The Sweet Water Below", "speaker": "priest",
+		"body": "The men digging the footing for the new temple wall broke through into wet sand, Ensi, and then into water: cold, clear, and sweet as rain, welling up from beneath. We fell on our faces. This is the Abzu, the ocean under the earth, Lord Enki's own house, opening a door into our city. Let a shrine be built over it, with a basin of white stone. The Gugal, who is Enki's man too in his fashion, wants to lead it straight into the upper canal. 'The god has given us a spring above the river,' he says. 'I do not think he means us only to look at it.'",
+		"conditions": { "deity": ["enki"], "acts": [1, 2], "min_year": 3 }, "weight": 3.0, "once": true,
+		"options": [
+			{
+				"label": "Build the Abzu shrine over the spring",
+				"hint": "−40 Mudbrick, +8 Devotion. −8% soil salinization for good, as the priests bless the fields with its water.",
+				"requires": { "min_resources": { "mudbrick": 40 } },
+				"effects": { "resources": { "mudbrick": -40 }, "devotion": 8, "modifiers": { "story_abzu_spring": { "salinity_rate_mult": 0.92 } } },
+				"outcome": "A shrine of white stone was raised over the spring, and its basin never ran dry. Each new year the priests carried jars of the sweet water out to the field corners, and the fields they blessed were slow to whiten."
+			},
+			{
+				"label": "Lead it into the upper canal",
+				"hint": "+6 river flow for good, −4 Devotion",
+				"effects": { "devotion": -4, "modifiers": { "story_abzu_spring": { "river_flow_add": 6 } } },
+				"outcome": "A brick conduit carried the spring to the head of the upper canal, which has run a hand deeper ever since. The priests were given a small niche beside the conduit, and made a point of using it."
+			}
+		]
+	},
+	{
+		"id": "inanna_me_heist", "title": "The Drunken Lord of Eridu", "speaker": "priestess",
+		"body": "I have a proposal, Ensi, and I see you already mistrust my smile. When my lady wanted the Me, she did not petition for them. She sat down at Enki's table, matched him cup for cup, and when he was merry he gave them to her with his own hand: the high priesthood, the descent into the underworld, the art of the scribe. The temple of Eridu is holding its great banquet. Its steward is fond of beer, and fonder of flattery. Send me with thirty jars of our best, and I will come back with more than I left with. Or send silver and ask politely, as a merchant would. My lady has never been a merchant.",
+		"conditions": { "deity": ["inanna"], "acts": [2, 3] }, "weight": 3.0, "once": true,
+		"options": [
+			{
+				"label": "Send her with the beer",
+				"hint": "−60 Barley. Risky: two of the Me if the steward drinks deep, disgrace if he does not.",
+				"requires": { "min_resources": { "barley": 60 } },
+				"effects": { "resources": { "barley": -60 } },
+				"outcome": "The en-priestess went down the river with thirty jars and her best jewellery.",
+				"rolls": [
+					{
+						"weight": 2,
+						"effects": { "me_tablets": 2, "devotion": 5 },
+						"outcome": "She returned in nine days with two tablets under her cloak and a headache. The steward of Eridu, she reported, had given them to her himself, weeping with friendship, and would not remember it until he was sober."
+					},
+					{
+						"weight": 1,
+						"effects": { "devotion": -6, "resources": { "silver": -20 } },
+						"outcome": "The steward of Eridu, it turned out, had heard the song about Inanna and Enki too. The en-priestess came home without tablets, and the palace paid twenty shekels to keep the story off the river."
+					}
+				]
+			},
+			{
+				"label": "Send silver and ask politely",
+				"hint": "−60 Silver, +1 Me tablet",
+				"requires": { "min_resources": { "silver": 60 } },
+				"effects": { "resources": { "silver": -60 }, "me_tablets": 1 },
+				"outcome": "Eridu sold a fair copy of one tablet for sixty shekels and a great many courtesies. The en-priestess called it the dullest acquisition in the history of the Me."
+			},
+			{
+				"label": "The Me of Eridu stay in Eridu",
+				"hint": "−3 Devotion",
+				"default": true,
+				"effects": { "devotion": -3 },
+				"outcome": "The en-priestess was forbidden to go. She obeyed, and danced the whole of the story in the temple court that festival, very pointedly."
+			}
+		]
+	},
+	{
+		"id": "enlil_wind_that_commands", "title": "The Wind That Commands", "speaker": "priest",
+		"body": "A wind came out of a clear sky at noon, Ensi. It took the reed roof off the granary and laid it down whole in the temple court, at the foot of the stair. Not a sheaf was lost. Not a reed was broken. The Lord Wind does not speak twice. He wants his house raised higher and his command acknowledged: a stele of dedication at the temple gate, or better, an overseer from his own priesthood set over the works, so that every brick is laid in his name. The masons say a priest with a measuring rod is worth less than a dog with one. The masons were not in the courtyard at noon.",
+		"conditions": { "deity": ["enlil"], "acts": [1, 2, 3], "min_year": 4 }, "weight": 3.0, "once": true,
+		"options": [
+			{
+				"label": "Raise the stele and thank the Lord Wind",
+				"hint": "−40 Mudbrick, −20 Silver, +10 Devotion. +10% Devotion from monuments for good.",
+				"requires": { "min_resources": { "mudbrick": 40, "silver": 20 } },
+				"effects": { "resources": { "mudbrick": -40, "silver": -20 }, "devotion": 10, "modifiers": { "story_enlil_stele": { "monument_devotion_mult": 1.1 } } },
+				"outcome": "A stele was set up at the temple gate, showing the Ensi carrying the first basket of bricks on his own head before Enlil. The granary was re-roofed, and no wind touched it again."
+			},
+			{
+				"label": "Set his priest over the works",
+				"hint": "+8% construction speed for good, +4 Unrest",
+				"effects": { "unrest": 4, "modifiers": { "story_enlil_overseer": { "construction_speed_mult": 1.08 } } },
+				"outcome": "A priest of Enlil walked the scaffolds with a rod and a tablet from that day. The masons loathed him. The walls rose straighter and faster than they ever had."
+			},
+			{
+				"label": "It was a wind",
+				"hint": "−6 Devotion",
+				"default": true,
+				"effects": { "devotion": -6 },
+				"outcome": "The roof was carried back to the granary and tied down with new rope. The priests of Enlil said nothing more about it, in the manner of men storing something up."
+			}
+		]
+	},
+	{
+		"id": "utu_false_oath", "title": "The Oath Before the Sun", "speaker": "scribe",
+		"body": "The case is this, Ensi. The trader Ili-ishmeani took thirty mina of silver from four partners for a Dilmun venture. He swore before Utu's emblem, the saw-toothed sun, that the ship was lost with all her cargo. He has since been seen selling Dilmun copper in Sippar. The partners demand the river ordeal. Ili-ishmeani, who is the richest man ever to stand in this court, offers instead to endow the palace handsomely and let the gods sort out the rest. Every merchant on the quay is waiting to learn what an oath before the Sun is worth in this city.",
+		"conditions": { "deity": ["utu"], "acts": [2, 3] }, "weight": 3.0, "once": true,
+		"options": [
+			{
+				"label": "Judge him by his oath: restitution, and the river",
+				"hint": "+20 Silver, +6 Devotion. +6% trade yields for good: an oath sworn here is worth something.",
+				"effects": { "resources": { "silver": 20 }, "devotion": 6, "modifiers": { "story_utu_oath": { "trade_yield_mult": 1.06 } } },
+				"outcome": "Ili-ishmeani repaid his partners threefold and went down to the river for the ordeal. The river, as it happened, gave him back. No one swore lightly before the saw-toothed sun in this city again."
+			},
+			{
+				"label": "Accept his endowment",
+				"hint": "+90 Silver, −8 Devotion. −10% trade yields for good: Utu's disfavour.",
+				"default": true,
+				"effects": { "resources": { "silver": 90 }, "devotion": -8, "modifiers": { "story_utu_oath": { "trade_yield_mult": 0.9 } } },
+				"outcome": "The palace treasury grew by ninety shekels and the case was found to need further study. On the quay, merchants began asking for their contracts to be witnessed in Sippar instead."
+			}
+		]
+	},
+	{
+		"id": "nanna_eaten_moon", "title": "The Night the Moon Was Eaten", "speaker": "priest",
+		"body": "The moon rose red last night, Ensi, and a shadow ate it from the eastern limb until only a rim of blood was left. We have consulted the tablets. An eclipse in this month, in this quarter of the sky, means the death of a king. There is a remedy as old as the omen. A substitute is seated on your throne, in your robe, for a hundred days, and takes the evil upon himself, while you live quietly and are addressed as 'the farmer'. At the end of the hundred days the substitute goes to his fate. We have a man in mind: a simpleton from the date gardens, who would be glad of the meals.",
+		"conditions": { "deity": ["nanna"], "acts": [2, 3] }, "weight": 3.0, "once": true,
+		"options": [
+			{
+				"label": "Enthrone the substitute",
+				"hint": "+8 Devotion, +4 Unrest, −1 citizen",
+				"effects": { "devotion": 8, "unrest": 4, "population": -1 },
+				"outcome": "For a hundred days a gardener sat on the throne, eating well and judging nothing, while the Ensi signed himself 'the farmer'. On the hundred-and-first day the gardener was given a king's burial. The omen was held to be fulfilled."
+			},
+			{
+				"label": "Keep vigil with the moon-god's herds instead",
+				"hint": "−40 Barley, +4 Devotion",
+				"requires": { "min_resources": { "barley": 40 } },
+				"effects": { "resources": { "barley": -40 }, "devotion": 4 },
+				"outcome": "The Ensi spent the dark of the moon among Nanna's cattle, in a herdsman's cloak, and fed the temple herd from the palace granary. The priests allowed that the god might accept it."
+			},
+			{
+				"label": "Have the scribes record it. The moon has been eaten before.",
+				"hint": "+30 Insight, −7 Devotion",
+				"effects": { "resources": { "insight": 30 }, "devotion": -7 },
+				"outcome": "The eclipse was written down: its hour, its quarter, its colour. The scribes found three like it in the old lists, at intervals a man might learn to reckon. The priests found the reckoning in very poor taste."
+			}
+		]
+	},
+	{
+		"id": "ningirsu_boundary_stele", "title": "The Stele at the Boundary Ditch", "speaker": "soldier",
+		"body": "The men of Umma have crossed the boundary ditch in the night, Ensi. They have thrown down the stele that Mesilim set up, on which the border was sworn before Ningirsu, and they are grazing their donkeys on the god's own field. It is not much land. It is the oldest quarrel on the plain, and every city between here and the sea will hear how we answered it. I want to march at dawn with the god's great net carried before the ranks. The Sukkal suggests a judge from Kish, as in Mesilim's day, and patience. He was not there to see the stele lying on its face.",
+		"conditions": { "deity": ["ningirsu"], "acts": [2, 3] }, "weight": 3.0, "once": true,
+		"options": [
+			{
+				"label": "March, and set the stele up again in their sight",
+				"hint": "−8 Bronze, −2 citizens, +7 Devotion, +30 Silver in spoils",
+				"requires": { "min_resources": { "bronze": 8 } },
+				"effects": { "resources": { "bronze": -8, "silver": 30 }, "population": -2, "devotion": 7 },
+				"outcome": "The phalanx crossed the ditch at dawn behind Ningirsu's net. Umma's men did not stand long. The stele was set upright with their donkeys hauling on the ropes, and a second was carved beside it to say how it was done."
+			},
+			{
+				"label": "Send to Kish for an arbiter and keep the spears at home",
+				"hint": "−20 Silver, −2 Unrest",
+				"requires": { "min_resources": { "silver": 20 } },
+				"effects": { "resources": { "silver": -20 }, "unrest": -2 },
+				"outcome": "A judge came down from Kish, stretched the measuring cord, and found the old line to the cubit. Umma withdrew its donkeys, grumbling. The Shagina said a border kept by another man's cord is a border on loan."
+			},
+			{
+				"label": "It is a ditch and a stone",
+				"hint": "−6 Devotion",
+				"default": true,
+				"effects": { "devotion": -6 },
+				"outcome": "Nothing was done. The stele lay on its face through the season, and the priests of Ningirsu covered the god's statue with a cloth."
+			}
+		]
+	}
+]

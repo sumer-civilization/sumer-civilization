@@ -1,0 +1,45 @@
+[
+	{
+		"id": "enki", "name": "Enki", "title": "Lord of the Abzu", "city": "Eridu",
+		"description": "The clever god of sweet water beneath the earth, who filled the Tigris and Euphrates and whispers to those he would save. His people read the soil like a tablet.",
+		"bonuses": ["−25% soil salinization", "−20% canal and Great Barge costs", "Begins with Shaduf Water Lifts"],
+		"modifiers": { "salinity_rate_mult": 0.75, "canal_cost_mult": 0.8, "ark_cost_mult": 0.8 },
+		"start_techs": ["shaduf_water_lifts"]
+	},
+	{
+		"id": "inanna", "name": "Inanna", "title": "Queen of Heaven and War", "city": "Uruk",
+		"description": "Morning star and evening star, lady of desire and of the battle-line, who carried the Me away from Eridu in the Boat of Heaven. Her favour is bold, sudden and never free.",
+		"bonuses": ["+15% Hero and Sacred Retinue power", "+25% expedition rewards", "Unique petitions to win Sacred Me tablets"],
+		"modifiers": { "hero_power_mult": 1.15, "expedition_reward_mult": 1.25 },
+		"start_techs": []
+	},
+	{
+		"id": "enlil", "name": "Enlil", "title": "Lord of Wind and Command", "city": "Nippur",
+		"description": "The storm that speaks and is obeyed, who grants kingship from the Ekur and takes it back. Cities that raise his mountain-house high are slow to fall.",
+		"bonuses": ["−15% Ziggurat tier costs", "+15% Rampart defense", "+25% Devotion from monuments"],
+		"modifiers": { "ziggurat_cost_mult": 0.85, "rampart_defense_mult": 1.15, "monument_devotion_mult": 1.25 },
+		"start_techs": []
+	},
+	{
+		"id": "utu", "name": "Utu", "title": "Sun Judge of Trade", "city": "Sippar",
+		"description": "The sun who sees every scale and every oath from horizon to horizon. Merchants swear by him, judges fear him, and the honest prosper under his eye.",
+		"bonuses": ["+20% Dilmun and Elam trade yields", "−10% Unrest growth", "Begins with 20 extra Silver"],
+		"modifiers": { "trade_yield_mult": 1.2, "unrest_gain_mult": 0.9 },
+		"start_techs": [],
+		"start_effects": { "resources": { "silver": 20 } }
+	},
+	{
+		"id": "nanna", "name": "Nanna", "title": "Moon Shepherd", "city": "Ur",
+		"description": "The bright calf of heaven who herds the stars and measures the months. His priests keep the night watch, and little that comes by darkness takes them unawares.",
+		"bonuses": ["+10% Temple Infirmary recovery", "Omens of drought and flood one year early", "+5% Rampart defense (night watch)"],
+		"modifiers": { "infirmary_recovery_mult": 1.1, "omen_years": 1, "rampart_defense_mult": 1.05 },
+		"start_techs": []
+	},
+	{
+		"id": "ningirsu", "name": "Ningirsu", "title": "Thunder Plough and Spear", "city": "Lagash",
+		"description": "Warrior of Enlil and lord of the furrow, whose net holds the enemies of Lagash and whose plough opens the canal. He loves a straight ditch and a straight spear-line alike.",
+		"bonuses": ["+12% Phalanx defense", "−15% canal costs", "+25% spoils from repelled raids"],
+		"modifiers": { "phalanx_defense_mult": 1.12, "canal_cost_mult": 0.85, "raid_spoils_mult": 1.25 },
+		"start_techs": []
+	}
+]

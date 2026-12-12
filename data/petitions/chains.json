@@ -1,0 +1,417 @@
+[
+	{
+		"id": "umma_flank_warning", "title": "The Men of Umma Speak", "speaker": "elder",
+		"body": "The canal-digger with the scarred head has grey in his beard now. He came to you on a barge from Umma long ago; today he comes with six others of his people, straight from the eastern marsh, mud to the waist. 'Lord, we have been cutting reeds beyond the old drain. There are Gutians in the marsh. Not the host on the road: another band, coming round by the fords to take the low wall from behind while everyone watches the gate. We know that trick. Lagash used it on us.' He looks at the floor. 'You opened your granary to us. We said we would not forget.'",
+		"conditions": { "flags_all": ["spared_umma_refugees"], "events_active": ["elamite_incursion"] },
+		"urgent": true, "priority": 8, "once": true,
+		"options": [
+			{
+				"label": "Post spears on the marsh flank, with the Umma men as guides",
+				"hint": "−40 Barley in rations, +3 Devotion. The flank will be guarded when the assault comes.",
+				"requires": { "min_resources": { "barley": 40 } },
+				"effects": { "resources": { "barley": -40 }, "devotion": 3, "flags": { "flank_guarded": true } },
+				"outcome": "A picket was hidden in the reeds by the eastern fords, with men of Umma to show them the channels. They waited there, up to their knees in water, for the Gutians to come."
+			},
+			{
+				"label": "The gate is where the danger is",
+				"hint": "No cost. The low wall stays as it is.",
+				"default": true,
+				"effects": {},
+				"outcome": "The Shagina thanked the men of Umma and kept his spears at the gate. The old digger went back to the marsh to watch the fords himself."
+			}
+		]
+	},
+	{
+		"id": "umma_caulkers", "title": "Hands for the Hull", "speaker": "elder",
+		"body": "The Umma people have come to the slip, all of them, three generations: the old ones you took in, their children, and grandchildren born inside your walls. They carry bitumen pots and caulking irons. 'In Umma we built the grain barges for the whole Gu-Edin,' says their headman. 'We have looked at your shipwrights' seams, lord. With respect: we can do better, and faster, and with less pitch. We ask no ration for it. We came to this city on a barge. It seems right that we should help to build one.'",
+		"conditions": { "acts": [4], "flags_all": ["spared_umma_refugees", "ark_unlocked"], "flags_none": ["ark_launched"] },
+		"urgent": true, "priority": 7, "once": true,
+		"options": [
+			{
+				"label": "Give them the lower hull",
+				"hint": "+4 Devotion. −20% Great Barge cost.",
+				"effects": { "devotion": 4, "modifiers": { "story_umma_hands": { "ark_cost_mult": 0.8 } } },
+				"outcome": "The people of Umma took over the lower hull. Their seams were tight as a drum-skin and used a third less pitch, and the shipwrights, after a week of sulking, began to copy them."
+			},
+			{
+				"label": "Put them on the temple scaffolds instead",
+				"hint": "+8% construction speed until the end.",
+				"default": true,
+				"effects": { "modifiers": { "story_umma_hands": { "construction_speed_mult": 1.08 } } },
+				"outcome": "The people of Umma were sent up the scaffolds with the brick gangs. They carried what they were given and looked, sometimes, down at the unfinished keel."
+			}
+		]
+	},
+	{
+		"id": "nippur_calls_for_aid", "title": "Nippur Calls", "speaker": "envoy",
+		"body": "You know me, lord, though I had donkeys the last time, and more flesh on me. Gutians have come down on the holy city. Nippur has no wall worth the name: who would raise a hand against Enlil's house? These people would. They do not know whose house it is. You sent to the Ekur once, when your city was new and we were proud. Now the Ekur sends to you. Bronze, and men who know how to use it. The god remembers those who remember him.",
+		"conditions": { "acts": [3], "flags_all": ["nippur_favor"] }, "priority": 2, "once": true,
+		"options": [
+			{
+				"label": "Send a company armed in bronze",
+				"hint": "−15 Bronze, −3 citizens, +8 Devotion. The Ekur will not forget it.",
+				"requires": { "min_resources": { "bronze": 15 } },
+				"effects": { "resources": { "bronze": -15 }, "population": -3, "devotion": 8, "flags": { "defended_nippur": true } },
+				"outcome": "A company marched north and held the gate of the Ekur for eleven days, until the Gutians tired of dying in front of it. Three of the company are buried in Enlil's own precinct, an honour not given to kings."
+			},
+			{
+				"label": "Send grain for the besieged",
+				"hint": "−100 Barley, +4 Devotion",
+				"requires": { "min_resources": { "barley": 100 } },
+				"effects": { "resources": { "barley": -100 }, "devotion": 4 },
+				"outcome": "Grain barges went up to Nippur under a flag of truce the Gutians did not recognise. Half got through. The holy city starved more slowly, and survived."
+			},
+			{
+				"label": "Our own walls need every spear",
+				"hint": "−6 Devotion",
+				"default": true,
+				"effects": { "devotion": -6 },
+				"outcome": "The old envoy was told that no spear could be spared. He nodded as if he had expected it, and went back north on foot to a city under siege."
+			}
+		]
+	},
+	{
+		"id": "ekur_tablets", "title": "The Ekur Sends Its Tablets", "speaker": "envoy",
+		"body": "A barge has come down from Nippur, riding the flood, poled by priests. Under reed mats in its belly lie chests of baked tablets. The old envoy is carried ashore in a chair. 'The Ekur stands on low ground, lord. We have read the same signs you have. Enlil's house will go under. But you kept the Gutians from its door once, and what is in these chests is worth more than the house: the Me that were entrusted to Nippur. Take them up your tower, or aboard your ship. Let them not be mud.' The chests are heavy, and every porter in the city is needed at the works.",
+		"conditions": { "acts": [4], "flags_all": ["defended_nippur"] }, "urgent": true, "priority": 5, "once": true,
+		"options": [
+			{
+				"label": "Carry every chest to the highest store",
+				"hint": "−40 Barley in porters' rations, +2 Me tablets, +5 Devotion",
+				"requires": { "min_resources": { "barley": 40 } },
+				"effects": { "resources": { "barley": -40 }, "me_tablets": 2, "devotion": 5 },
+				"outcome": "Two hundred porters left the works for a day and carried the chests of Nippur up to the high store, with the old envoy counting each one past in his chair. When the last was in, he asked to be left beside them."
+			},
+			{
+				"label": "Take the lightest chest; the works cannot spare more hands",
+				"hint": "+1 Me tablet",
+				"default": true,
+				"effects": { "me_tablets": 1 },
+				"outcome": "One chest was carried up. The barge of Nippur, still loaded with the rest, was moored to the highest bollard on the quay, and the priests stayed aboard it."
+			}
+		]
+	},
+	{
+		"id": "east_field_remembered", "title": "The East Field Remembered", "speaker": "engineer",
+		"body": "Walk out with me, Ensi; I am too old to walk far, and it is not far. Look. All around us the plain is white. The east field is green. You rested it when I asked, long ago, when one clod was all I had to show you. I have flushed it every third season since, and kept a tablet for every flushing. I know now how deep the drain must be, how much water, how long. Here they are, a basket of them. Let me teach it to every field-steward on the plain. It will cost them a season. It will save them the rest.",
+		"conditions": { "flags_all": ["heeded_salt_warning"], "events_active": ["white_harvest"] }, "priority": 4, "once": true,
+		"options": [
+			{
+				"label": "Teach it on every terrace",
+				"hint": "−60 Barley, +40 Insight. −15% soil salinization for good.",
+				"effects": { "resources": { "barley": -60, "insight": 40 }, "modifiers": { "story_east_field": { "salinity_rate_mult": 0.85 } } },
+				"outcome": "For a season the field-stewards stood in the east field with the old Gugal and learned to read their own soil. It cost a part of the crop. The method is still called by his name."
+			},
+			{
+				"label": "Keep the tablets for the tablet house",
+				"hint": "+80 Insight",
+				"default": true,
+				"effects": { "resources": { "insight": 80 } },
+				"outcome": "The Gugal's basket of tablets went to the tablet house to be copied and studied. The farmers of the plain went on as before, and the east field stayed green alone."
+			}
+		]
+	},
+	{
+		"id": "east_field_dead", "title": "The East Field Is Dead", "speaker": "farmer",
+		"body": "Nothing has grown in the east field for three years, Ensi. It was the first to bloom white, long ago, when the old Gugal brought you a clod of it and was told to sow. Now the crust is a finger thick, and the salt has crept through the bank into the fields on either side. We are the families that farmed it. We have our tools on our backs. We are not asking for anything. We have come to tell you that we are leaving, and that eleven other families are coming with us, unless the palace has an answer that is not 'sow it again'.",
+		"conditions": { "flags_all": ["ignored_salt_warning"], "events_active": ["white_harvest"] }, "priority": 4, "once": true,
+		"options": [
+			{
+				"label": "Feed them through a great flushing of the east terraces",
+				"hint": "−90 Barley, −4 Unrest",
+				"requires": { "min_resources": { "barley": 90 } },
+				"effects": { "resources": { "barley": -90 }, "unrest": -4 },
+				"outcome": "The palace fed the east-field families for a year while sweet water stood on their land and was drained away, again and again. In the second spring a thin green showed. They stayed."
+			},
+			{
+				"label": "Let them go",
+				"hint": "−14 citizens, +5 Unrest",
+				"default": true,
+				"effects": { "population": -14, "unrest": 5 },
+				"outcome": "Fifteen families walked out of the east gate with their tools and their children, towards Kish or the marshes or wherever there was earth that was not white. The east field was left to the wind."
+			}
+		]
+	},
+	{
+		"id": "ur_remembers_the_water", "title": "Ur Remembers the Water", "speaker": "envoy",
+		"body": "Boats from the south: long black sea-going boats of Ur, twenty of them, with the crescent of Nanna on their sails. Their admiral wades ashore through what used to be your lower fields. 'In the dry years you opened your sluices to us, lord, when you could have let us die of thirst. Ur's quays are under water now and her people are in the boats. The moon-god's city pays its debts. We bring what we carried out: copper, bitumen from the seeps of Hit, and shipwrights who have built for the open Gulf. Tell us where you want them.'",
+		"conditions": { "acts": [4], "flags_all": ["shared_water_with_ur"], "events_active": ["great_deluge"] },
+		"urgent": true, "priority": 5, "once": true,
+		"options": [
+			{
+				"label": "Bitumen and shipwrights to the works",
+				"hint": "+80 Bitumen, +30 Copper",
+				"default": true,
+				"effects": { "resources": { "bitumen": 80, "copper": 30 } },
+				"outcome": "The boats of Ur unloaded pitch and copper at the works, and their shipwrights went to the slip without being asked twice. 'Water for water,' said the admiral, and would take nothing."
+			},
+			{
+				"label": "Bring their people up onto the mound",
+				"hint": "+15 citizens, +40 Bitumen, −50 Barley",
+				"effects": { "resources": { "bitumen": 40, "barley": -50 }, "population": 15 },
+				"outcome": "The people of Ur came ashore with their bundles and were given a place on the high ground. They set up a small shrine to the moon between the houses, and shared out the last of their dates."
+			}
+		]
+	},
+	{
+		"id": "ur_closes_the_gulf", "title": "Ur Closes the Gulf", "speaker": "sailor",
+		"body": "Lord, I have had to pay Ur a toll on every ingot these three voyages: a fifth, then a third, now a half. They stop every ship bound upriver for you, and only for you. Their harbour-master told me why. In the dry years you kept the river and let their cattle die. He says Ur has a long memory. So I must name you a new price for copper, and it is double, and I take no pleasure in it. Or send Ur silver enough to sweeten that memory. Or find another sea.",
+		"conditions": { "acts": [3], "flags_all": ["ur_embittered"] }, "priority": 2, "once": true,
+		"options": [
+			{
+				"label": "Send silver to Ur and ask for peace on the river",
+				"hint": "−80 Silver. The sea-road opens again.",
+				"requires": { "min_resources": { "silver": 80 } },
+				"effects": { "resources": { "silver": -80 }, "flags": { "ur_embittered": false } },
+				"outcome": "A chest of silver went down to Ur with an envoy instructed to be humble. Ur accepted the silver, the humility, and eventually the envoy. The tolls came down."
+			},
+			{
+				"label": "Pay the captain's doubled price",
+				"hint": "−20% trade yields for good",
+				"default": true,
+				"effects": { "modifiers": { "story_ur_toll": { "trade_yield_mult": 0.8 } } },
+				"outcome": "The city paid double for its copper from that season on. Every ingot that reached the foundry had already made Ur a little richer."
+			}
+		]
+	},
+	{
+		"id": "widow_son_stylus", "title": "The Widow's Son", "speaker": "widow",
+		"body": "You will not remember me, lord. I knelt at your gate once with a clod of my own field in my hands, and you gave me back my boundary. This is my son. He draws signs in the dust. He has copied the whole of the tablet you gave me for the field, and he cannot read a word of it. The tablet house takes the sons of scribes and the sons of rich men. He is the son of a canal-digger. I have a field, because of you; I can pay in barley, a little each harvest. Will the Ensi's word open that door too?",
+		"conditions": { "acts": [2], "flags_all": ["widow_justice"] }, "priority": 2, "once": true,
+		"options": [
+			{
+				"label": "The palace pays for his place at the tablet house",
+				"hint": "−20 Silver, +3 Devotion",
+				"requires": { "min_resources": { "silver": 20 } },
+				"effects": { "resources": { "silver": -20 }, "devotion": 3, "flags": { "widow_son_scribe": true } },
+				"outcome": "The boy was enrolled in the tablet house at the palace's cost. The Ummia reported, within the year, that the canal-digger's son wrote a cleaner hand than the high priest's nephew, and was hated for it."
+			},
+			{
+				"label": "The tablet house has its rules",
+				"hint": "No cost.",
+				"default": true,
+				"effects": {},
+				"outcome": "The widow was told, kindly, that the tablet house chooses its own pupils. She thanked the Ensi for hearing her, and took the boy home to the field."
+			}
+		]
+	},
+	{
+		"id": "widow_son_tablets", "title": "The Canal-Digger's Grandson", "speaker": "scribe",
+		"body": "I am the master of the tablet house now, Ensi, though I have a canal-digger's shoulders. My mother once knelt at your gate with a clod of earth. When I was a pupil I watched an old tablet crumble in a damp store-room, and I have spent my life since recopying everything this city knows onto baked clay, in a small hand, three copies of each. The Me are among them: the scribe's art, the builder's art, the art of judgement. I did it so that no single wet night could unmake us. They fill two chests. I had thought to ask where you wanted them. But I think you gave me that answer before I could read.",
+		"conditions": { "acts": [4], "flags_all": ["widow_son_scribe"] }, "urgent": true, "priority": 5, "once": true,
+		"options": [
+			{
+				"label": "Both chests to the highest sanctuary",
+				"hint": "+2 Me tablets, +4 Devotion",
+				"default": true,
+				"effects": { "me_tablets": 2, "devotion": 4 },
+				"outcome": "Two chests of baked tablets, in a small clear hand, were carried to the safest place the city had. The master of the tablet house walked behind them the whole way, as a man follows a bier, or a bride."
+			},
+			{
+				"label": "One chest here, and one sent to the hill shrines",
+				"hint": "+1 Me tablet, +60 Insight",
+				"effects": { "me_tablets": 1, "resources": { "insight": 60 } },
+				"outcome": "One chest was kept; the other went east on donkeys with six pupils, to be read and taught in the hill shrines above any flood. Whether it arrived, the chronicle does not say."
+			}
+		]
+	},
+	{
+		"id": "the_secret_is_out", "title": "The Secret Is Out", "speaker": "sukkal",
+		"body": "They know, Ensi. Perhaps the temple servant talked. Perhaps they simply looked at the river, which has not fallen since spring, and at the works, which have not paused since the voice came, and did the sum themselves. There is a crowd at the palace gate. They are not shouting, which I like less than shouting. They are asking one question: how long have you known? The high priest suggests we say the omen was unclear until now. I can draft it either way. I would only observe that we will need these people to carry bricks tomorrow.",
+		"conditions": { "flags_all": ["warning_hidden"], "flags_none": ["people_warned"], "events_active": ["great_deluge"] },
+		"urgent": true, "priority": 9, "once": true,
+		"options": [
+			{
+				"label": "Go out to them and tell the truth",
+				"hint": "+10 Unrest, +4 Devotion",
+				"effects": { "unrest": 10, "devotion": 4, "flags": { "people_warned": true } },
+				"outcome": "The Ensi went out to the gate alone and said: two years. There was a long, ugly quiet. Then an old woman said that two years of sleep was more than the gods had given most people, and the crowd, slowly, went back to work."
+			},
+			{
+				"label": "Say the priests misread the omen until now",
+				"hint": "−10 Devotion, +4 Unrest",
+				"default": true,
+				"effects": { "devotion": -10, "unrest": 4, "flags": { "people_warned": true } },
+				"outcome": "It was announced that the meaning of the omen had only now become clear. The people accepted this in the way people accept a bad coin: looking at it, and at the hand that offered it."
+			}
+		]
+	},
+	{
+		"id": "crushed_hauler", "title": "The Crushed Hauler", "speaker": "engineer",
+		"body": "A sledge of brick broke loose on the ramp at the end of the night shift, Ensi. One hauler is dead. Four more will not walk again, and one of those is fourteen. The overseer says the men were asleep on their feet, and that the Shift Law sets the hours, not he. The gang has sat down in the roadway and will not move the sledge off the body. The Sukkal puts their question better than I can: they want to know whether the law that takes their sons also has anything to say when it breaks them.",
+		"conditions": { "decrees_all": ["labor_mandate:corvee_shift_law"] }, "weight": 1.5, "once": false, "cooldown_days": 900,
+		"options": [
+			{
+				"label": "The palace keeps the maimed and their families for life",
+				"hint": "−50 Barley, −1 citizen, −3 Unrest",
+				"requires": { "min_resources": { "barley": 50 } },
+				"effects": { "resources": { "barley": -50 }, "population": -1, "unrest": -3 },
+				"outcome": "The dead hauler was buried at the palace's cost, and the maimed were written into the ration lists for life. The gang lifted the sledge themselves and went back up the ramp."
+			},
+			{
+				"label": "Rest every gang one day in seven",
+				"hint": "−1 citizen, −5 Unrest. −6% construction speed for good.",
+				"effects": { "population": -1, "unrest": -5, "modifiers": { "story_rest_day": { "construction_speed_mult": 0.94 } } },
+				"outcome": "A seventh-day rest was written into the Shift Law. The overseers complained that the works would never be finished. The men slept, and fewer of them fell."
+			},
+			{
+				"label": "Clear the road. The shifts go on.",
+				"hint": "−1 citizen, +6 Unrest",
+				"default": true,
+				"effects": { "population": -1, "unrest": 6 },
+				"outcome": "The guard cleared the roadway and the sledge was dragged on. The body was carried home on a brick-hod. The drum beat the next shift on time."
+			}
+		]
+	},
+	{
+		"id": "downstream_river_raid", "title": "War-Barges from Ur", "speaker": "soldier",
+		"body": "Sails on the lower river, Ensi. War-barges, eight of them, rowing hard against the current with shields along the rails. Ur and Eridu have come to collect for the water you took from them. They will be at the quay by morning. I can meet them at the waterline with what stands on the wall and lies in the armoury. Or the Sukkal can row out under a green branch with a chest of silver, and learn what peace costs this year.",
+		"conditions": { "flags_all": ["downstream_hostile"], "max_year": 34 }, "weight": 2.0, "once": false, "cooldown_days": 1260,
+		"options": [
+			{
+				"label": "Meet them at the quay",
+				"hint": "Your ramparts, gates and the bronze in the armoury decide the fight. Spoils if the quay holds; plunder if it does not.",
+				"default": true,
+				"effects": {
+					"raid": {
+						"name": "The war-barges of Ur and Eridu",
+						"strength": 45,
+						"defense": {
+							"base": 8, "per_rampart": 1.0, "rampart_cap": 30, "per_gate": 5, "gate_cap": 15,
+							"per_bronze": 0.5, "bronze_cap": 25, "per_citizen": 0.04, "citizen_cap": 10
+						},
+						"defense_flags": { "kish_alliance": 8 },
+						"bronze_spent": 0.2,
+						"victory": { "silver": 35, "devotion": 5, "unrest": -3, "population": 0.01 },
+						"loss": { "resources": { "barley": 0.25, "silver": 0.3, "bitumen": 0.3 }, "population": 0.1, "unrest": 14, "devotion": -6 },
+						"flag_won": "river_raid_repelled", "flag_lost": "quay_plundered",
+						"chronicle_won": "{name} were met at the waterline and driven back onto their own oars. {dead} defenders fell; three barges were taken, with {spoils} shekels of silver aboard.",
+						"chronicle_lost": "{name} landed at the quay and took what they judged they were owed: {barley} measures of barley and {silver} shekels of silver. {dead} citizens died in the storehouses.",
+						"notice_won": "The river raid is beaten off: {spoils} Silver taken in spoils.",
+						"notice_lost": "The quay is plundered: {dead} citizens lost."
+					}
+				},
+				"outcome": "The Shagina took the wall guard down to the quay to meet the barges."
+			},
+			{
+				"label": "Buy them off",
+				"hint": "−50 Silver",
+				"requires": { "min_resources": { "silver": 50 } },
+				"effects": { "resources": { "silver": -50 } },
+				"outcome": "The Sukkal rowed out under a green branch and came back without the chest. The barges turned downstream. 'Until the next dry year,' their admiral called across the water."
+			}
+		]
+	},
+	{
+		"id": "dilmun_cold_harbour", "title": "The Ships That Do Not Stop", "speaker": "sukkal",
+		"body": "Three Dilmun sails went past the quay this month without so much as dipping an oar, Ensi. The harbour-master hailed the last of them. Her captain shouted back that this bend has a name among the sea-traders now: the place where they tax a guest's first cargo. Our smiths are down to melting old tools. I would suggest that pride is cheaper to swallow than copper is to do without, and that a gift sent downriver would be understood.",
+		"conditions": { "acts": [2], "flags_all": ["dilmun_wary"], "flags_none": ["dilmun_charter"] }, "priority": 1, "once": true,
+		"options": [
+			{
+				"label": "Send gifts downriver and ask them back",
+				"hint": "−40 Silver, +15 Copper. A tablet of friendship with Dilmun, late.",
+				"requires": { "min_resources": { "silver": 40 } },
+				"effects": { "resources": { "silver": -40, "copper": 15 }, "flags": { "dilmun_charter": true, "dilmun_wary": false } },
+				"outcome": "Gifts went down to the Gulf with an apology dressed as an invitation. The next Dilmun ship stopped, and her captain pressed his seal on a tablet of friendship with the air of a man who had expected to all along."
+			},
+			{
+				"label": "Let them sail past",
+				"hint": "−12% trade yields for good",
+				"default": true,
+				"effects": { "modifiers": { "story_dilmun_snub": { "trade_yield_mult": 0.88 } } },
+				"outcome": "No gift was sent. The Dilmun ships went on passing the quay with their sails full, bound for cities with better manners."
+			}
+		]
+	},
+	{
+		"id": "dilmun_shipwrights", "title": "The Captain's Last Voyage", "speaker": "sailor",
+		"body": "I am an old man now, lord; my grandson steers. I have been looking at the water over your lower fields. In Dilmun we tell a story about a man the gods warned, who built a ship and lived, and was set down afterwards in our country, at the mouth of the rivers, where the sun rises. I always took it for a story. I have brought what a sea-trader thinks of first: cedar planking from the far coast, and four shipwrights. Your seal and mine are on one tablet, from when we were both young. I do not sell today. Take the timber for your works. Or let me carry your old and your sick away to Dilmun, where the ground is high.",
+		"conditions": { "acts": [4], "flags_all": ["dilmun_charter"], "events_active": ["great_deluge"] },
+		"urgent": true, "priority": 4, "once": true,
+		"options": [
+			{
+				"label": "Take the cedar and the shipwrights",
+				"hint": "+50 Cedar, +30 Bitumen",
+				"default": true,
+				"effects": { "resources": { "cedar": 50, "bitumen": 30 } },
+				"outcome": "Cedar planking from the far coast was swung ashore, and four Dilmun shipwrights walked up to the works and began, without a word, to correct things."
+			},
+			{
+				"label": "Let him carry the old and the sick to Dilmun",
+				"hint": "−10 citizens, +8 Devotion, −5 Unrest",
+				"effects": { "population": -10, "devotion": 8, "unrest": -5 },
+				"outcome": "The old, the sick and the smallest children were carried aboard the black ship. Their families watched the sail until it was gone, and then went back to the works with nothing left to be afraid for."
+			}
+		]
+	},
+	{
+		"id": "uruk_demands_the_me", "title": "Uruk Demands Its Own", "speaker": "envoy",
+		"body": "I do not bow, because I do not come from a friend. You laid hands on the Boat of Heaven. You took from the Queen of Heaven what she won at Enki's table. Uruk has waited years for you to think better of it. Return a tablet, with a fitting gift, and the lady of the Eanna may forget the insult. Keep them all, and she will not. She is also the lady of battle. Through that door behind you I can see the temple where the stolen Me are kept. I am told they have been very good for your city.",
+		"conditions": { "acts": [3], "flags_all": ["seized_me"] }, "priority": 2, "once": true,
+		"options": [
+			{
+				"label": "Return a tablet with a gift of silver",
+				"hint": "−30 Silver, −1 Me tablet, +8 Devotion",
+				"requires": { "min_resources": { "silver": 30 }, "min_counters": { "me_tablets": 1 } },
+				"effects": { "resources": { "silver": -30 }, "me_tablets": -1, "devotion": 8 },
+				"outcome": "One of the Me went back to Uruk in a cedar box, with silver beside it. The herald bowed on leaving, the exact depth owed to a neighbour and not a finger more."
+			},
+			{
+				"label": "What is taken is kept",
+				"hint": "−6 Devotion, +5 Unrest. −10% trade yields for good.",
+				"default": true,
+				"effects": { "devotion": -6, "unrest": 5, "modifiers": { "story_uruk_enmity": { "trade_yield_mult": 0.9 } } },
+				"outcome": "The herald of Uruk was shown the road. That year the Eanna cursed the city by name at the new-moon rites, and the river trade from the south grew thin."
+			}
+		]
+	},
+	{
+		"id": "cedar_rafts", "title": "Rafts from the North", "speaker": "merchant",
+		"body": "Cedar on the river, Ensi: a raft of trunks lashed with bark rope and steered by hillmen with sweeps, grounded at the quay. The road to the forest is open, and the hill chiefs have learned what a city will pay for a straight beam. Their factor has the look of a man who knows there is no other forest. 'Silver by weight,' he says, 'or barley by the boatload. The mountain eats either.'",
+		"conditions": { "acts": [2, 3, 4], "flags_all": ["cedar_route_open"] }, "weight": 1.5, "once": false, "cooldown_days": 540,
+		"options": [
+			{
+				"label": "Pay in silver",
+				"hint": "−50 Silver, +40 Cedar",
+				"requires": { "min_resources": { "silver": 50 } },
+				"effects": { "resources": { "silver": -50, "cedar": 40 } },
+				"outcome": "The cedar was bought for silver and hauled up from the quay on rollers, filling the lower town with the smell of resin."
+			},
+			{
+				"label": "Pay in barley",
+				"hint": "−120 Barley, +30 Cedar",
+				"requires": { "min_resources": { "barley": 120 } },
+				"effects": { "resources": { "barley": -120, "cedar": 30 } },
+				"outcome": "The hillmen loaded their raft with barley in place of trunks and poled it home against the current, slowly, eating as they went."
+			},
+			{
+				"label": "Send the raft on downstream",
+				"hint": "No cost.",
+				"default": true,
+				"effects": {},
+				"outcome": "The factor shrugged and pushed off. Ur, he said, was building too."
+			}
+		]
+	},
+	{
+		"id": "cedar_factor", "title": "A Trader in Resin", "speaker": "merchant",
+		"body": "A northerner has come to the quay with resin on his hands and a single cedar log on a raft, as a sample. He has heard, he says, that the Ensi once declined the forest road, or tried it and came to grief. The hill chiefs are practical men; the guardian of the cedars, he says with a small smile, can be persuaded to look the other way. For a consideration. The Sukkal says the price is shameless, and that no one else is selling.",
+		"conditions": { "min_year": 21, "events_done": ["cedar_expedition"], "flags_none": ["cedar_route_open"] }, "weight": 1.5, "once": false, "cooldown_days": 900,
+		"options": [
+			{
+				"label": "Pay him to open the road",
+				"hint": "−90 Silver, +20 Cedar. The cedar road opens.",
+				"requires": { "min_resources": { "silver": 90 } },
+				"effects": { "resources": { "silver": -90, "cedar": 20 }, "flags": { "cedar_route_open": true } },
+				"outcome": "Ninety shekels went north in the trader's belt. A month later the first raft came down, and after it another. Humbaba, it seemed, could be reasoned with."
+			},
+			{
+				"label": "Send him away",
+				"hint": "No cost.",
+				"default": true,
+				"effects": {},
+				"outcome": "The trader left his sample log on the quay as a courtesy and went to try his luck at Kish."
+			}
+		]
+	}
+]

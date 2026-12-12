@@ -1,0 +1,218 @@
+[
+	{
+		"id": "umma_refugee_barge", "title": "The Barge from Umma", "speaker": "sukkal",
+		"body": "A grain barge has grounded on the mud below the quay, Ensi, and it carries no grain. There are perhaps sixty people aboard, from Umma: the war with Lagash over the Gu-Edin has burned their quarter of the city. They have been on the river nine days. The harbour-master would not let them land without your word. One of them, a canal-digger with a bandaged head, called up to the wall: 'We know water, lord. We know what it is to lose everything to a neighbour. Let us in and we will not forget it.' The granary scribes are already shaking their heads.",
+		"conditions": { "acts": [2] }, "weight": 2.0, "once": true,
+		"options": [
+			{
+				"label": "Open the granary to them",
+				"hint": "−60 Barley, +6 Devotion, +12 citizens. They will not forget.",
+				"requires": { "min_resources": { "barley": 60 } },
+				"effects": { "resources": { "barley": -60 }, "devotion": 6, "population": 12, "flags": { "spared_umma_refugees": true } },
+				"outcome": "The people of Umma were brought ashore, fed, and given the empty houses by the old canal. The digger with the bandaged head knelt and put the Ensi's foot on his neck, and had to be told to get up."
+			},
+			{
+				"label": "Take the craftsmen; send the rest downstream",
+				"hint": "−20 Barley, +4 citizens, −3 Devotion",
+				"requires": { "min_resources": { "barley": 20 } },
+				"effects": { "resources": { "barley": -20 }, "population": 4, "devotion": -3 },
+				"outcome": "A scribe went down the barge with a tablet and chose a smith, two potters and a boatwright. Their families were allowed to follow. The barge was poled back into the current with the others aboard."
+			},
+			{
+				"label": "Push the barge back into the current",
+				"hint": "−6 Devotion. They will not forget that either.",
+				"default": true,
+				"effects": { "devotion": -6, "flags": { "turned_away_umma": true } },
+				"outcome": "The harbour guard pushed the barge off the mud with poles. It went away down the river, slowly, and the people on it did not shout or curse. They only looked back at the walls for as long as they could see them."
+			}
+		]
+	},
+	{
+		"id": "boat_of_heaven_passage", "title": "The Boat of Heaven", "speaker": "priestess",
+		"body": "The golden barge is at the bend, Ensi. Her oars are shipped and she is being hauled against the current by men singing, and at her prow stands a priestess of Uruk who has not sat down, they say, since Eridu. In her hold are the Me: the tablets of kingship, of the scribe's art, of the loud instruments and the kindling of fire, everything Inanna carried away from Enki's table while he was merry with beer. Enki's servants have pursued her at six landings already. Ours is the seventh. The captain of your guard observes, in a careful voice, that the barge is slow, and lightly manned, and very close.",
+		"conditions": { "events_active": ["boat_of_heaven"] }, "urgent": true, "priority": 10, "once": true,
+		"options": [
+			{
+				"label": "Escort her through our waters with honour",
+				"hint": "−40 Barley, +8 Devotion, +1 Me tablet",
+				"requires": { "min_resources": { "barley": 40 } },
+				"effects": { "resources": { "barley": -40 }, "devotion": 8, "me_tablets": 1, "flags": { "escorted_boat_of_heaven": true } },
+				"outcome": "The city's boats flanked the Boat of Heaven from the lower ford to the upper, and the haulers were fed at every landing. In thanks, the priestess of Uruk let your scribes copy one tablet by lamplight: the Me of the builder's craft."
+			},
+			{
+				"label": "Board her and seize the Me",
+				"hint": "Needs 10 Bronze under arms. +2 Me tablets, −12 Devotion, +6 Unrest. Uruk will not forget.",
+				"requires": { "min_resources": { "bronze": 10 } },
+				"effects": { "me_tablets": 2, "devotion": -12, "unrest": 6, "flags": { "seized_me": true } },
+				"outcome": "The guard boarded the golden barge at the narrows. The priestess did not resist; she only named, clearly, each tablet as it was carried off, so that the goddess would know what was owed. Two of the Me came up the temple stair that night, and the city was very quiet."
+			},
+			{
+				"label": "Let her pass. This is the gods' quarrel.",
+				"hint": "No cost, no gain.",
+				"default": true,
+				"effects": {},
+				"outcome": "The Boat of Heaven was hauled past the city without a hail from the wall. Children ran along the bank beside her until dark."
+			}
+		]
+	},
+	{
+		"id": "ur_begs_for_water", "title": "Ur Begs for Water", "speaker": "envoy",
+		"body": "I came by land, lord, because no barge can float below your weir. The moon-god's city is drinking from wells. The cattle of Nanna are dying in the reed beds. You sit upstream of us; what the river brings, you take first. Open your sluices to the lower river for one month in three. We do not ask it as a gift: Ur will pay in silver. And Ur has a long memory, for kindness and for the other thing. I see your own farmers listening at the door. I know their canals are no fuller than ours. That is why I am asking you, and not them.",
+		"conditions": { "events_active": ["gu_edin_drought"] }, "urgent": true, "priority": 10, "once": true,
+		"options": [
+			{
+				"label": "Open the sluices one month in three",
+				"hint": "−90 Barley in lost crops, +35 Silver, +5 Devotion. Ur will remember.",
+				"effects": { "resources": { "barley": -90, "silver": 35 }, "devotion": 5, "flags": { "shared_water_with_ur": true } },
+				"outcome": "One month in three the sluices stood open and the river ran past the city's own dry canals to the south. The farmers cursed. In Ur, they say, the people came down to the bank and wept at the sight of moving water."
+			},
+			{
+				"label": "Our own fields first",
+				"hint": "−3 Unrest, −3 Devotion. Ur will remember.",
+				"default": true,
+				"effects": { "unrest": -3, "devotion": -3, "flags": { "ur_embittered": true } },
+				"outcome": "The envoy of Ur was told that a city waters its own fields first. He bowed, shook the dust of the court from his sandals at the gate, and walked home down the dry riverbed."
+			}
+		]
+	},
+	{
+		"id": "humbaba_cedar_road", "title": "The Road to the Cedar Forest", "speaker": "soldier",
+		"body": "Ten days beyond the last village, Ensi. Cedars a hundred cubits tall; one trunk would span the temple hall. The trappers say the forest has a guardian, Humbaba, whose roar is the flood, whose mouth is fire, whose breath is death. I say every forest has hillmen who do not like their trees cut. Give me bronze axes and thirty men and I will bring you beams for the upper terraces. Or send silver to the hill chiefs and buy what they will float down to us. But without cedar, lord, the ziggurat stops at its fourth stage, and no great hull will ever be laid down.",
+		"conditions": { "events_active": ["cedar_expedition"] }, "urgent": true, "priority": 10, "once": true,
+		"options": [
+			{
+				"label": "Send the expedition, armed in bronze",
+				"hint": "−15 Bronze, −60 Barley. Risky: cedar and an open road if the forest is taken, graves if it is not.",
+				"requires": { "min_resources": { "bronze": 15, "barley": 60 } },
+				"effects": { "resources": { "bronze": -15, "barley": -60 } },
+				"outcome": "Thirty men went north with bronze axes and a month's bread.",
+				"rolls": [
+					{
+						"weight": 3,
+						"effects": { "resources": { "cedar": 60 }, "devotion": 4, "flags": { "cedar_route_open": true, "humbaba_felled": true } },
+						"outcome": "They came back down the river on a raft of cedar trunks, singing. They had found the forest and something in it; none of them would say exactly what they had killed, but they had its seven-layered cloak, and the road to the cedars lay open."
+					},
+					{
+						"weight": 1,
+						"effects": { "population": -6, "devotion": -4 },
+						"outcome": "Twenty-four came back, on foot, without their axes. They spoke of a voice in the trees like a river in flood. The forest kept its cedars, and its dead."
+					}
+				]
+			},
+			{
+				"label": "Buy passage and timber from the hill chiefs",
+				"hint": "−60 Silver, +30 Cedar. The cedar road opens.",
+				"requires": { "min_resources": { "silver": 60 } },
+				"effects": { "resources": { "silver": -60, "cedar": 30 }, "flags": { "cedar_route_open": true } },
+				"outcome": "Silver went north and cedar came south. The hill chiefs, it turned out, had been felling in Humbaba's forest for generations; the guardian was chiefly a way of keeping the price up."
+			},
+			{
+				"label": "Leave the forest to its guardian",
+				"hint": "No cost. Without cedar the upper works must wait.",
+				"default": true,
+				"effects": {},
+				"outcome": "The hide map was rolled up. The cedars went on standing in the north, a hundred cubits tall, roofing nothing."
+			}
+		]
+	},
+	{
+		"id": "zagros_tin_caravan", "title": "Tin from the Zagros", "speaker": "merchant",
+		"body": "An Elamite caravan-master has unloaded forty donkeys in the outer court. In the panniers, under felt, lie small grey ingots that your smiths weigh in their palms like jewels. Tin: one part to nine of copper makes bronze, and without it copper is only copper. The Elamite names a price that makes the Sukkal cough. 'The passes are long,' the man says, shrugging, 'and full of Gutians. You may of course fetch it yourself.' Your guard captain murmurs that forty donkeys and a dozen drovers are a long way from home.",
+		"conditions": { "acts": [2] }, "weight": 1.2, "once": true,
+		"options": [
+			{
+				"label": "Pay his price in silver",
+				"hint": "−50 Silver, +30 Tin",
+				"requires": { "min_resources": { "silver": 50 } },
+				"effects": { "resources": { "silver": -50, "tin": 30 } },
+				"outcome": "The silver was weighed out twice, once on the palace scale and once on the Elamite's own. He left satisfied, which with an Elamite means he will be back."
+			},
+			{
+				"label": "Offer barley. The mountains are always hungry.",
+				"hint": "−100 Barley, +20 Tin",
+				"requires": { "min_resources": { "barley": 100 } },
+				"effects": { "resources": { "barley": -100, "tin": 20 } },
+				"outcome": "The Elamite took barley for two-thirds of his tin and carried the rest on to Kish. His donkeys went home over the passes sagging under grain."
+			},
+			{
+				"label": "Seize the caravan",
+				"hint": "+40 Tin, −5 Devotion. Elam will hear of it.",
+				"effects": { "resources": { "tin": 40 }, "devotion": -5, "flags": { "elam_wronged": true } },
+				"outcome": "The caravan-master and his drovers were turned out of the gate on foot with their lives and their felt. The tin went to the foundry. Somewhere in the Zagros, in time, a king listened to their story."
+			}
+		]
+	},
+	{
+		"id": "foundry_smoke", "title": "Smoke over the Weavers' Lane", "speaker": "widow",
+		"body": "We have come in a body, lord, with our children, and you can hear the children coughing. Since the bronze furnace was lit the smoke lies in our lane every evening, yellow and sweet-tasting. The wool stinks of it. The old people wheeze. Two infants have died since the new moon. The foundry-master says smoke goes where the wind sends it, and that the wall wants spearheads. We say: move the fire or move us. But do not tell us it is nothing.",
+		"conditions": { "acts": [2], "has_building": "foundry" }, "weight": 1.0, "once": true,
+		"options": [
+			{
+				"label": "Rebuild the furnaces downwind, beyond the wall",
+				"hint": "−40 Mudbrick, −5 Unrest, +3 Devotion",
+				"requires": { "min_resources": { "mudbrick": 40 } },
+				"effects": { "resources": { "mudbrick": -40 }, "unrest": -5, "devotion": 3 },
+				"outcome": "New furnaces were built outside the east wall, where the wind carries the smoke over the marsh. The weavers hung their wool out to air and sent the palace a cloak."
+			},
+			{
+				"label": "Compensate the lane with grain and beer",
+				"hint": "−40 Barley, −2 Unrest",
+				"requires": { "min_resources": { "barley": 40 } },
+				"effects": { "resources": { "barley": -40 }, "unrest": -2 },
+				"outcome": "A ration of barley and beer was granted to every hearth in the weavers' lane. The smoke stayed. So, for the most part, did the weavers."
+			},
+			{
+				"label": "The wall needs bronze more than the lane needs air",
+				"hint": "+8 Bronze, +6 Unrest, −2 citizens",
+				"effects": { "resources": { "bronze": 8 }, "unrest": 6, "population": -2 },
+				"outcome": "The furnace burned day and night without interruption. The weavers buried two more before the season turned, and stopped coming to the gate."
+			}
+		]
+	},
+	{
+		"id": "false_weights", "title": "The Merchant's Two Stones", "speaker": "scribe",
+		"body": "My pupils, Ensi, practising their sums in the market, have caught the grain-dealer Shu-Ninua with two sets of weights: a heavy stone for buying and a light one for selling. Half the lower town has been cheated of a tenth of its bread for years. The matter would be simple, except that Shu-Ninua is brother-in-law to the temple steward, and that he came to the palace last night by the back gate, with a heavy bag and a very reasonable manner.",
+		"conditions": { "acts": [2] }, "weight": 1.0, "once": true,
+		"options": [
+			{
+				"label": "Break his stones in the market and fine him",
+				"hint": "+25 Silver, −5 Unrest, −3 Devotion",
+				"effects": { "resources": { "silver": 25 }, "unrest": -5, "devotion": -3 },
+				"outcome": "Shu-Ninua's light stone was broken with a hammer in front of his own stall, and the fine was paid to the palace before sunset. The lower town cheered. The temple steward did not attend the next council."
+			},
+			{
+				"label": "Accept his gift and his promise to reform",
+				"hint": "+60 Silver, +5 Unrest",
+				"effects": { "resources": { "silver": 60 }, "unrest": 5 },
+				"outcome": "The bag stayed at the palace and the matter went no further. Shu-Ninua bought new weights. The scribes' pupils, who had done the sums, drew their own conclusions about arithmetic and justice."
+			}
+		]
+	},
+	{
+		"id": "kish_marriage", "title": "A Daughter of Kish", "speaker": "envoy",
+		"body": "My master, who holds the kingship of the north and the title that goes with it, has a daughter of marriageable age and a high opinion of your walls. A marriage would bind the two houses: the spears of Kish would be your spears. There is, naturally, a bride-price. There is also the matter of precedence in the oath; my master's name is to be written first. I am told your Sukkal has observed that a father-in-law is a fine thing in a bad year, and that kings of Kish have a way of treating their kin as vassals. He is a perceptive man.",
+		"conditions": { "acts": [2] }, "weight": 1.0, "once": true,
+		"options": [
+			{
+				"label": "Pay the bride-price and seal the alliance",
+				"hint": "−50 Silver, +3 Devotion. Kish will send spears when the city is threatened.",
+				"requires": { "min_resources": { "silver": 50 } },
+				"effects": { "resources": { "silver": -50 }, "devotion": 3, "flags": { "kish_alliance": true } },
+				"outcome": "The bride came down the river with forty attendants and her father's name written first in the oath. The wedding feast lasted nine days, and the two cities swore to treat each other's enemies as their own."
+			},
+			{
+				"label": "Send gifts and a gracious refusal",
+				"hint": "−15 Silver",
+				"requires": { "min_resources": { "silver": 15 } },
+				"effects": { "resources": { "silver": -15 } },
+				"outcome": "The envoy went home with a carnelian necklace for the princess and a letter of exquisite regret. Kish took no offence, and no interest."
+			},
+			{
+				"label": "We write our name second to no one",
+				"hint": "+4 Devotion. −5% trade yields while Kish sulks, which is a long time.",
+				"effects": { "devotion": 4, "modifiers": { "story_kish_snub": { "trade_yield_mult": 0.95 } } },
+				"outcome": "The envoy was told that this city's name is written first or not at all. The people repeated it in the streets with pride. The caravans of the north began, quietly, to take the other road."
+			}
+		]
+	}
+]

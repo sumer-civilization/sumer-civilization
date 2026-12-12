@@ -1,0 +1,109 @@
+{
+	"settings": { "max_insight_per_day": 0 },
+	"schools": [
+		{ "id": "hydraulics", "name": "Hydraulics", "patron": "School of Enki", "description": "Lifting, holding and draining the water of the Two Rivers." },
+		{ "id": "metallurgy", "name": "Metallurgy & War", "patron": "School of Ningirsu", "description": "Copper, tin and the men who stand behind the shield." },
+		{ "id": "statecraft", "name": "Statecraft & Trade", "patron": "School of Utu", "description": "Weights, ledgers, sea-roads and the law pressed in clay." },
+		{ "id": "divination", "name": "Astral Divination", "patron": "School of Nanna and Inanna", "description": "Reading the sky, healing the body and holding the Me." }
+	],
+	"techs": [
+		{
+			"id": "shaduf_water_lifts", "name": "Shaduf Water Lifts", "school": "hydraulics", "tier": 1, "cost": 60,
+			"description": "A counterweighted pole and bucket lets two men lift canal water a full terrace higher than the river will climb by itself.",
+			"hint": "Canals can carry water one elevation higher.",
+			"modifiers": { "max_canal_elevation_add": 1 }
+		},
+		{
+			"id": "baked_brick_levees", "name": "Baked-Brick Levees", "school": "hydraulics", "tier": 2, "cost": 140,
+			"description": "Kiln-fired brick set in bitumen holds a bank where sun-dried mud slumps. Canals stop bleeding water into the plain.",
+			"hint": "−15% canal costs, +5 river flow.",
+			"modifiers": { "canal_cost_mult": 0.85, "river_flow_add": 5 }
+		},
+		{
+			"id": "deep_drainage_channels", "name": "Deep Drainage Channels", "school": "hydraulics", "tier": 3, "cost": 260,
+			"description": "Cut the drain deeper than the roots and the bitter water goes down and away instead of up into the barley.",
+			"hint": "−40% soil salinization.",
+			"modifiers": { "salinity_rate_mult": 0.6 }
+		},
+		{
+			"id": "ark_hull_waterproofing", "name": "Ark Hull Waterproofing", "school": "hydraulics", "tier": 4, "cost": 420,
+			"description": "Three coats of bitumen over reed matting over cedar ribs: a hull six decks high that will not drink the sea. With this the Great Barge can be laid down.",
+			"hint": "Unlocks Ziusudra's Great Barge. +15% bitumen output.",
+			"modifiers": { "bitumen_output_mult": 1.15 },
+			"effects": { "flags": { "ark_unlocked": true } }
+		},
+		{
+			"id": "copper_spearheads", "name": "Copper Spearheads", "school": "metallurgy", "tier": 1, "cost": 60,
+			"description": "Socketed heads cast in open moulds replace fire-hardened reed. The levy stops running from the first charge.",
+			"hint": "+10% Phalanx defense.",
+			"modifiers": { "phalanx_defense_mult": 1.1 }
+		},
+		{
+			"id": "close_order_phalanx_drill", "name": "Close-Order Phalanx Drill", "school": "metallurgy", "tier": 2, "cost": 140,
+			"description": "Six ranks, shields locked rim over rim, spears levelled through the gaps, as the vultures saw it at Gu-Edin.",
+			"hint": "+15% Phalanx defense, +5% Rampart defense.",
+			"modifiers": { "phalanx_defense_mult": 1.15, "rampart_defense_mult": 1.05 }
+		},
+		{
+			"id": "tin_bronze_alloying", "name": "Tin-Bronze Alloying", "school": "metallurgy", "tier": 3, "cost": 260,
+			"description": "One part Zagros tin to nine of Dilmun copper, and not a grain wasted in the crucible.",
+			"hint": "+25% bronze output.",
+			"modifiers": { "bronze_output_mult": 1.25 }
+		},
+		{
+			"id": "kunga_hybrid_breeding", "name": "Kunga Hybrid Breeding", "school": "metallurgy", "tier": 4, "cost": 420,
+			"description": "The onager stallion put to the donkey mare gives the kunga: strong as a wild ass, biddable as a tame one, and worth six donkeys in silver.",
+			"hint": "+10% Hero power, +25% raid spoils, +15% expedition rewards.",
+			"modifiers": { "hero_power_mult": 1.1, "raid_spoils_mult": 1.25, "expedition_reward_mult": 1.15 }
+		},
+		{
+			"id": "standardized_shekel_weights", "name": "Standardized Shekel Weights", "school": "statecraft", "tier": 1, "cost": 60,
+			"description": "Polished haematite ducks, sixty shekels to the mina, sealed by the palace. A merchant can no longer keep one stone for buying and another for selling.",
+			"hint": "+15% silver income.",
+			"modifiers": { "silver_income_mult": 1.15 }
+		},
+		{
+			"id": "granary_ledgers", "name": "Granary Ledgers", "school": "statecraft", "tier": 2, "cost": 140,
+			"description": "Every measure in and every measure out pressed into clay and sealed. The mice still eat; the storekeepers eat much less.",
+			"hint": "−10% barley eaten per citizen.",
+			"modifiers": { "ration_mult": 0.9 }
+		},
+		{
+			"id": "dilmun_navigation_charts", "name": "Dilmun Navigation Charts", "school": "statecraft", "tier": 3, "cost": 260,
+			"description": "Star-bearings, shoal marks and the wells of the Gulf coast, set down so that a captain need not be born to the sea-road to sail it.",
+			"hint": "+25% trade yields.",
+			"modifiers": { "trade_yield_mult": 1.25 }
+		},
+		{
+			"id": "clay_contract_law", "name": "Clay Contract Law", "school": "statecraft", "tier": 4, "cost": 420,
+			"description": "A tablet inside a sealed clay envelope, witnessed and sworn before Utu: the word that cannot be altered once the envelope is closed.",
+			"hint": "+10% trade yields, +10% silver income, −4 base Unrest.",
+			"modifiers": { "trade_yield_mult": 1.1, "silver_income_mult": 1.1, "unrest_base_add": -4 }
+		},
+		{
+			"id": "star_chart_weather_omens", "name": "Star-Chart Weather Omens", "school": "divination", "tier": 1, "cost": 60,
+			"description": "Night by night the watchers record the risings and the haloes of the moon. What preceded the last drought will precede the next.",
+			"hint": "Droughts, storms and flood surges are foretold one year early.",
+			"modifiers": { "omen_years": 1 }
+		},
+		{
+			"id": "temple_medicine", "name": "Temple Medicine", "school": "divination", "tier": 2, "cost": 140,
+			"description": "Willow bark for fever, bitumen salve for wounds, clean water for the birthing house, and an incantation so the patient lies still.",
+			"hint": "+25% Infirmary recovery, −2 base Unrest.",
+			"modifiers": { "infirmary_recovery_mult": 1.25, "unrest_base_add": -2 }
+		},
+		{
+			"id": "votive_battle_steles", "name": "Votive Battle Steles", "school": "divination", "tier": 3, "cost": 260,
+			"description": "The god's net, the ordered ranks, the heaped enemy dead, carved in limestone at the boundary: let those who cannot read still know whose city this is.",
+			"hint": "+15% Devotion gains, +20% Devotion from monuments.",
+			"modifiers": { "devotion_gain_mult": 1.15, "monument_devotion_mult": 1.2 }
+		},
+		{
+			"id": "mastery_of_the_me", "name": "Mastery of the Me", "school": "divination", "tier": 4, "cost": 420,
+			"description": "Kingship, truth, the craft of the scribe, the kindling of fire, the flood: the hundred decrees of civilization gathered, ordered and understood.",
+			"hint": "+1 Me tablet, +8 base Devotion, +20% Insight.",
+			"modifiers": { "devotion_base_add": 8, "insight_rate_mult": 1.2 },
+			"effects": { "me_tablets": 1 }
+		}
+	]
+}

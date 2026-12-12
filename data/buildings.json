@@ -3,84 +3,106 @@
 		"id": "ziggurat", "name": "Great Ziggurat", "sumerian": "E-temen", "category": "sacred",
 		"footprint": [6, 6], "max_level": 7, "unique": true,
 		"placement": { "min_elevation": 0, "max_elevation": 5 },
-		"cost": { "mudbrick": 60 }, "workers": 10,
-		"description": "City heart and Act IV wonder. Grows from 1 to 7 stepped tiers."
+		"cost": { "mudbrick": 100 }, "workers": 10, "build_days": 30, "build_crew": 12,
+		"levels": [
+			{ "name": "Foundation Terrace", "devotion_grant": 5 },
+			{ "name": "Second Tier", "cost": { "mudbrick": 250 }, "build_days": 40, "min_devotion": 0, "devotion_grant": 6 },
+			{ "name": "Third Tier", "cost": { "mudbrick": 450, "bitumen": 25 }, "build_days": 50, "min_devotion": 30, "devotion_grant": 7 },
+			{ "name": "Cedar Stair", "cost": { "mudbrick": 700, "bitumen": 50, "cedar": 20, "bronze": 10, "silver": 20 }, "build_days": 60, "min_devotion": 45, "devotion_grant": 8 },
+			{ "name": "Bronze Terrace", "cost": { "mudbrick": 1000, "bitumen": 80, "cedar": 40, "bronze": 25, "silver": 50 }, "build_days": 75, "min_devotion": 55, "devotion_grant": 9 },
+			{ "name": "Silver Terrace", "cost": { "mudbrick": 1400, "bitumen": 120, "cedar": 70, "bronze": 45, "silver": 90 }, "build_days": 90, "min_devotion": 65, "devotion_grant": 10 },
+			{ "name": "Lapis Sanctuary", "cost": { "mudbrick": 1900, "bitumen": 170, "cedar": 110, "bronze": 70, "silver": 150 }, "build_days": 110, "min_devotion": 75, "devotion_grant": 15 }
+		],
+		"description": "City heart and Act IV wonder. Grows from 1 to 7 stepped tiers. Its priests lift Devotion."
 	},
 	{
 		"id": "barley_terrace", "name": "Irrigated Barley Terrace", "sumerian": "A-sha", "category": "food",
 		"footprint": [3, 3], "max_level": 1,
 		"placement": { "min_elevation": 0, "max_elevation": 5, "needs_irrigation": true },
-		"cost": { "mudbrick": 5 }, "workers": 4,
+		"cost": { "mudbrick": 10 }, "workers": 4, "build_days": 6, "build_crew": 4, "job_priority": 3,
+		"farm": { "base_yield": 0.16 }, "output_mod": "barley_yield_mult",
 		"description": "Farmland. Yield depends on canal flow and soil salinity."
 	},
 	{
 		"id": "house", "name": "Mudbrick Courtyard House", "sumerian": "E-gal", "category": "housing",
 		"footprint": [2, 2], "max_level": 3,
 		"placement": { "min_elevation": 0, "max_elevation": 5 },
-		"cost": { "mudbrick": 10 }, "workers": 0,
+		"cost": { "mudbrick": 15 }, "workers": 0, "build_days": 5, "build_crew": 3,
+		"levels": [
+			{ "name": "Reed Hut", "capacity": 10 },
+			{ "name": "Brick House", "capacity": 18, "cost": { "mudbrick": 30 }, "build_days": 8 },
+			{ "name": "Palm Courtyard", "capacity": 30, "cost": { "mudbrick": 60, "bitumen": 5 }, "build_days": 12 }
+		],
 		"description": "Houses citizens. Upgrades from reed hut to brick house to palm courtyard."
 	},
 	{
 		"id": "kiln", "name": "Brick Kiln & Clay Pit", "sumerian": "Udun-im", "category": "industry",
 		"footprint": [2, 2], "max_level": 1,
 		"placement": { "min_elevation": 0, "max_elevation": 5 },
-		"cost": { "mudbrick": 8 }, "workers": 4,
+		"cost": { "mudbrick": 15 }, "workers": 4, "build_days": 8, "build_crew": 4,
+		"produces": { "mudbrick": 0.8 }, "output_mod": "kiln_output_mult",
 		"description": "Produces Mudbrick."
 	},
 	{
 		"id": "reed_yard", "name": "Bitumen Seep & Reed Yard", "sumerian": "Esir-gi", "category": "industry",
 		"footprint": [2, 2], "max_level": 1,
 		"placement": { "min_elevation": 0, "max_elevation": 1 },
-		"cost": { "mudbrick": 6 }, "workers": 3,
+		"cost": { "mudbrick": 12 }, "workers": 3, "build_days": 8, "build_crew": 4,
+		"produces": { "bitumen": 0.4 }, "output_mod": "bitumen_output_mult",
 		"description": "Marsh and lowland only. Harvests Reeds & Bitumen. First to drown in the Deluge."
 	},
 	{
 		"id": "foundry", "name": "Bronze Foundry", "sumerian": "E-simug", "category": "industry",
 		"footprint": [2, 2], "max_level": 1,
 		"placement": { "min_elevation": 0, "max_elevation": 5 },
-		"cost": { "mudbrick": 25, "bitumen": 5 }, "workers": 4,
+		"cost": { "mudbrick": 40, "bitumen": 8 }, "workers": 4, "build_days": 14, "build_crew": 4,
+		"produces": { "bronze": 0.15 }, "consumes": { "copper": 0.15, "tin": 0.15 }, "output_mod": "bronze_output_mult",
 		"description": "Smelts Copper + Tin into Bronze."
 	},
 	{
 		"id": "quay", "name": "River Quay", "sumerian": "Kar", "category": "trade",
 		"footprint": [3, 2], "max_level": 1,
 		"placement": { "min_elevation": 0, "max_elevation": 2, "needs_river_adjacent": true },
-		"cost": { "mudbrick": 20, "bitumen": 10 }, "workers": 4,
+		"cost": { "mudbrick": 35, "bitumen": 12 }, "workers": 4, "build_days": 12, "build_crew": 4,
+		"produces": { "silver": 0.4 }, "output_mod": "silver_income_mult", "enables_trade": true,
 		"description": "Must touch the Euphrates. Collects Silver tolls and launches trade barges."
 	},
 	{
 		"id": "edubba", "name": "Edubba (Tablet House)", "sumerian": "E-dub-ba", "category": "knowledge",
 		"footprint": [2, 2], "max_level": 1,
 		"placement": { "min_elevation": 0, "max_elevation": 5 },
-		"cost": { "mudbrick": 30 }, "workers": 3,
+		"cost": { "mudbrick": 45 }, "workers": 3, "build_days": 14, "build_crew": 4,
+		"produces": { "insight": 0.2 }, "output_mod": "insight_rate_mult",
 		"description": "Scribe school generating Cuneiform Insight for technologies."
 	},
 	{
 		"id": "rampart", "name": "Mudbrick Rampart", "sumerian": "Bad", "category": "defense",
 		"footprint": [1, 1], "max_level": 1,
 		"placement": { "min_elevation": 0, "max_elevation": 5 },
-		"cost": { "mudbrick": 4 }, "workers": 0,
+		"cost": { "mudbrick": 5 }, "workers": 0, "build_days": 2, "build_crew": 2,
 		"description": "Perimeter wall segment protecting against raids."
 	},
 	{
 		"id": "lapis_gate", "name": "Lapis Gate", "sumerian": "Bad-gal", "category": "defense",
 		"footprint": [1, 1], "max_level": 1,
 		"placement": { "min_elevation": 0, "max_elevation": 5 },
-		"cost": { "mudbrick": 12, "bronze": 2 }, "workers": 0,
+		"cost": { "mudbrick": 15, "bronze": 2 }, "workers": 0, "build_days": 6, "build_crew": 3,
 		"description": "Blue glazed gate tower in the rampart line."
 	},
 	{
 		"id": "infirmary", "name": "Temple Infirmary", "sumerian": "Asutu", "category": "sacred",
 		"footprint": [2, 2], "max_level": 1,
 		"placement": { "min_elevation": 0, "max_elevation": 5 },
-		"cost": { "mudbrick": 25 }, "workers": 3,
-		"description": "Heals wounded soldiers and injured Corvee workers."
+		"cost": { "mudbrick": 40 }, "workers": 3, "build_days": 12, "build_crew": 4,
+		"infirmary": { "serves": 150 },
+		"description": "Heals wounded soldiers and injured Corvee workers. Fewer die in famine."
 	},
 	{
 		"id": "brewery", "name": "Brewery & Festival Plaza", "sumerian": "E-kash", "category": "civic",
 		"footprint": [3, 3], "max_level": 1,
 		"placement": { "min_elevation": 0, "max_elevation": 5 },
-		"cost": { "mudbrick": 20 }, "workers": 3,
+		"cost": { "mudbrick": 35 }, "workers": 3, "build_days": 12, "build_crew": 4,
+		"brewery": { "barley_per_day": 0.5, "serves": 150 },
 		"description": "Turns surplus Barley into beer and festivals: raises Devotion, quells Unrest."
 	}
 ]

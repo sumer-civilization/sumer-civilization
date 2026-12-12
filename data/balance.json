@@ -1,0 +1,66 @@
+{
+	"start": {
+		"population": 36,
+		"devotion": 50, "unrest": 15,
+		"resources": { "barley": 560, "mudbrick": 200, "bitumen": 40, "silver": 30 },
+		"houses": 4, "terraces": 1, "search_radius": 14,
+		"terrace_min_factor": 0.5, "no_terrace_bonus_barley": 250
+	},
+	"workforce": {
+		"share": 0.5,
+		"builder_reserve_share": 0.2, "min_builders": 2,
+		"default_priority": 2, "default_build_crew": 4
+	},
+	"construction": {
+		"default_build_days": 8,
+		"high_devotion_threshold": 75, "high_devotion_bonus": 0.15,
+		"demolish_refund": 0.5
+	},
+	"canal": {
+		"cost": { "mudbrick": 2 },
+		"sluice_cost": { "mudbrick": 6, "bitumen": 4 }
+	},
+	"farming": {
+		"mode_mult": { "1": 1.3, "2": 1.0, "3": 0.0 },
+		"salt_warning": 0.25, "salt_ruined": 0.5
+	},
+	"population": {
+		"ration": 0.05,
+		"birth_rate": 0.00008,
+		"refugees_per_day": [0.035, 0.02, 0.015, 0.01],
+		"growth_min_food_days": 15, "growth_unrest_limit": 60,
+		"starvation_death_rate": 0.015, "starvation_min_deaths": 0.4,
+		"infirmary_death_reduction": 0.4,
+		"low_food_warning_days": 30
+	},
+	"brewery": { "reserve_days": 60 },
+	"trade": {
+		"prices": { "copper": 3, "tin": 4, "cedar": 10 },
+		"requires_flag": { "cedar": "cedar_route_open" }
+	},
+	"rates": { "smoothing": 0.15 },
+	"civic": {
+		"devotion_base": 45, "unrest_base": 22,
+		"devotion_rise_rate": 0.012, "devotion_fall_rate": 0.02,
+		"unrest_rise_rate": 0.03, "unrest_fall_rate": 0.015,
+		"min_step": 0.05,
+		"strike_threshold": 75, "strike_output_mult": 0.5,
+		"ultimatum_days": 15,
+		"food_comfort_days": 120, "food_worry_days": 45,
+		"faith_neutral": 50, "faith_unrest_per_point": -0.12,
+		"crowding_unrest_per_100": 3,
+		"factors": {
+			"food_plenty": { "devotion": 4, "unrest": -4 },
+			"food_scarce": { "devotion": -8, "unrest": 22 },
+			"famine": { "devotion": -15, "unrest": 40 },
+			"homeless": { "devotion": -10, "unrest": 50 },
+			"housing_quality": { "devotion": 6, "unrest": -3 },
+			"salt": { "devotion": -10, "unrest": 25 },
+			"ziggurat_per_tier": { "devotion": 4, "unrest": -1 },
+			"festival": { "devotion": 10, "unrest": -8 },
+			"healers": { "devotion": 3, "unrest": -3 },
+			"flood": { "devotion": -15, "unrest": 30 },
+			"strike": { "devotion": -5, "unrest": 4 }
+		}
+	}
+}

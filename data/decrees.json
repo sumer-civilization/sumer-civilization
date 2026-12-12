@@ -1,0 +1,218 @@
+{
+	"pacing": {
+		"first_year": 2,
+		"cooldown_days": [720, 1080],
+		"notice": "The clay is wet and the stylus is cut: a Royal Decree may be carved."
+	},
+	"dilemmas": [
+		{
+			"id": "labor_mandate", "name": "Labor Mandate",
+			"description": "The canals want digging, the kilns want stoking and the ziggurat wants a mountain of brick. Who carries it, and on what terms?",
+			"conditions": {},
+			"options": [
+				{
+					"id": "corvee_shift_law", "name": "Corvée Shift Law", "stance": "harsh",
+					"description": "Every household owes the palace one month in four at the brickyards and the canal face, from first light to torchlight. Overseers carry the tally-stick and the rod.",
+					"hint": "+25% construction speed and kiln output. +12 Unrest, permanently. Haulers will be hurt.",
+					"effects": { "unrest": 12, "flags": { "corvee_injuries": true } },
+					"modifiers": { "construction_speed_mult": 1.25, "kiln_output_mult": 1.25, "unrest_base_add": 12 },
+					"chronicle": "From that day the drum beat the shifts at the brickyards, and the people bent their backs and learned to hate the sound."
+				},
+				{
+					"id": "temple_guild_wages", "name": "Temple Guild Wages", "stance": "humane",
+					"description": "Builders and smiths are enrolled in guilds under the temple's seal and paid a full ration with beer on the feast days. A fed hand is a careful hand.",
+					"hint": "+10 Devotion, permanently, and +15% bronze output. Citizens eat 10% more Barley.",
+					"effects": { "devotion": 10 },
+					"modifiers": { "devotion_base_add": 10, "bronze_output_mult": 1.15, "ration_mult": 1.1 },
+					"chronicle": "The guild-masters received their seals, and the smiths sang at the bellows."
+				}
+			]
+		},
+		{
+			"id": "water_crisis", "name": "Water Crisis",
+			"description": "The Euphrates does not rise for one city alone. What you take at your sluices, Ur and Eridu do not drink.",
+			"conditions": {},
+			"options": [
+				{
+					"id": "upstream_sluice_seizure", "name": "Upstream Sluice Seizure", "stance": "harsh",
+					"description": "Raise the great diversion weir and turn the river into your own canals. Let the cities downstream send envoys to complain, if their barges can still float.",
+					"hint": "+25 river flow at once. The downstream cities turn hostile and will raid.",
+					"effects": { "flags": { "downstream_hostile": true } },
+					"modifiers": { "river_flow_add": 25 },
+					"chronicle": "The weir was raised and the river turned aside. Downstream, the reed beds of Ur stood in cracked mud, and Ur did not forget."
+				},
+				{
+					"id": "sacred_water_sharing", "name": "Sacred Water Sharing", "stance": "humane",
+					"description": "Swear before the gods of all the cities that in a dry year the sluices will be opened in turn, day for day, and seal it in clay with Ur, Eridu and Lagash.",
+					"hint": "−10 river flow during droughts. +40 Silver and +20 Copper in tribute now, +10% silver income. The downstream cities swear peace.",
+					"effects": { "resources": { "silver": 40, "copper": 20 }, "flags": { "water_sharing_accord": true, "rival_nap": true } },
+					"modifiers": { "silver_income_mult": 1.1 },
+					"chronicle": "The accord was sealed with the seals of four cities, and the envoys poured water on the ground between them as witness."
+				}
+			]
+		},
+		{
+			"id": "salinity_policy", "name": "Salinity Policy",
+			"description": "White bloom is showing at the field edges. The soil is asking for rest, and the granary is asking for barley.",
+			"conditions": {},
+			"options": [
+				{
+					"id": "double_crop_extraction", "name": "Double-Crop Extraction", "stance": "harsh",
+					"description": "Water every plot, every season, and sow again behind the reapers. The salt is a worry for our grandchildren.",
+					"hint": "+35% Barley yield. Soil salinization 1.5× as fast.",
+					"effects": {},
+					"modifiers": { "barley_yield_mult": 1.35, "salinity_rate_mult": 1.5 },
+					"chronicle": "The fields were sown twice in the year and the granaries groaned. At the canal heads the earth began to glitter."
+				},
+				{
+					"id": "enkis_fallow_ordinance", "name": "Enki's Fallow Ordinance", "stance": "humane",
+					"description": "One plot in three lies fallow under the god's protection and is flushed with sweet water. Whoever sows a resting field answers to the temple.",
+					"hint": "−15% Barley yield. Soil salinization halved.",
+					"effects": {},
+					"modifiers": { "barley_yield_mult": 0.85, "salinity_rate_mult": 0.5 },
+					"chronicle": "Boundary pegs with Enki's goat-fish were driven at every third field, and the land was let to breathe."
+				}
+			]
+		},
+		{
+			"id": "deluge_preparation", "name": "Deluge Preparation",
+			"description": "Enki has spoken through the reed wall. A boat must be built, and a boat has only so many cubits. Who is given a place aboard?",
+			"conditions": { "flags_all": ["deluge_warned"] },
+			"options": [
+				{
+					"id": "ark_of_the_chosen", "name": "Ark of the Chosen", "stance": "harsh",
+					"description": "A smaller hull, quickly built: the scribes, the smiths, the temple household, seed-grain and the tablets. The rest must trust to the ziggurat, or to their gods.",
+					"hint": "−30% Great Barge cost. +25 Unrest at once, when the lists are read out.",
+					"effects": { "unrest": 25, "flags": { "ark_for_chosen": true } },
+					"modifiers": { "ark_cost_mult": 0.7 },
+					"chronicle": "The names of the chosen were read from the palace steps. Those who did not hear their own stood a long time in the rain."
+				},
+				{
+					"id": "barge_of_all_reeds", "name": "Barge of All Reeds", "stance": "humane",
+					"description": "Lengthen the keel and add a deck: a place for every hearth in the city, the potter beside the priest and the ox beside the kunga.",
+					"hint": "+60% Great Barge cost in Cedar and Bitumen. +20 Devotion now, +10 Devotion permanently.",
+					"effects": { "devotion": 20, "flags": { "ark_for_all": true } },
+					"modifiers": { "ark_cost_mult": 1.6, "devotion_base_add": 10 },
+					"chronicle": "It was proclaimed that no one who had carried a brick for the city would be left on the bank, and the people wept and went back to work."
+				}
+			]
+		},
+		{
+			"id": "debt_justice", "name": "The Debtors' Tablets",
+			"description": "Three bad harvests have filled the lenders' baskets with tablets. Half the lower town owes barley it cannot repay, at interest of one part in three.",
+			"conditions": {},
+			"options": [
+				{
+					"id": "debt_bondage", "name": "Law of the Pledged Hand", "stance": "harsh",
+					"description": "A debt is a debt. Who cannot pay may pledge his own labour, or his son's or his daughter's, to the creditor until the tablet is broken.",
+					"hint": "+20% silver income. +8 Unrest, permanently.",
+					"effects": { "unrest": 8, "flags": { "debt_bondage": true } },
+					"modifiers": { "silver_income_mult": 1.2, "unrest_base_add": 8 },
+					"chronicle": "The law of the pledged hand was set up at the gate, and children were led across the city to houses that were not their own."
+				},
+				{
+					"id": "amargi", "name": "Amargi: Return to the Mother", "stance": "humane",
+					"description": "Break the tablets. The palace pays the lenders a part in silver, the pledged children go home to their mothers, and the word for it shall be freedom.",
+					"hint": "−40 Silver, −10 Unrest and +8 Devotion now. −6 Unrest permanently, −10% silver income.",
+					"conditions": { "min_resources": { "silver": 40 } },
+					"effects": { "resources": { "silver": -40 }, "unrest": -10, "devotion": 8, "flags": { "amargi_proclaimed": true } },
+					"modifiers": { "silver_income_mult": 0.9, "unrest_base_add": -6 },
+					"chronicle": "The debt tablets were broken in the square and the dust of them was thrown into the river. The people called it amargi."
+				}
+			]
+		},
+		{
+			"id": "granary_tithe", "name": "The First Fruits",
+			"description": "Temple and palace both hold out a measuring-basket at the threshing floor. The harvest fills only one of them first.",
+			"conditions": {},
+			"options": [
+				{
+					"id": "temple_tithe", "name": "The God's Tenth", "stance": "humane",
+					"description": "One sheaf in ten goes to the god's house before any other hand touches the heap. The temple feeds the feast days, the orphans and itself.",
+					"hint": "+20% Devotion gains, +6 Devotion permanently. 5% more Barley is consumed.",
+					"effects": {},
+					"modifiers": { "devotion_gain_mult": 1.2, "devotion_base_add": 6, "ration_mult": 1.05 },
+					"chronicle": "The first sheaves were carried up the temple stair with drums, and the god's storehouse was sealed with the high priest's seal."
+				},
+				{
+					"id": "palace_granary", "name": "The Sealed Palace Granary", "stance": "harsh",
+					"description": "All grain is weighed into the palace bins and issued by tally: so much for a man, so much for a woman, so much for a child. The god receives what the ledger can spare.",
+					"hint": "−10% Barley eaten per citizen, −3 Unrest permanently. −5 Devotion permanently.",
+					"effects": {},
+					"modifiers": { "ration_mult": 0.9, "unrest_base_add": -3, "devotion_base_add": -5 },
+					"chronicle": "The palace sealed the granary doors and the ration-tallies were cut. The priests counted their sheaves and said nothing, loudly."
+				}
+			]
+		},
+		{
+			"id": "levy_law", "name": "The Spear-Levy",
+			"description": "Dust on the eastern road is not always a caravan. The city needs men who know which end of the spear to hold before the day they need to know it.",
+			"conditions": {},
+			"options": [
+				{
+					"id": "conscription", "name": "Every Tenth Man", "stance": "harsh",
+					"description": "One man in ten is taken from the furrow by lot and drilled at the wall through the dry season. His field waits for him, or does not.",
+					"hint": "+20% Phalanx defense, +10% Rampart defense. −6% Barley yield, +5 Unrest permanently.",
+					"effects": { "unrest": 5 },
+					"modifiers": { "phalanx_defense_mult": 1.2, "rampart_defense_mult": 1.1, "barley_yield_mult": 0.94, "unrest_base_add": 5 },
+					"chronicle": "The lots were drawn at the gate and every tenth man took up the shield. The weeds came up in his barley."
+				},
+				{
+					"id": "volunteer_levy", "name": "The Bronze Bounty", "stance": "humane",
+					"description": "Whoever stands the wall of his own will receives a bronze-headed spear, a share of any spoil, and his name read at the festival.",
+					"hint": "−30 Silver now. +8% Phalanx defense, +25% raid spoils, +3 Devotion permanently.",
+					"conditions": { "min_resources": { "silver": 30 } },
+					"effects": { "resources": { "silver": -30 } },
+					"modifiers": { "phalanx_defense_mult": 1.08, "raid_spoils_mult": 1.25, "devotion_base_add": 3 },
+					"chronicle": "The bounty was proclaimed, and the young men of the city came to the armoury laughing, as young men do."
+				}
+			]
+		},
+		{
+			"id": "foreign_quarter", "name": "The Strangers at the Quay",
+			"description": "Dilmun captains, Elamite tin-factors and men from Meluhha with carnelian in their beards ask leave to build storehouses beside the quay and live under their own elders.",
+			"conditions": { "flags_all": ["dilmun_contact"] },
+			"options": [
+				{
+					"id": "merchants_karum", "name": "The Karum by the Quay", "stance": "harsh",
+					"description": "Grant the strangers a walled quarter, their own weights-master and their own gods. Silver has no accent.",
+					"hint": "+25% trade yields, +15% silver income. −4 Devotion and +3 Unrest permanently.",
+					"effects": { "flags": { "karum_open": true } },
+					"modifiers": { "trade_yield_mult": 1.25, "silver_income_mult": 1.15, "devotion_base_add": -4, "unrest_base_add": 3 },
+					"chronicle": "The karum rose by the quay, loud with five languages, and the incense of foreign gods drifted over the temple wall."
+				},
+				{
+					"id": "closed_gates", "name": "The Sealed Gate", "stance": "humane",
+					"description": "Strangers may sell from their decks between sunrise and sunset and sleep aboard. The city belongs to its god and its own.",
+					"hint": "+5 Devotion permanently, +10% Rampart defense. −10% trade yields.",
+					"effects": { "flags": { "gates_closed": true } },
+					"modifiers": { "trade_yield_mult": 0.9, "devotion_base_add": 5, "rampart_defense_mult": 1.1 },
+					"chronicle": "The quay gate was barred at sunset from that day on, and the watch learned every stranger's face."
+				}
+			]
+		},
+		{
+			"id": "scribal_schooling", "name": "The House of Tablets",
+			"description": "The Edubba teaches the sons of scribes to be scribes. The headmaster, the 'father of the tablet house', asks whether that is all it is for.",
+			"conditions": { "has_building": "edubba" },
+			"options": [
+				{
+					"id": "open_edubba", "name": "Tablets for the Potter's Son", "stance": "humane",
+					"description": "Any child who can hold a stylus may sit in the courtyard, fed at the palace's cost. Some fathers will lose a pair of hands at harvest.",
+					"hint": "+30% Insight, −3 Unrest permanently. −4% Barley yield.",
+					"effects": { "flags": { "edubba_open": true } },
+					"modifiers": { "insight_rate_mult": 1.3, "unrest_base_add": -3, "barley_yield_mult": 0.96 },
+					"chronicle": "The gate of the tablet house was opened to the lower town, and a fisherman's daughter was seen copying the sign for 'star'."
+				},
+				{
+					"id": "sealed_edubba", "name": "The House of the Few", "stance": "harsh",
+					"description": "Writing is the temple's craft and the palace's tool. Keep it in a few trusted families, and let them keep the accounts well.",
+					"hint": "+10% Insight, +8% silver income, +3 Devotion permanently.",
+					"effects": {},
+					"modifiers": { "insight_rate_mult": 1.1, "silver_income_mult": 1.08, "devotion_base_add": 3 },
+					"chronicle": "The scribal families closed their ranks, and the tallies of the palace were never so exact."
+				}
+			]
+		}
+	]
+}

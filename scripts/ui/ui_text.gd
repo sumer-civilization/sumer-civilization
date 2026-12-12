@@ -1,0 +1,251 @@
+extends RefCounted
+## Player-facing wording and number formatting shared by the HUD pieces. Pure functions (no
+## nodes, no autoloads) so they can be unit-tested headlessly.
+
+const MINUS := "−"
+const TIMES := "×"
+const DOT := " · "
+const DASH := " – "
+
+const ACT_NAMES: Array[String] = ["Dawn of the Reeds", "Bronze & Rivalry", "Salt & Wrath", "The Seven-Day Deluge"]
+const SEASONS: Array[String] = ["Spring flood", "Summer harvest", "Autumn low water", "Winter sowing"]
+
+## id -> [display name, Sumerian term, one-line role]
+const RESOURCES := {
+	&"barley": ["Barley", "She", "Daily rations for every citizen."],
+	&"mudbrick": ["Mudbrick", "Im", "The backbone of every building."],
+	&"bitumen": ["Reeds & Bitumen", "Gi / Esir", "Waterproofing for canals, barges and the Ark."],
+	&"copper": ["Copper", "Urudu", "Imported from Dilmun; smelted into Bronze."],
+	&"tin": ["Tin", "Anna", "Imported from Elam; smelted into Bronze."],
+	&"bronze": ["Bronze", "Zabar", "Arms, gates and elite tools."],
+	&"silver": ["Silver", "Ku-babbar", "Trade currency for imports and diplomacy."],
+	&"cedar": ["Sacred Cedar", "Eren", "Upper Ziggurat tiers and the Great Barge."],
+	&"insight": ["Cuneiform Insight", "Dub-sar", "Scribal knowledge that unlocks technologies."],
+}
+
+const CATEGORY_LABELS := {
+	"food": "Food", "housing": "Homes", "industry": "Industry", "trade": "Trade",
+	"knowledge": "Lore", "defense": "Defense", "sacred": "Sacred", "civic": "Civic",
+}
+const CATEGORY_ORDER: Array[String] = ["food", "housing", "industry", "trade", "knowledge", "defense", "sacred", "civic"]
+
+const SPEAKERS := {
+	"sukkal": "The Sukkal, Royal Vizier",
+	"priest": "Temple Priest",
+	"engineer": "Canal Engineer",
+	"sailor": "Dilmun Sailor",
+	"envoy": "Foreign Envoy",
+}
+
+const FARM_MODE_NAMES: Array[String] = ["", "Intensive", "Balanced", "Fallow Flush"]
+const FARM_MODE_HINTS: Array[String] = [
+	"",
+	"1.3" + TIMES + " barley, salts the soil fastest.",
+	"Normal barley, slow salt build-up.",
+	"No harvest; water flushes the salt out.",
+]
+const PRIORITY_NAMES: Array[String] = ["Off", "Low", "Normal", "High"]
+
+## outcome id -> [title, body]
+const OUTCOMES := {
+	"victory_ziggurat": ["Nam-Lugal: The Great Ziggurat", "Seven tiers of Etemenanki stand above the storm. Your people watch the valley drown from the summit, and they live."],
+	"victory_ark": ["Ziusudra's Ark", "The Great Barge slips its moorings as the waters swallow the plain. Your people, and the sacred Me, sail on."],
+	"defeat_unrest": ["Cast Out Into the Desert", "The assembly has had enough. Your citizens strip the royal seal from your neck and bar the gates behind you."],
+	"defeat_population": ["The Silent City", "No hearth is lit, no canal is tended. The last of your people are gone and the reeds reclaim the mound."],
+	"defeat_deluge": ["Swallowed by the Deluge", "The waters rose faster than the work. The unfinished wonder sinks beneath the flood with the city around it."],
+}
+
+
+static func roman(n: int) -> String:
+	if n <= 0:
+		return str(n)
+	var values: Array[int] = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1]
+	var glyphs: Array[String] = ["M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"]
+	var out := ""
+	for i in values.size():
+		while n >= values[i]:
+			out += glyphs[i]
+			n -= values[i]
+	return out
+
+
+static func act_name(act: int) -> String:
+	return ACT_NAMES[clampi(act, 1, ACT_NAMES.size()) - 1]
+
+
+## "Act II · Bronze & Rivalry"
+static func act_title(act: int) -> String:
+	return "Act %s%s%s" % [roman(act), DOT, act_name(act)]
+
+
+static func season_name(day_of_year: int, days_per_year: int = 360) -> String:
+	var quarter := clampi(day_of_year * 4 / maxi(days_per_year, 1), 0, 3)
+	return SEASONS[quarter]
+
+
+## Whole amounts with thousands separators; five digits and up collapse to "12.3k".
+static func amount(value: float) -> String:
+	var n := int(floor(value + 0.0001))
+	if n >= 100000:
+		return "%dk" % (n / 1000)
+	if n >= 10000:
+		return "%.1fk" % (n / 1000.0)
+	if n >= 1000:
+		return "%d,%03d" % [n / 1000, n % 1000]
+	return str(n)
+
+
+## Signed per-day rate: "+12", "+1.5", "−0.3", "0".
+static func rate(value: float) -> String:
+	if absf(value) < 0.05:
+		return "0"
+	var magnitude := absf(value)
+	var text := ("%.1f" % magnitude) if magnitude < 10.0 else str(int(round(magnitude)))
+	if text.ends_with(".0"):
+		text = text.trim_suffix(".0")
+	return ("+" if value > 0.0 else MINUS) + text
+
+
+static func percent(fraction: float) -> String:
+	return "%d%%" % int(round(clampf(fraction, 0.0, 10.0) * 100.0))
+
+
+static func resource_name(id: StringName) -> String:
+	if RESOURCES.has(id):
+		return RESOURCES[id][0]
+	return String(id).capitalize()
+
+
+static func category_label(category: String) -> String:
+	return CATEGORY_LABELS.get(category, category.capitalize())
+
+
+static func speaker_name(speaker: String) -> String:
+	return SPEAKERS.get(speaker, speaker.capitalize())
+
+
+## "10 Mudbrick, 5 Reeds & Bitumen"
+static func cost_text(cost: Dictionary) -> String:
+	var parts: PackedStringArray = []
+	for id in cost:
+		parts.append("%s %s" % [amount(float(cost[id])), resource_name(StringName(id))])
+	return ", ".join(parts) if parts.size() > 0 else "Free"
+
+
+## Plain-language placement rules from a building definition.
+static func placement_hints(def: Dictionary) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var placement: Dictionary = def.get("placement", {})
+	var fp: Array = def.get("footprint", [1, 1])
+	out.append("Covers %d %s %d tiles of level ground." % [int(fp[0]), TIMES, int(fp[1])])
+	var lo := int(placement.get("min_elevation", 0))
+	var hi := int(placement.get("max_elevation", 5))
+	if lo > 0 and hi < 5:
+		out.append("Elevation %d to %d only." % [lo, hi])
+	elif lo > 0:
+		out.append("High ground only (elevation %d or more)." % lo)
+	elif hi < 5:
+		out.append("Low ground only (elevation %d or less)." % hi)
+	if placement.get("needs_river_adjacent", false):
+		out.append("Must touch the Euphrates.")
+	if placement.get("needs_irrigation", false):
+		out.append("Needs water: place it beside a canal or the river.")
+	if def.get("unique", false):
+		out.append("Only one may be built.")
+	return out
+
+
+static func elevation_name(elevation: int) -> String:
+	if elevation <= 1:
+		return "Marsh lowland"
+	if elevation == 2:
+		return "Alluvial terrace"
+	return "High mound"
+
+
+static func elevation_note(elevation: int) -> String:
+	if elevation <= 1:
+		return "first to drown in the Deluge"
+	if elevation == 2:
+		return "prime farmland, floods late"
+	return "stays dry through the Deluge"
+
+
+## Soil moisture 0..100 in plain words.
+static func moisture_phrase(moisture: float) -> String:
+	if moisture <= 0.0:
+		return "Dry soil, no canal reaches here"
+	if moisture < 35.0:
+		return "Faintly watered (%d%%)" % int(moisture)
+	if moisture < 70.0:
+		return "Watered (%d%%)" % int(moisture)
+	return "Well watered (%d%%)" % int(moisture)
+
+
+## Channel flow 0..100 in plain words.
+static func flow_phrase(flow: float) -> String:
+	if flow <= 0.0:
+		return "dry, no water reaches it"
+	if flow < 35.0:
+		return "a trickle (%d%% flow)" % int(flow)
+	if flow < 70.0:
+		return "steady flow (%d%%)" % int(flow)
+	return "strong flow (%d%%)" % int(flow)
+
+
+## Soil salinity 0..1 in plain words.
+static func salinity_phrase(salinity: float) -> String:
+	var pct := int(round(salinity * 100.0))
+	if salinity < 0.05:
+		return "Sweet soil (salt %d%%)" % pct
+	if salinity < 0.25:
+		return "A little salt (%d%%)" % pct
+	if salinity < 0.5:
+		return "Salting up (%d%%), harvests suffer" % pct
+	return "Salt-crusted (%d%%), flush it fallow" % pct
+
+
+## 0 fine, 1 watch, 2 bad: drives the colour of the salinity line.
+static func salinity_severity(salinity: float) -> int:
+	if salinity < 0.25:
+		return 0
+	return 1 if salinity < 0.5 else 2
+
+
+## GDD 3.3 yield factor of a farm tile: (0.4 + 0.6 F/100) * (1 - 0.65 S^1.5).
+static func yield_factor(flow: float, salinity: float) -> float:
+	return (0.4 + 0.6 * clampf(flow, 0.0, 100.0) / 100.0) * (1.0 - 0.65 * pow(clampf(salinity, 0.0, 1.0), 1.5))
+
+
+static func outcome_is_victory(outcome: StringName) -> bool:
+	return String(outcome).begins_with("victory")
+
+
+static func outcome_title(outcome: StringName) -> String:
+	if OUTCOMES.has(String(outcome)):
+		return OUTCOMES[String(outcome)][0]
+	return "Your Name Endures" if outcome_is_victory(outcome) else "The Reign Ends"
+
+
+static func outcome_body(outcome: StringName) -> String:
+	if OUTCOMES.has(String(outcome)):
+		return OUTCOMES[String(outcome)][1]
+	if outcome_is_victory(outcome):
+		return "Your city outlasts the flood. The scribes press your name into the King List."
+	return "Your reign is over. The scribes press its last line into the King List."
+
+
+## Short label for a physical key ("Space", "Del", "T").
+static func key_label(keycode: int) -> String:
+	match keycode:
+		KEY_NONE:
+			return ""
+		KEY_SPACE:
+			return "Space"
+		KEY_ESCAPE:
+			return "Esc"
+		KEY_DELETE:
+			return "Del"
+		KEY_BACKSPACE:
+			return "Bksp"
+	return OS.get_keycode_string(keycode)
