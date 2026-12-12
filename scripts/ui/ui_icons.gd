@@ -49,6 +49,9 @@ const IDS: Array[StringName] = [
 	&"inspect", &"canal", &"sluice", &"fill", &"farm", &"demolish",
 	&"ziggurat", &"barley_terrace", &"house", &"kiln", &"reed_yard", &"foundry", &"quay",
 	&"edubba", &"rampart", &"lapis_gate", &"infirmary", &"brewery",
+	&"decree", &"chronicle", &"menu", &"act", &"event", &"omen", &"ending", &"petition", &"battle",
+	&"lock", &"check", &"seal", &"drought", &"deluge", &"storm", &"crown",
+	&"deity_enki", &"deity_inanna", &"deity_enlil", &"deity_utu", &"deity_nanna", &"deity_ningirsu",
 ]
 
 
@@ -150,6 +153,51 @@ static func _dispatch(ci: CanvasItem, id: StringName, color: Color) -> void:
 			_infirmary(ci)
 		&"brewery":
 			_brewery(ci)
+		&"decree":
+			_decree(ci)
+		&"chronicle":
+			_chronicle(ci)
+		&"menu":
+			for i in 3:
+				_rect(ci, 4.5, 6.0 + i * 5.0, 15.0, 2.2, color)
+		&"act":
+			_act(ci)
+		&"event":
+			_event(ci)
+		&"omen":
+			_omen(ci)
+		&"ending":
+			_ending(ci)
+		&"petition":
+			_petition(ci)
+		&"battle":
+			_battle(ci)
+		&"lock":
+			_lock(ci, color)
+		&"check":
+			ci.draw_polyline(PackedVector2Array([Vector2(5, 12.5), Vector2(10, 17.5), Vector2(19.5, 6.5)]), color, 2.4, true)
+		&"seal":
+			_seal(ci)
+		&"drought":
+			_sun(ci, C_FIRE, C_FIRE_LIGHT, true)
+		&"deluge":
+			_deluge(ci)
+		&"storm":
+			_storm(ci)
+		&"crown":
+			_crown(ci)
+		&"deity_enki":
+			_deity_enki(ci)
+		&"deity_inanna":
+			_deity_inanna(ci)
+		&"deity_enlil":
+			_deity_enlil(ci)
+		&"deity_utu":
+			_sun(ci, UITheme.GOLD, UITheme.GOLD_BRIGHT, false)
+		&"deity_nanna":
+			_deity_nanna(ci)
+		&"deity_ningirsu":
+			_deity_ningirsu(ci)
 		_:
 			_house(ci)
 
@@ -546,3 +594,229 @@ static func _brewery(ci: CanvasItem) -> void:
 	_rect(ci, 8.2, 3, 7.6, 1.9, C_BRICK_LIGHT)
 	_line(ci, Vector2(5.8, 13), Vector2(18.2, 13), C_BRICK_DARK, 1.1)
 	_line(ci, Vector2(6.2, 15.6), Vector2(17.8, 15.6), C_BRICK_DARK, 1.1)
+
+
+# --- Court, chronicle and omens --------------------------------------------------------------
+
+## Royal decree: a clay tablet stamped with a lapis seal.
+static func _decree(ci: CanvasItem) -> void:
+	_tablet(ci, 3.0)
+	_dot(ci, Vector2(16.5, 16.5), 5.2, C_LAPIS_DARK)
+	_dot(ci, Vector2(16.5, 16.5), 3.8, C_LAPIS)
+	_dot(ci, Vector2(16.5, 16.5), 1.3, UITheme.GOLD_BRIGHT)
+
+
+## Clay Chronicle: a stack of tablets.
+static func _chronicle(ci: CanvasItem) -> void:
+	_poly(ci, [Vector2(3, 17.5), Vector2(21, 17.5), Vector2(21, 21.5), Vector2(3, 21.5)], C_TABLET.darkened(0.3))
+	_poly(ci, [Vector2(4.5, 12.5), Vector2(19.5, 12.5), Vector2(19.5, 16.8), Vector2(4.5, 16.8)], C_TABLET.darkened(0.15))
+	_poly(ci, [Vector2(5.5, 3), Vector2(18.5, 3), Vector2(18.5, 11.8), Vector2(5.5, 11.8)], C_TABLET)
+	for row in 2:
+		for col in 3:
+			var x := 7.4 + col * 3.6
+			var y := 5.8 + row * 3.4
+			_line(ci, Vector2(x, y), Vector2(x + 2.0, y), C_INK, 0.9)
+			_line(ci, Vector2(x, y - 1.0), Vector2(x, y + 1.0), C_INK, 0.9)
+
+
+## A new act: the sun rising over the mound.
+static func _act(ci: CanvasItem) -> void:
+	for i in 5:
+		var a := PI + PI * float(i + 0.5) / 5.0
+		_line(ci, Vector2(12, 15) + Vector2(cos(a), sin(a)) * 7.5, Vector2(12, 15) + Vector2(cos(a), sin(a)) * 11.0, UITheme.GOLD, 1.5)
+	var pts: Array = []
+	for i in 13:
+		var a := PI + PI * float(i) / 12.0
+		pts.append(Vector2(12, 15) + Vector2(cos(a), sin(a)) * 5.6)
+	_poly(ci, pts, UITheme.GOLD_BRIGHT)
+	_rect(ci, 2.5, 15, 19, 2.2, C_BRICK)
+	_rect(ci, 5, 17.2, 14, 2.2, C_BRICK_DARK)
+
+
+## World event: a ram's horn sounded over the city.
+static func _event(ci: CanvasItem) -> void:
+	_poly(ci, [Vector2(3.5, 10.5), Vector2(13, 7.5), Vector2(20.5, 3.5), Vector2(20.5, 20.5), Vector2(13, 16.5), Vector2(3.5, 13.5)], UITheme.GOLD)
+	_poly(ci, [Vector2(13, 7.5), Vector2(20.5, 3.5), Vector2(20.5, 20.5), Vector2(13, 16.5)], UITheme.GOLD_BRIGHT)
+	_rect(ci, 6.2, 13.6, 2.6, 6.0, C_BRONZE_DARK)
+
+
+## Omen: crescent moon with a star.
+static func _omen(ci: CanvasItem) -> void:
+	_moon(ci, Vector2(10.5, 13), 8.0, UITheme.LAPIS_PALE)
+	var pts: Array = []
+	for i in 8:
+		var a := -PI / 2.0 + TAU * float(i) / 8.0
+		var radius := 3.6 if i % 2 == 0 else 1.4
+		pts.append(Vector2(17.5, 6.5) + Vector2(cos(a), sin(a)) * radius)
+	_poly(ci, pts, UITheme.GOLD_BRIGHT)
+
+
+static func _moon(ci: CanvasItem, center: Vector2, radius: float, color: Color) -> void:
+	var pts: Array = []
+	var steps := 18
+	for i in steps + 1:
+		var a := deg_to_rad(40.0 + 280.0 * float(i) / steps)
+		pts.append(center + Vector2(cos(a), sin(a)) * radius)
+	for i in steps + 1:
+		var a := deg_to_rad(320.0 - 280.0 * float(i) / steps)
+		pts.append(center + Vector2(radius * 0.42, 0.0) + Vector2(cos(a), sin(a)) * radius * 0.78)
+	ci.draw_colored_polygon(PackedVector2Array(pts), color)
+
+
+## The ending: a round-topped stele.
+static func _ending(ci: CanvasItem) -> void:
+	var pts: Array = [Vector2(6, 21.5), Vector2(6, 9)]
+	for i in 9:
+		var a := PI + PI * float(i) / 8.0
+		pts.append(Vector2(12, 9) + Vector2(cos(a), sin(a)) * 6.0)
+	pts.append(Vector2(18, 21.5))
+	_poly(ci, pts, C_STONE)
+	for row in 3:
+		_line(ci, Vector2(8.5, 10.5 + row * 3.4), Vector2(15.5, 10.5 + row * 3.4), C_STONE.darkened(0.4), 1.0)
+	_rect(ci, 4, 20.5, 16, 2, C_STONE.darkened(0.3))
+
+
+## Court petition: an open hand raised before the throne.
+static func _petition(ci: CanvasItem) -> void:
+	var skin := Color("#C28A5A")
+	_poly(ci, [Vector2(7, 21.5), Vector2(7, 13), Vector2(17, 13), Vector2(17, 21.5)], skin)
+	for i in 4:
+		var x := 7.0 + i * 2.6
+		var top := 5.5 if i == 1 or i == 2 else 7.0
+		_rect(ci, x, top, 2.1, 8.5, skin)
+		_dot(ci, Vector2(x + 1.05, top), 1.05, skin)
+	_poly(ci, [Vector2(17, 14), Vector2(20.5, 10.5), Vector2(21.6, 12), Vector2(18.2, 17.5), Vector2(17, 17.5)], skin)
+	_line(ci, Vector2(8.5, 17), Vector2(15.5, 17), skin.darkened(0.3), 0.9)
+
+
+## Battle: crossed bronze spears.
+static func _battle(ci: CanvasItem) -> void:
+	_line(ci, Vector2(4.5, 20.5), Vector2(17, 6.5), C_WOOD, 1.6)
+	_line(ci, Vector2(19.5, 20.5), Vector2(7, 6.5), C_WOOD, 1.6)
+	_poly(ci, [Vector2(20.5, 2.5), Vector2(18.8, 8.2), Vector2(15.4, 4.9)], C_BRONZE)
+	_poly(ci, [Vector2(3.5, 2.5), Vector2(5.2, 8.2), Vector2(8.6, 4.9)], C_BRONZE)
+	_dot(ci, Vector2(12, 13.6), 3.2, C_BRONZE_DARK)
+	_dot(ci, Vector2(12, 13.6), 1.4, UITheme.GOLD_BRIGHT)
+
+
+static func _lock(ci: CanvasItem, color: Color) -> void:
+	_ring(ci, Vector2(12, 9.5), 4.6, color, 2.0, PI, TAU)
+	_line(ci, Vector2(7.4, 9.5), Vector2(7.4, 12), color, 2.0)
+	_line(ci, Vector2(16.6, 9.5), Vector2(16.6, 12), color, 2.0)
+	_rect(ci, 5.5, 11.5, 13, 9.5, color)
+	_dot(ci, Vector2(12, 15.4), 1.5, UITheme.BASALT)
+	_rect(ci, 11.3, 15.4, 1.4, 3.2, UITheme.BASALT)
+
+
+## Cylinder-seal impression: a lapis roundel with a star.
+static func _seal(ci: CanvasItem) -> void:
+	_dot(ci, Vector2(12, 12), 10.0, C_LAPIS_DARK)
+	_ring(ci, Vector2(12, 12), 8.2, UITheme.GOLD, 1.0)
+	var pts: Array = []
+	for i in 16:
+		var a := -PI / 2.0 + TAU * float(i) / 16.0
+		var radius := 6.4 if i % 2 == 0 else 2.6
+		pts.append(Vector2(12, 12) + Vector2(cos(a), sin(a)) * radius)
+	_poly(ci, pts, UITheme.GOLD_BRIGHT)
+
+
+## Sun disc with rays. `harsh` draws long straight rays (drought); otherwise the wavy-rayed
+## disc of Utu.
+static func _sun(ci: CanvasItem, color: Color, light: Color, harsh: bool) -> void:
+	var rays := 12 if harsh else 8
+	for i in rays:
+		var a := TAU * float(i) / rays
+		var dir := Vector2(cos(a), sin(a))
+		if harsh:
+			_line(ci, Vector2(12, 12) + dir * 6.5, Vector2(12, 12) + dir * 10.5, color, 1.4)
+		else:
+			var side := Vector2(-dir.y, dir.x)
+			_poly(ci, [Vector2(12, 12) + dir * 10.8, Vector2(12, 12) + dir * 5.0 + side * 2.0, Vector2(12, 12) + dir * 5.0 - side * 2.0], color)
+	_dot(ci, Vector2(12, 12), 5.4, color)
+	_dot(ci, Vector2(12, 12), 3.2, light)
+
+
+static func _deluge(ci: CanvasItem) -> void:
+	_poly(ci, [Vector2(8, 13), Vector2(12, 4), Vector2(16, 13)], C_BRICK)
+	_rect(ci, 6, 13, 12, 3, C_BRICK_DARK)
+	_wave(ci, 14.5, C_LAPIS, 2.2)
+	_wave(ci, 18, C_WATER, 2.0)
+	_wave(ci, 21, C_WATER_LIGHT, 1.6)
+
+
+static func _storm(ci: CanvasItem) -> void:
+	_dot(ci, Vector2(8.5, 9.5), 4.5, C_SMOKE)
+	_dot(ci, Vector2(14, 8), 5.5, C_SMOKE)
+	_rect(ci, 5, 9.5, 14.5, 4.5, C_SMOKE)
+	_poly(ci, [Vector2(13.5, 12.5), Vector2(9, 18), Vector2(11.8, 18), Vector2(10, 22.5), Vector2(15.8, 16), Vector2(12.8, 16), Vector2(15, 12.5)], UITheme.GOLD_BRIGHT)
+
+
+## Horned crown of kingship.
+static func _crown(ci: CanvasItem) -> void:
+	_poly(ci, [Vector2(4, 19.5), Vector2(4, 8), Vector2(8, 13), Vector2(12, 5), Vector2(16, 13), Vector2(20, 8), Vector2(20, 19.5)], UITheme.GOLD)
+	_rect(ci, 4, 17, 16, 3, UITheme.GOLD_BRIGHT)
+	_dot(ci, Vector2(12, 14.2), 1.5, C_LAPIS)
+
+
+# --- Patron deities --------------------------------------------------------------------------
+
+## Enki: the vase from which the two rivers flow.
+static func _deity_enki(ci: CanvasItem) -> void:
+	_poly(ci, [Vector2(9, 9), Vector2(15, 9), Vector2(16.2, 13), Vector2(15, 17.5), Vector2(9, 17.5), Vector2(7.8, 13)], UITheme.GOLD)
+	_rect(ci, 9.4, 6.8, 5.2, 2.4, UITheme.GOLD_BRIGHT)
+	for side: float in [-1.0, 1.0]:
+		var pts := PackedVector2Array()
+		var inner := PackedVector2Array()
+		for i in 9:
+			var t := float(i) / 8.0
+			var p := Vector2(12.0 + side * (1.2 + t * 8.2), 6.8 - sin(t * PI) * 4.0 + t * 15.0)
+			pts.append(p)
+			inner.append(p + Vector2(side * 1.8, -1.2))
+		ci.draw_polyline(pts, C_WATER, 1.7, true)
+		ci.draw_polyline(inner, C_WATER_LIGHT, 1.1, true)
+	_dot(ci, Vector2(12, 13.2), 1.6, C_LAPIS_DARK)
+
+
+## Inanna: the eight-pointed star in a lapis ring.
+static func _deity_inanna(ci: CanvasItem) -> void:
+	_dot(ci, Vector2(12, 12), 10.5, C_LAPIS_DARK)
+	var pts: Array = []
+	for i in 16:
+		var a := -PI / 2.0 + TAU * float(i) / 16.0
+		var radius := 9.4 if i % 2 == 0 else 3.4
+		pts.append(Vector2(12, 12) + Vector2(cos(a), sin(a)) * radius)
+	_poly(ci, pts, UITheme.GOLD_BRIGHT)
+	_dot(ci, Vector2(12, 12), 2.0, UITheme.CRISIS)
+
+
+## Enlil: the horned crown on its altar, with the wind beneath.
+static func _deity_enlil(ci: CanvasItem) -> void:
+	_poly(ci, [Vector2(7, 14), Vector2(8, 6.5), Vector2(12, 3.5), Vector2(16, 6.5), Vector2(17, 14)], UITheme.GOLD)
+	for i in 3:
+		var y := 6.8 + i * 2.6
+		ci.draw_arc(Vector2(12, y + 2.6), 6.2 - i * 0.2, deg_to_rad(200.0), deg_to_rad(340.0), 12, UITheme.GOLD_BRIGHT, 1.3, true)
+	_rect(ci, 5, 14, 14, 2.4, C_STONE)
+	_wave(ci, 19, UITheme.SALT, 1.3, 3.0, 21.0)
+	_wave(ci, 21.8, C_SMOKE, 1.1, 6.0, 18.0)
+
+
+## Nanna: the crescent boat of the moon.
+static func _deity_nanna(ci: CanvasItem) -> void:
+	_dot(ci, Vector2(12, 12), 10.5, C_LAPIS_DARK)
+	var pts: Array = []
+	var steps := 18
+	for i in steps + 1:
+		var a := deg_to_rad(15.0 + 150.0 * float(i) / steps)
+		pts.append(Vector2(12, 9.5) + Vector2(cos(a), sin(a)) * 8.4)
+	for i in steps + 1:
+		var a := deg_to_rad(165.0 - 150.0 * float(i) / steps)
+		pts.append(Vector2(12, 7.0) + Vector2(cos(a), sin(a)) * 7.6)
+	ci.draw_colored_polygon(PackedVector2Array(pts), UITheme.SALT)
+	_dot(ci, Vector2(12, 7.2), 1.3, UITheme.GOLD_BRIGHT)
+
+
+## Ningirsu: the spear and the thunderbolt.
+static func _deity_ningirsu(ci: CanvasItem) -> void:
+	_line(ci, Vector2(8, 22), Vector2(8, 7), C_WOOD, 1.7)
+	_poly(ci, [Vector2(8, 1.5), Vector2(10.6, 8), Vector2(5.4, 8)], C_BRONZE)
+	_poly(ci, [Vector2(17.5, 3), Vector2(12.5, 12.2), Vector2(15.6, 12.2), Vector2(13, 21), Vector2(20.5, 10), Vector2(17.2, 10), Vector2(19.8, 3)], UITheme.GOLD_BRIGHT)

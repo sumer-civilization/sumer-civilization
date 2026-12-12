@@ -104,5 +104,25 @@
 		"cost": { "mudbrick": 35 }, "workers": 3, "build_days": 12, "build_crew": 4,
 		"brewery": { "barley_per_day": 0.5, "serves": 150 },
 		"description": "Turns surplus Barley into beer and festivals: raises Devotion, quells Unrest."
+	},
+	{
+		"id": "granary", "name": "Granary", "sumerian": "Guru", "category": "food",
+		"footprint": [2, 2], "max_level": 1,
+		"placement": { "min_elevation": 0, "max_elevation": 5 },
+		"cost": { "mudbrick": 30 }, "workers": 1, "build_days": 10, "build_crew": 4,
+		"storage": { "barley": 800 }, "granary": { "protects": 800 },
+		"description": "Raised brick silos. Stores Barley and keeps the damp and the mice from it. Build on high ground before the Deluge."
+	},
+	{
+		"id": "great_barge", "name": "Great Barge", "sumerian": "Ma-gur", "category": "sacred",
+		"footprint": [6, 3], "max_level": 1, "unique": true, "floats": true,
+		"placement": {
+			"min_elevation": 0, "max_elevation": 2, "needs_river_adjacent": true,
+			"requires_flag": "ark_unlocked", "requires_text": "The shipwrights need the teaching of Ark Hull Waterproofing."
+		},
+		"cost": { "cedar": 30, "bitumen": 30, "mudbrick": 60 }, "cost_mod": "ark_cost_mult",
+		"materials": { "cedar": 150, "bitumen": 240 },
+		"workers": 0, "build_days": 420, "build_crew": 24,
+		"description": "Ziusudra's Ark on a slip beside the Euphrates. The crew draws Sacred Cedar and Bitumen as the hull rises; provision and launch it when the Deluge lifts it from the slip."
 	}
 ]

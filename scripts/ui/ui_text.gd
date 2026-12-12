@@ -63,6 +63,118 @@ const OUTCOMES := {
 }
 
 
+## map id -> [display name, tagline, description]
+const MAPS := {
+	&"bend_of_uruk": ["The Bend of Uruk", "A broad terrace on a great river bend",
+		"The Euphrates swings once around a marshy point and runs along your terrace waterfront. Wide farmland, a tell beside the plain: the gentlest valley to begin a reign."],
+	&"marshes_of_eridu": ["The Marshes of Eridu", "Reeds, lagoons and far terraces",
+		"A meandering river lost in reed marsh. Bitumen and reeds are everywhere, but good terrace land lies far back and the high ground is in the corners. The Deluge takes this valley early."],
+	&"twin_forks_of_kish": ["The Twin Forks of Kish", "An island plain between two channels",
+		"The river splits around a long island and joins again. Water on both sides and mounds on both flanks: short canals, a strong position, and little room to grow."],
+}
+
+## chronicle entry kind -> [label, icon id]
+const CHRONICLE_KINDS := {
+	"act": ["A new age", &"act"],
+	"event": ["Event", &"event"],
+	"omen": ["Omen", &"omen"],
+	"ending": ["The ending", &"ending"],
+	"decree": ["Royal Decree", &"decree"],
+	"tech": ["Teaching", &"insight"],
+	"petition": ["Court", &"petition"],
+	"battle": ["Battle", &"battle"],
+}
+
+const STANCES := {"harsh": "The hard road", "humane": "The open hand"}
+
+
+static func map_name(map_id: StringName) -> String:
+	if MAPS.has(map_id):
+		return MAPS[map_id][0]
+	return String(map_id).capitalize()
+
+
+static func chronicle_label(kind: String) -> String:
+	if CHRONICLE_KINDS.has(kind):
+		return CHRONICLE_KINDS[kind][0]
+	return kind.capitalize()
+
+
+static func chronicle_icon(kind: String) -> StringName:
+	if CHRONICLE_KINDS.has(kind):
+		return CHRONICLE_KINDS[kind][1]
+	return &"event"
+
+
+static func stance_label(stance: String) -> String:
+	return STANCES.get(stance, stance.capitalize())
+
+
+## "Year 3, day 46" for a campaign day counted from 0.
+static func date_text(day: int, days_per_year: int = 360) -> String:
+	return "Year %d, day %d" % [day / days_per_year + 1, day % days_per_year + 1]
+
+
+## Compact span of in-game days: "12 days", "1 day", "2 yr 40 d", "3 years".
+static func span_text(days: int, days_per_year: int = 360) -> String:
+	days = maxi(days, 0)
+	if days < days_per_year:
+		return "1 day" if days == 1 else "%d days" % days
+	var years := days / days_per_year
+	var rest := days % days_per_year
+	if rest == 0:
+		return "1 year" if years == 1 else "%d years" % years
+	return "%d yr %d d" % [years, rest]
+
+
+## How long ago a wall-clock moment was: "just now", "5 min ago", "3 h ago", "2 days ago".
+static func ago_text(then_unix: int, now_unix: int) -> String:
+	if then_unix <= 0:
+		return ""
+	var seconds := maxi(0, now_unix - then_unix)
+	if seconds < 90:
+		return "just now"
+	if seconds < 3600:
+		return "%d min ago" % (seconds / 60)
+	if seconds < 86400:
+		return "%d h ago" % (seconds / 3600)
+	var days := seconds / 86400
+	return "yesterday" if days == 1 else "%d days ago" % days
+
+
+## Display name of a save slot ("quicksave" -> "Quicksave").
+static func slot_title(slot: String) -> String:
+	match slot:
+		"quicksave":
+			return "Quicksave"
+		"autosave":
+			return "Autosave"
+	return slot.replace("_", " ")
+
+
+## A typed save name reduced to a safe file stem; "" when nothing usable is left.
+static func slot_from_name(text: String) -> String:
+	var out := ""
+	for ch in text.strip_edges():
+		if (ch >= "a" and ch <= "z") or (ch >= "A" and ch <= "Z") or (ch >= "0" and ch <= "9") or ch == "-" or ch == "_":
+			out += ch
+		elif ch == " " and not out.ends_with("_"):
+			out += "_"
+	return out.trim_suffix("_").left(32)
+
+
+## One line for a save-slot header (SaveManager.list_slots()).
+static func slot_summary(meta: Dictionary, deity_name: String) -> String:
+	var parts := PackedStringArray()
+	parts.append("Year %d" % int(meta.get("year", 1)))
+	parts.append("Act %s" % roman(int(meta.get("act", 1))))
+	if deity_name != "":
+		parts.append(deity_name)
+	parts.append(map_name(StringName(String(meta.get("map", "")))))
+	parts.append("%s citizens" % amount(float(meta.get("population", 0))))
+	return DOT.join(parts)
+
+
 static func roman(n: int) -> String:
 	if n <= 0:
 		return str(n)

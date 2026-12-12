@@ -1,0 +1,391 @@
+{
+	"settings": {
+		"relation": {
+			"drift_up_per_day": 0.03, "drift_down_per_day": 0.05,
+			"kinship_bonus": 20,
+			"trust_min": -40, "trust_max": 40,
+			"respect_max": 8,
+			"repudiate_below": -60
+		},
+		"stances": [
+			{ "id": "allied", "name": "Allied", "min": 70 },
+			{ "id": "friendly", "name": "Friendly", "min": 30 },
+			{ "id": "neutral", "name": "Neutral", "min": -10 },
+			{ "id": "wary", "name": "Wary", "min": -40 },
+			{ "id": "hostile", "name": "Hostile", "min": -100 }
+		],
+		"weir": {
+			"modifiers": { "river_flow_add": -6 },
+			"notice": "{city} has raised its weirs against you: less water reaches your canals.",
+			"notice_end": "{city} has lowered its weirs: the river runs full again."
+		},
+		"raids": {
+			"first_year": 4, "last_year": 38,
+			"gap_days": [240, 540], "regroup_days": [420, 780],
+			"warning_days": 25,
+			"act_strength": [0.6, 1.0, 1.35, 1.7],
+			"strength_jitter": 0.15,
+			"deter_ratio": 1.6,
+			"relation_after_win": 12, "relation_after_loss": 6, "relation_deterred": 4,
+			"warning": "The star-readers warn: {name} will come against the city within {days} days.",
+			"called_off": "{city} has stood its spears down: the raid the star-readers saw will not come.",
+			"deterred": "{name} turned back within sight of your walls. {city} has thought better of it.",
+			"fallback": {
+				"defense": { "base": 8, "per_rampart": 1.0, "rampart_cap": 30, "per_gate": 5, "gate_cap": 15, "per_bronze": 0.5, "bronze_cap": 25, "per_citizen": 0.04, "citizen_cap": 10 },
+				"defense_flags": { "kish_alliance": 8 },
+				"bronze_spent": 0.2,
+				"victory": { "silver": 30, "devotion": 4, "unrest": -3, "population": 0.01 },
+				"loss": { "resources": { "barley": 0.25, "silver": 0.3 }, "population": 0.08, "unrest": 12, "devotion": -5 },
+				"chronicle_won": "{name} were met and driven off. {dead} defenders fell; {spoils} shekels of silver were taken from the dead and the captured.",
+				"chronicle_lost": "{name} broke in and took what they judged they were owed: {barley} measures of barley and {silver} shekels of silver. {dead} citizens died in the storehouses.",
+				"notice_won": "The raid is beaten off: {spoils} Silver taken in spoils.",
+				"notice_lost": "The city is plundered: {dead} citizens lost."
+			}
+		},
+		"expeditions": {
+			"slots": {
+				"water": { "building": "quay", "none": "Needs a working River Quay.", "full": "Every quay already has a barge away ({used} of {max})." },
+				"land": { "count": 1, "none": "No caravan can be raised.", "full": "The caravan is still on the road." },
+				"envoy": { "count": 1, "none": "No envoy can be spared.", "full": "Your envoy has not yet returned." }
+			},
+			"escort_power": { "levy": 1.0, "phalanx": 2.5, "archer": 1.8, "battle_cart": 4.0, "war_barge": 6.0, "sapper": 1.5, "retinue": 5.0 },
+			"escort_deterrence": 0.6, "escort_protection": 1.0,
+			"wounded_share": 0.5,
+			"max_loss_share": 0.85,
+			"reports_kept": 12
+		}
+	},
+	"home": { "name": "Your city", "map_pos": [0.50, 0.50] },
+	"map": {
+		"euphrates": [[0.12, 0.00], [0.22, 0.10], [0.30, 0.20], [0.40, 0.33], [0.46, 0.42], [0.50, 0.50], [0.53, 0.65], [0.63, 0.77], [0.72, 0.85], [0.80, 0.90]],
+		"tigris": [[0.46, 0.00], [0.56, 0.14], [0.66, 0.30], [0.74, 0.42], [0.80, 0.56], [0.80, 0.72], [0.80, 0.90]],
+		"gulf": [[0.70, 1.00], [0.74, 0.90], [0.80, 0.88], [0.88, 0.86], [1.00, 0.80], [1.00, 1.00]],
+		"zagros": [[0.78, 0.00], [0.88, 0.14], [0.94, 0.34], [1.00, 0.50]],
+		"labels": [
+			{ "text": "Euphrates", "map_pos": [0.24, 0.16] },
+			{ "text": "Tigris", "map_pos": [0.62, 0.20] },
+			{ "text": "The Lower Sea", "map_pos": [0.86, 0.95] },
+			{ "text": "Gu-Edin", "map_pos": [0.69, 0.47] },
+			{ "text": "Zagros", "map_pos": [0.90, 0.12] }
+		]
+	},
+	"cities": [
+		{
+			"id": "kish", "name": "Kish", "ensi": "Enmebaragesi", "deity": "zababa", "deity_name": "Zababa",
+			"character": "Proud hegemon of the north, whose rulers style themselves king of all the land and measure other cities' walls.",
+			"map_pos": [0.30, 0.20], "river_side": "upstream", "relation": 0,
+			"temperament": { "water": 0.0, "greed": 1.2, "respect": 1.3, "aggression": 1.1 },
+			"strength": 55, "raid_name": "The battle-carts of Kish",
+			"tribute_goods": { "silver": 9 }
+		},
+		{
+			"id": "nippur", "name": "Nippur", "ensi": "Ur-Enlil", "deity": "enlil", "deity_name": "Enlil",
+			"character": "Holy city of the Ekur, which raises no army and grants or withholds the blessing every king needs.",
+			"map_pos": [0.40, 0.33], "river_side": "upstream", "relation": 15,
+			"temperament": { "water": 0.0, "greed": 0.8, "respect": 0.3, "aggression": 0.0 },
+			"strength": 0, "raid_name": "",
+			"refuses": ["tribute", "tribute_demand"]
+		},
+		{
+			"id": "lagash", "name": "Lagash", "ensi": "Eannatum", "deity": "ningirsu", "deity_name": "Ningirsu",
+			"character": "Martial city of the eastern canals, forever at war with Umma over the Gu-Edin and proud of every stele.",
+			"map_pos": [0.76, 0.53], "river_side": "", "relation": -5,
+			"temperament": { "water": 0.4, "greed": 0.9, "respect": 1.5, "aggression": 1.3 },
+			"strength": 55, "raid_name": "The phalanx of Lagash",
+			"tribute_goods": { "silver": 7, "barley": 20 }
+		},
+		{
+			"id": "umma", "name": "Umma", "ensi": "Enakalle", "deity": "shara", "deity_name": "Shara",
+			"character": "Hungry, crowded and quick to seize a neighbour's furrow; open to any hand that holds silver.",
+			"map_pos": [0.63, 0.45], "river_side": "", "relation": -10,
+			"temperament": { "water": 0.3, "greed": 1.4, "respect": 1.0, "aggression": 1.0 },
+			"strength": 40, "raid_name": "The spearmen of Umma",
+			"tribute_goods": { "barley": 45 }
+		},
+		{
+			"id": "uruk", "name": "Uruk", "ensi": "Enshakushanna", "deity": "inanna", "deity_name": "Inanna",
+			"character": "Great-walled city of the Eanna, bold and jealous of its goddess and of the Me she won.",
+			"map_pos": [0.53, 0.65], "river_side": "downstream", "relation": 5,
+			"temperament": { "water": 0.5, "greed": 1.0, "respect": 1.0, "aggression": 0.8 },
+			"strength": 50, "raid_name": "The river-host of Uruk",
+			"tribute_goods": { "silver": 8 }
+		},
+		{
+			"id": "ur", "name": "Ur", "ensi": "Mesannepada", "deity": "nanna", "deity_name": "Nanna",
+			"character": "Merchant city of the moon-god at the river's mouth, whose black ships hold the road to Dilmun.",
+			"map_pos": [0.63, 0.77], "river_side": "downstream", "relation": 0,
+			"temperament": { "water": 1.0, "greed": 1.1, "respect": 0.9, "aggression": 0.9 },
+			"strength": 45, "raid_name": "The war-barges of Ur",
+			"tribute_goods": { "copper": 6 }
+		},
+		{
+			"id": "eridu", "name": "Eridu", "ensi": "Alulim", "deity": "enki", "deity_name": "Enki",
+			"character": "Oldest of cities, a priestly town on the lagoon that lives by Enki's sweet water and long memory.",
+			"map_pos": [0.53, 0.85], "river_side": "downstream", "relation": 10,
+			"temperament": { "water": 0.8, "greed": 0.7, "respect": 0.6, "aggression": 0.5 },
+			"strength": 30, "raid_name": "The reed-boats of Eridu",
+			"tribute_goods": { "bitumen": 8 }
+		}
+	],
+	"reactions": [
+		{
+			"id": "sluice_seizure",
+			"when_any": [{ "decrees_all": ["water_crisis:upstream_sluice_seizure"] }, { "flags_all": ["downstream_hostile"] }],
+			"cities": "downstream", "scale": "water", "standing": -60, "shock": -45,
+			"breaks": ["water_sharing"],
+			"notice": "The cities downstream curse your weir.", "notice_kind": "warning",
+			"chronicle": "Below the great weir the river ran thin, and in Ur, Eridu and Uruk the name of your city was spoken with spittle."
+		},
+		{
+			"id": "water_sharing",
+			"when_any": [{ "decrees_all": ["water_crisis:sacred_water_sharing"] }, { "flags_all": ["water_sharing_accord"] }],
+			"cities": "downstream", "scale": "water", "standing": 30, "shock": 15,
+			"contracts": [{ "kind": "water_sharing", "cities": ["ur", "eridu", "lagash"], "free": true }],
+			"notice": "The cities downstream bless the open sluices.", "notice_kind": "good"
+		},
+		{
+			"id": "rival_nap",
+			"when": { "flags_all": ["rival_nap"] },
+			"cities": [],
+			"contracts": [{ "kind": "non_aggression", "cities": ["ur", "eridu", "lagash"], "free": true }]
+		},
+		{
+			"id": "drought_thirst",
+			"when": { "events_active": ["gu_edin_drought"], "flags_none": ["water_sharing_accord", "shared_water_with_ur"] },
+			"cities": "downstream", "scale": "water", "standing": -25, "shock": -8,
+			"notice": "The river is low, and the cities downstream watch your sluices with dry mouths.", "notice_kind": "warning"
+		},
+		{
+			"id": "ur_embittered", "when": { "flags_all": ["ur_embittered"] },
+			"cities": ["ur"], "standing": -65, "at_most": -55, "shock_end": 40,
+			"chronicle": "Ur wrote your city's name on the tablet of its enemies."
+		},
+		{
+			"id": "shared_water_with_ur", "when": { "flags_all": ["shared_water_with_ur"] },
+			"cities": ["ur"], "standing": 40, "at_least": 40,
+			"chronicle": "In Ur they poured the first cup of the new water on the ground in your city's name."
+		},
+		{ "id": "shared_water_eridu", "when": { "flags_all": ["shared_water_with_ur"] }, "cities": ["eridu"], "standing": 10, "shock": 10 },
+		{
+			"id": "kish_alliance", "when": { "flags_all": ["kish_alliance"] },
+			"cities": ["kish"], "standing": 75, "at_least": 75,
+			"contracts": [{ "kind": "non_aggression", "cities": ["kish"], "free": true }]
+		},
+		{ "id": "seized_me", "when": { "flags_all": ["seized_me"] }, "cities": ["uruk"], "standing": -55, "at_most": -50 },
+		{ "id": "escorted_boat_of_heaven", "when": { "flags_all": ["escorted_boat_of_heaven"] }, "cities": ["uruk"], "standing": 25, "shock": 25 },
+		{ "id": "nippur_favor", "when": { "flags_all": ["nippur_favor"] }, "cities": ["nippur"], "standing": 20, "shock": 20 },
+		{ "id": "defended_nippur", "when": { "flags_all": ["defended_nippur"] }, "cities": ["nippur"], "standing": 45, "at_least": 70 },
+		{ "id": "spared_umma_refugees", "when": { "flags_all": ["spared_umma_refugees"] }, "cities": ["umma"], "standing": 25, "shock": 25 },
+		{ "id": "turned_away_umma", "when": { "flags_all": ["turned_away_umma"] }, "cities": ["umma"], "standing": -20, "shock": -20 },
+		{ "id": "karum_open", "when": { "flags_all": ["karum_open"] }, "cities": "all", "standing": 5 },
+		{ "id": "gates_closed", "when": { "flags_all": ["gates_closed"] }, "cities": "all", "standing": -5 }
+	],
+	"contracts": {
+		"renew_window_days": 180, "renew_gift_mult": 0.5,
+		"expiry_notice_days": 60, "honoured_devotion": 2,
+		"patron": {
+			"utu": { "gift_mult": 0.75, "standing_mult": 1.5, "trust_mult": 1.5, "min_relation_add": -10, "disfavor_days_mult": 1.5, "break_devotion": -6 }
+		},
+		"disfavor": {
+			"name": "Utu's Disfavor", "source": "utus_disfavor", "days": 720,
+			"modifiers": { "trade_yield_mult": 0.8 },
+			"relation_city": -50, "relation_others": -12,
+			"trust_city": -20, "trust_others": -4,
+			"standing": -8, "devotion": -4
+		},
+		"kinds": [
+			{
+				"id": "water_sharing", "name": "Water-Sharing Accord",
+				"description": "The sluices are opened in turn, day for day, and neither city dams the other's share.",
+				"min_relation": -20, "duration_days": 1440, "standing": 20, "honoured_trust": 6, "no_raids": true,
+				"needs_river_side": true,
+				"sides": {
+					"downstream": { "gift": { "silver": 15 }, "modifiers": { "river_flow_add": -3 }, "hint": "−3 river flow. {city} will not raid you and warms to you while the accord holds." },
+					"upstream": { "gift": { "silver": 40 }, "modifiers": { "river_flow_add": 4 }, "hint": "+4 river flow. {city} will not raid you and warms to you while the accord holds." }
+				}
+			},
+			{
+				"id": "non_aggression", "name": "Non-Aggression Pact",
+				"description": "Each city swears to keep its spears and barges out of the other's fields for the term of the tablet.",
+				"min_relation": -40, "gift": { "silver": 25 }, "duration_days": 1080, "standing": 10, "honoured_trust": 4, "no_raids": true,
+				"hint": "{city} will not raid you while the pact holds."
+			},
+			{
+				"id": "trade_charter", "name": "Trade Charter",
+				"description": "Sealed weights, a shared toll and safe mooring for each other's merchants.",
+				"requires_tech": "clay_contract_law",
+				"min_relation": 20, "gift": { "silver": 40 }, "duration_days": 1440, "standing": 15, "honoured_trust": 5,
+				"modifiers": { "trade_yield_mult": 1.05 }, "max_active": 3,
+				"hint": "+5% trade yields, and better returns from voyages that pass {city}."
+			},
+			{
+				"id": "tribute", "name": "Tribute Paid",
+				"description": "Silver sent each season so that a stronger or angrier city keeps to its own bank.",
+				"min_relation": -100, "duration_days": 1080, "standing": 25, "honoured_trust": 3, "no_raids": true,
+				"payment": { "every_days": 90, "pay": { "silver": 12 }, "grace_days": 20, "relation": 2 },
+				"excludes": ["tribute_demand"], "allowed_in_disfavor": true,
+				"hint": "Pay {payment} every {every} days. {city} will not raid you, and its anger cools."
+			},
+			{
+				"id": "tribute_demand", "name": "Tribute Exacted",
+				"description": "The other city sends goods each season in acknowledgement of your kingship.",
+				"requires_tech": "clay_contract_law",
+				"min_relation": 40, "or_strength_ratio": 1.5,
+				"duration_days": 1080, "standing": -12, "honoured_trust": 0, "no_raids": true,
+				"payment": { "every_days": 90, "receive": true, "relation": -1 },
+				"excludes": ["tribute"], "release_free": true,
+				"hint": "Receive {payment} every {every} days. {city} resents the yoke."
+			}
+		]
+	},
+	"envoy": {
+		"kind": "envoy", "route": "envoy",
+		"expedition_name": "Envoy to {city}",
+		"description": "Send an envoy with gifts to {ensi}, Ensi of {city}. Silver speaks loudest; barley is welcome in a lean year.",
+		"days_base": 8, "days_per_distance": 60,
+		"cargo": { "silver": { "yield": 0.3, "min": 10, "max": 80 }, "barley": { "yield": 0.04, "min": 50, "max": 300 } },
+		"fatigue_days": 360, "fatigue_min": 0.35,
+		"hostile_mult": 0.6,
+		"text": "{ensi} of {city} received your envoy and the gifts. Relations {change} (now {stance}).",
+		"text_cold": "{ensi} of {city} kept your envoy waiting three days at the gate and took the gifts without a word of thanks. Relations {change} (now {stance})."
+	},
+	"destinations": [
+		{
+			"id": "dilmun", "name": "Dilmun", "title": "Gate of the Lower Sea", "kind": "trade", "route": "water",
+			"map_pos": [0.90, 0.93],
+			"path": [[0.50, 0.50], [0.53, 0.65], [0.63, 0.77], [0.74, 0.88], [0.90, 0.93]],
+			"description": "The island market of the Gulf, where the copper of Magan is weighed out against the grain and silver of the Two Rivers.",
+			"expedition_name": "Copper voyage to Dilmun",
+			"days": 48,
+			"requires": [
+				{ "conditions": { "flags_all": ["dilmun_contact"] }, "text": "No pilot of yours knows the sea-road yet: wait for the first sail from Dilmun." }
+			],
+			"provisions": { "barley": 20 },
+			"cargo": { "silver": { "yield": 0.6, "max": 90 }, "barley": { "yield": 0.2, "max": 300 } },
+			"returns": "copper", "min_return": 5,
+			"yield_mod": "trade_yield_mult",
+			"yield_flags": { "dilmun_charter": 1.15, "dilmun_wary": 0.85 },
+			"yield_techs": { "standardized_shekel_weights": 1.1 },
+			"tech_effects": { "dilmun_navigation_charts": { "days_mult": 0.8, "hazard_mult": { "storm": 0.5 } } },
+			"gate_cities": ["ur", "eridu"],
+			"gate": {
+				"hostile_yield_mult": 0.75, "hostile_hazard": "pirates", "hostile_chance_add": 0.1, "charter_yield_mult": 1.1,
+				"hostile_text": "{city} took a toll on every ingot that passed its quay."
+			},
+			"escort_units": ["war_barge"],
+			"hazards": [
+				{
+					"id": "storm", "name": "a Gulf storm", "chance": 0.1, "loss": [0.2, 0.5],
+					"text": "A south wind caught the barges off the reed coast, and {lost} {resource} went over the side to keep them afloat."
+				},
+				{
+					"id": "pirates", "name": "Gulf pirates", "chance": 0.16, "strength": 24, "loss": [0.35, 0.7], "casualties": [0.1, 0.3],
+					"text": "Pirates of the lagoon boarded the last barge in the line and took {lost} {resource}.",
+					"text_fought": "Pirates came out of the reeds; the escort beat them off, but {lost} {resource} was lost in the fight.",
+					"text_repelled": "Pirates shadowed the barges for a day, counted the war-barges, and rowed away."
+				}
+			]
+		},
+		{
+			"id": "elam", "name": "Elam", "title": "The Tin Road of the Zagros", "kind": "trade", "route": "land",
+			"map_pos": [0.92, 0.24],
+			"path": [[0.50, 0.50], [0.63, 0.45], [0.74, 0.38], [0.84, 0.30], [0.92, 0.24]],
+			"description": "Donkey caravans climb through the foothills to the markets of Susa, where grey tin comes down from mountains no one has named.",
+			"expedition_name": "Tin caravan to Elam",
+			"days": 64,
+			"requires": [
+				{ "conditions": { "min_year": 4 }, "text": "The tin road is not yet known: Elamite factors reach the plain in year 4." },
+				{ "conditions": { "events_inactive": ["elamite_incursion"] }, "text": "The Zagros passes are full of spears: no caravan can go while the incursion lasts." }
+			],
+			"provisions": { "barley": 30 },
+			"cargo": { "silver": { "yield": 0.5, "max": 90 }, "barley": { "yield": 0.16, "max": 300 } },
+			"returns": "tin", "min_return": 5,
+			"yield_mod": "trade_yield_mult",
+			"yield_flags": { "elam_wronged": 0.8 },
+			"yield_techs": { "standardized_shekel_weights": 1.1 },
+			"hazard_flags": { "elam_wronged": { "raiders": 0.15 } },
+			"gate_cities": ["umma", "lagash"],
+			"gate": {
+				"hostile_yield_mult": 0.85, "hostile_hazard": "raiders", "hostile_chance_add": 0.08, "charter_yield_mult": 1.1,
+				"hostile_text": "{city} turned the caravan off the canal road and made it pay for the long way round."
+			},
+			"escort_units": ["levy", "phalanx", "archer", "battle_cart", "retinue"],
+			"hazards": [
+				{
+					"id": "rockfall", "name": "the mountain road", "chance": 0.06, "loss": [0.15, 0.35],
+					"text": "A flood in a dry wadi swept away three donkeys and {lost} {resource} with them."
+				},
+				{
+					"id": "raiders", "name": "foothill raiders", "chance": 0.26, "strength": 26, "loss": [0.4, 0.8], "casualties": [0.1, 0.3],
+					"text": "Raiders came down on the caravan in the foothills and drove off donkeys carrying {lost} {resource}.",
+					"text_fought": "Raiders came down on the caravan in the foothills; the guard held the pass, but {lost} {resource} was lost.",
+					"text_repelled": "Hillmen watched the caravan from the ridges, saw the spears around it, and stayed on the ridges."
+				}
+			]
+		},
+		{
+			"id": "cedar_forest", "name": "The Cedar Forest", "title": "Humbaba's Northern Timber", "kind": "cedar", "route": "water",
+			"map_pos": [0.10, 0.08],
+			"path": [[0.50, 0.50], [0.40, 0.33], [0.30, 0.20], [0.20, 0.10], [0.10, 0.08]],
+			"description": "Ten days beyond the last village stand cedars a hundred cubits tall. The trunks come home as rafts on the spring current; the forest has a guardian.",
+			"expedition_name": "Cedar expedition",
+			"days": 96,
+			"provisions": { "barley": 50 },
+			"cargo": { "silver": { "yield": 0.5, "max": 80 }, "barley": { "yield": 0.12, "max": 250 } },
+			"returns": "cedar", "min_return": 5,
+			"yield_mod": "expedition_reward_mult",
+			"fell_per_power": 0.5, "fell_max": 25,
+			"route_flag": "cedar_route_open", "open_power": 30,
+			"closed_text": "The cedar road is closed: send an escort strong enough to force it (power {power} of {needed}).",
+			"opened_text": "The hill chiefs stood aside for the escort: the road to the cedars lies open.",
+			"gate_cities": ["kish"],
+			"gate": {
+				"hostile_yield_mult": 0.8, "hostile_hazard": "hill_tribes", "hostile_chance_add": 0.08, "charter_yield_mult": 1.1,
+				"hostile_text": "{city} took every fifth trunk as the price of floating the rafts past its walls."
+			},
+			"escort_units": ["levy", "phalanx", "archer", "sapper", "retinue"],
+			"hazards": [
+				{
+					"id": "rapids", "name": "the upper rapids", "chance": 0.08, "loss": [0.2, 0.4],
+					"text": "A raft broke its lashings in the upper rapids and {lost} {resource} went down the river loose."
+				},
+				{
+					"id": "hill_tribes", "name": "hill tribes", "chance": 0.14, "strength": 20, "loss": [0.3, 0.6], "casualties": [0.1, 0.25],
+					"text": "Hillmen cut out a raft at night and {lost} {resource} never reached the plain.",
+					"text_fought": "Hillmen attacked the rafts at a ford; they were driven off, but {lost} {resource} was lost.",
+					"text_repelled": "Hillmen followed the rafts along the bank and thought better of it."
+				}
+			],
+			"boss": {
+				"name": "Humbaba", "flag": "humbaba_felled", "strength": 60,
+				"chance_closed": 0.65, "chance_open": 0.3,
+				"win_chance_min": 0.05, "win_chance_max": 0.95,
+				"win": { "bonus": 30, "devotion": 4, "casualties": [0.1, 0.25] },
+				"lose": { "loss": [0.6, 0.9], "devotion": -2, "casualties": [0.35, 0.6] },
+				"text_win": "In the heart of the forest something rose against the axes with a voice like a river in flood. The escort killed it and brought home its seven-layered cloak: Humbaba is felled.",
+				"text_lose": "In the heart of the forest something rose against the axes with a voice like a river in flood. The party ran, and {lost} {resource} was left where it fell.",
+				"chronicle_win": "Humbaba, guardian of the Cedar Forest, was felled by the city's expedition, and the road to the cedars lies open for good."
+			}
+		},
+		{
+			"id": "nippur_ekur", "name": "The Ekur of Nippur", "title": "Mountain-House of Enlil", "kind": "offering", "route": "envoy", "city": "nippur",
+			"map_pos": [0.46, 0.27],
+			"path": [[0.50, 0.50], [0.46, 0.42], [0.42, 0.34], [0.46, 0.27]],
+			"description": "Silver for the lamps of Enlil's house buys what no army can take: the blessing of the Ekur, and in time the keeping of its tablets.",
+			"expedition_name": "Offering to the Ekur",
+			"days": 24,
+			"requires": [
+				{ "conditions": { "min_relation": { "nippur": -40 } }, "text": "The gates of the Ekur are closed to you while Nippur counts you an enemy." }
+			],
+			"cargo": { "silver": { "yield": 1.0, "min": 10, "max": 120 } },
+			"offering": {
+				"devotion_per_silver": 0.1, "devotion_cap": 12,
+				"relation_per_silver": 0.2,
+				"tablet_thresholds": [100, 260, 520],
+				"flag_bonus": { "nippur_favor": 0.25, "defended_nippur": 0.5 },
+				"text": "The priests of the Ekur received {silver} shekels of silver for Enlil's lamps and spoke your city's name at the morning rite.",
+				"text_tablet": "The old envoy sent back a tablet from the Ekur's own store, wrapped in linen: a Sacred Me, given into your keeping."
+			}
+		}
+	]
+}

@@ -24,6 +24,7 @@ const TEXT_FAINT := Color("#6E6557")
 const LAPIS := Color("#1D3E8A")
 const LAPIS_LIGHT := Color("#3B6FD4")
 const LAPIS_PALE := Color("#8FB0EE")
+const LAPIS_DEEP := Color("#111C3D")       ## book covers, night panels
 const TEAL := Color("#2E6F73")
 const TEAL_LIGHT := Color("#4FA3A5")
 const GREEN := Color("#6E8F3D")
@@ -172,6 +173,36 @@ static func clay_style(margin_h: float = 28.0, margin_v: float = 24.0) -> StyleB
 	return sb
 
 
+## Cover of the Book of Royal Decrees: deep lapis board with a bronze-gold hairline.
+static func lapis_style(margin_h: float = 22.0, margin_v: float = 18.0) -> StyleBoxFlat:
+	var sb := flat(LAPIS_DEEP, GOLD_DIM.lightened(0.15), 2, 6, margin_h, margin_v)
+	sb.shadow_color = Color(0, 0, 0, 0.55)
+	sb.shadow_size = 26
+	sb.shadow_offset = Vector2(0, 6)
+	return sb
+
+
+## A pressed-clay page (book pages, tablets set into darker frames).
+static func page_style(margin_h: float = 18.0, margin_v: float = 14.0) -> StyleBoxFlat:
+	return flat(CLAY, CLAY_EDGE, 1, 3, margin_h, margin_v)
+
+
+## Carved basalt stele: a dark stone slab with a rounded top and a double gold edge.
+static func stele_style(margin_h: float = 34.0, margin_v: float = 26.0) -> StyleBoxFlat:
+	var sb := flat(Color("#1B1714"), GOLD_DIM, 2, 4, margin_h, margin_v)
+	sb.corner_radius_top_left = 34
+	sb.corner_radius_top_right = 34
+	sb.shadow_color = Color(0, 0, 0, 0.6)
+	sb.shadow_size = 30
+	sb.shadow_offset = Vector2(0, 8)
+	return sb
+
+
+## Sunken well inside a dark panel (lists, slots, registers).
+static func inset_style(margin_h: float = 10.0, margin_v: float = 8.0) -> StyleBoxFlat:
+	return flat(Color(BASALT, 0.85), BASALT_EDGE, 1, 3, margin_h, margin_v)
+
+
 static func focus_style(color: Color = LAPIS_LIGHT, radius: int = 2) -> StyleBoxFlat:
 	var sb := flat(Color.TRANSPARENT, color, 2, radius, 0.0, 0.0)
 	sb.draw_center = false
@@ -282,6 +313,63 @@ static func _build() -> Theme:
 	t.set_color(&"font_color", &"DangerButton", Color("#F0B9AC"))
 	t.set_color(&"font_hover_color", &"DangerButton", Color.WHITE)
 	t.set_color(&"font_pressed_color", &"DangerButton", Color("#F0B9AC"))
+
+	# Large title-screen entries
+	_variation(t, &"MenuButton", &"Button")
+	_button(t, &"MenuButton", Color(BASALT, 0.72), Color(GOLD_DIM, 0.55), 18.0, 9.0)
+	t.set_stylebox(&"hover", &"MenuButton", flat(Color(GOLD_WASH, 0.92), GOLD, 1, 2, 18.0, 9.0))
+	t.set_stylebox(&"focus", &"MenuButton", focus_style(GOLD, 2))
+	t.set_font(&"font", &"MenuButton", display(600))
+	t.set_font_size(&"font_size", &"MenuButton", 19)
+
+	# Buttons pressed into clay (book pages, tablets)
+	_variation(t, &"ClayButton", &"Button")
+	t.set_stylebox(&"normal", &"ClayButton", flat(CLAY_LIGHT, CLAY_EDGE, 1, 3, 12.0, 6.0))
+	t.set_stylebox(&"hover", &"ClayButton", flat(Color("#F3E0BE"), LAPIS, 2, 3, 11.0, 5.0))
+	t.set_stylebox(&"pressed", &"ClayButton", flat(CLAY_SHADE, LAPIS, 2, 3, 11.0, 5.0))
+	t.set_stylebox(&"disabled", &"ClayButton", flat(Color(CLAY_SHADE, 0.55), Color(CLAY_EDGE, 0.45), 1, 3, 12.0, 6.0))
+	t.set_stylebox(&"focus", &"ClayButton", focus_style(LAPIS_LIGHT, 3))
+	t.set_color(&"font_color", &"ClayButton", INK)
+	t.set_color(&"font_hover_color", &"ClayButton", LAPIS)
+	t.set_color(&"font_pressed_color", &"ClayButton", LAPIS)
+	t.set_color(&"font_focus_color", &"ClayButton", INK)
+	t.set_color(&"font_disabled_color", &"ClayButton", Color(INK_DIM, 0.7))
+
+	# Panels of the strategy screens
+	_variation(t, &"LapisPanel", &"PanelContainer")
+	t.set_stylebox(&"panel", &"LapisPanel", lapis_style())
+	_variation(t, &"PagePanel", &"PanelContainer")
+	t.set_stylebox(&"panel", &"PagePanel", page_style())
+	_variation(t, &"StelePanel", &"PanelContainer")
+	t.set_stylebox(&"panel", &"StelePanel", stele_style())
+	_variation(t, &"InsetPanel", &"PanelContainer")
+	t.set_stylebox(&"panel", &"InsetPanel", inset_style())
+	_variation(t, &"ScreenPanel", &"PanelContainer")
+	var screen := panel_style(22.0, 18.0, 0.985)
+	screen.shadow_size = 26
+	screen.shadow_color = Color(0, 0, 0, 0.55)
+	screen.shadow_offset = Vector2(0, 6)
+	t.set_stylebox(&"panel", &"ScreenPanel", screen)
+
+	# Text fields
+	t.set_stylebox(&"normal", &"LineEdit", flat(BASALT, BASALT_EDGE, 1, 2, 8.0, 5.0))
+	t.set_stylebox(&"focus", &"LineEdit", flat(BASALT, GOLD, 1, 2, 8.0, 5.0))
+	t.set_stylebox(&"read_only", &"LineEdit", flat(Color(BASALT, 0.6), Color(BASALT_EDGE, 0.6), 1, 2, 8.0, 5.0))
+	t.set_color(&"font_color", &"LineEdit", SALT)
+	t.set_color(&"font_placeholder_color", &"LineEdit", TEXT_FAINT)
+	t.set_color(&"caret_color", &"LineEdit", GOLD_BRIGHT)
+	t.set_color(&"selection_color", &"LineEdit", Color(LAPIS_LIGHT, 0.55))
+	t.set_font(&"font", &"LineEdit", numeric(600))
+	t.set_font_size(&"font_size", &"LineEdit", FONT_BODY)
+
+	# Scroll bars: a thin bronze thread
+	for bar: StringName in [&"VScrollBar", &"HScrollBar"]:
+		var track_style := flat(Color(0, 0, 0, 0.18), Color.TRANSPARENT, 0, 3, 3.0, 3.0)
+		t.set_stylebox(&"scroll", bar, track_style)
+		t.set_stylebox(&"scroll_focus", bar, track_style)
+		t.set_stylebox(&"grabber", bar, flat(Color(GOLD_DIM, 0.75), Color.TRANSPARENT, 0, 3, 3.0, 3.0))
+		t.set_stylebox(&"grabber_highlight", bar, flat(GOLD, Color.TRANSPARENT, 0, 3, 3.0, 3.0))
+		t.set_stylebox(&"grabber_pressed", bar, flat(GOLD_BRIGHT, Color.TRANSPARENT, 0, 3, 3.0, 3.0))
 
 	# Progress bars
 	var track := flat(BASALT, BASALT_EDGE, 1, 2, 0.0, 0.0)

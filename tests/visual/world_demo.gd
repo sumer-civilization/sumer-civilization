@@ -236,6 +236,8 @@ func _force_coverage() -> void:
 			var flow := 0 if blocked else maxi(grid.water_flow[i], 90 - k * 5)
 			grid.water_flow[i] = flow
 			grid.moisture[i] = flow
+			if flow > 0:
+				_irrigate_around(t, flow)
 	var moisture_by_plot := {1: 95, 2: 90, 3: 85, 4: 80, 5: 90, 6: 70, 7: 4, 8: 40}
 	for i in BasinGrid.TILE_COUNT:
 		if grid.farm_mode[i] != 0:
@@ -249,6 +251,20 @@ func _force_coverage() -> void:
 				var t := last + Vector2i(dx, dy)
 				if BasinGrid.in_bounds(t.x, t.y) and not grid.is_channel(t.x, t.y) and grid.farm_mode[BasinGrid.idx(t.x, t.y)] == 0:
 					grid.salinity[BasinGrid.idx(t.x, t.y)] = clampf(0.9 - 0.2 * maxi(absi(dx), absi(dy)), 0.0, 1.0)
+
+
+## Same reach and falloff as Hydrology (100 / 60 / 30 % at Chebyshev distance 1 / 2 / 3, never
+## uphill) for the canals whose flow the demo forces.
+func _irrigate_around(tile: Vector2i, flow: int) -> void:
+	var h := grid.elevation_at(tile.x, tile.y)
+	for dy in range(-Hydrology.IRRIGATION_REACH, Hydrology.IRRIGATION_REACH + 1):
+		for dx in range(-Hydrology.IRRIGATION_REACH, Hydrology.IRRIGATION_REACH + 1):
+			var t := tile + Vector2i(dx, dy)
+			if not BasinGrid.in_bounds(t.x, t.y) or grid.is_channel(t.x, t.y) or grid.elevation_at(t.x, t.y) > h:
+				continue
+			var i := BasinGrid.idx(t.x, t.y)
+			var value := int(flow * Hydrology.moisture_falloff(maxi(absi(dx), absi(dy))))
+			grid.moisture[i] = maxi(grid.moisture[i], value)
 
 
 func _default_focus() -> Vector3:

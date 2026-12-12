@@ -1,7 +1,8 @@
 extends Control
 ## Reusable narrative modal: a clay tablet with a title, the speaker's portrait and name,
 ## body text and option strips with hint lines. Opening it pauses SimClock and dims the
-## world; closing restores the pause state that was active before it opened.
+## world; closing restores the pause state that was active before it opened (through the
+## shared PauseLock, so it stacks with the strategy screens in any order).
 ##
 ## open() data (every key optional):
 ##   kicker: String        small caption above the title ("Court Petition")
@@ -18,6 +19,7 @@ const UITheme := preload("res://scripts/ui/ui_theme.gd")
 const UIText := preload("res://scripts/ui/ui_text.gd")
 const Portrait := preload("res://scripts/ui/portrait.gd")
 const ClayOption := preload("res://scripts/ui/clay_option.gd")
+const PauseLock := preload("res://scripts/ui/pause_lock.gd")
 
 const PANEL_WIDTH := 660.0
 
@@ -40,7 +42,6 @@ var _options: VBoxContainer
 var _dismiss: Button
 var _open := false
 var _locked := false
-var _was_paused := true
 
 
 func _init() -> void:
@@ -207,8 +208,7 @@ func open(data: Dictionary) -> void:
 
 	if not _open:
 		_open = true
-		_was_paused = SimClock.paused
-		SimClock.set_paused(true)
+		PauseLock.acquire(self)
 		visible = true
 		modulate.a = 0.0
 		var fade := create_tween()
@@ -222,9 +222,12 @@ func close(restore_pause: bool = true) -> void:
 		return
 	_open = false
 	visible = false
-	if restore_pause:
-		SimClock.set_paused(_was_paused)
+	PauseLock.release(self, restore_pause)
 	closed.emit()
+
+
+func _exit_tree() -> void:
+	PauseLock.forget(self)
 
 
 func _on_dismiss_pressed() -> void:
