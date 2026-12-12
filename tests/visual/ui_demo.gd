@@ -6,8 +6,15 @@ extends Node
 ##   ... --state=petition            ... --state=inspector,toasts,lens
 ##
 ##   build | build_invalid | canal | sluice | farm | demolish   tool selected, pointer forced
-##   inspector | inspector_farm | inspector_quay | inspector_ziggurat | confirm
-##   toasts | banner | petition | victory | defeat
+##   inspector | inspector_farm | inspector_quay | inspector_ziggurat | inspector_barge |
+##   inspector_granary | confirm
+##   toasts | banner | banner_event | petition
+##   decrees | decrees_confirm | decrees_enacted               Book of Royal Decrees
+##   edubba | edubba_studying | chronicle                      (use --days=N --ruler for content)
+##   menu | menu_save | menu_load | menu_leave                 system menu pages
+##   events | hover_event | hover_research | hover_court       omens strip and court keys
+##   victory | defeat | stele_aside                            end-of-campaign stele
+##   petition_over_book                                        tablet stacked on a screen
 ##   lens | lens_elevation | running | low_food | unrest
 ##   hover_building | hover_tool | hover_barley | hover_devotion | hover_people | hover_date
 ##   petition_wait                                              petition put aside: reminder chip
@@ -26,6 +33,14 @@ const UIIcons := preload("res://scripts/ui/ui_icons.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
 const Portrait := preload("res://scripts/ui/portrait.gd")
 const ToolController := preload("res://scripts/ui/tool_controller.gd")
+const CourtPanel := preload("res://scripts/ui/court_panel.gd")
+const SystemMenu := preload("res://scripts/ui/system_menu.gd")
+const SteleScreen := preload("res://scripts/ui/stele_screen.gd")
+const EdubbaScreen := preload("res://scripts/ui/edubba_screen.gd")
+const PauseLock := preload("res://scripts/ui/pause_lock.gd")
+
+## The demo never writes into the player's King List.
+const DEMO_KING_LIST := "user://king_list_demo.json"
 
 const FAKE_PETITION := {
 	"id": "demo_refugee_barge",
@@ -57,6 +72,8 @@ func _ready() -> void:
 			var parts := arg.trim_prefix("--pointer=").split(",")
 			if parts.size() == 2:
 				pointer = Vector2(float(parts[0]), float(parts[1]))
+	KingList.path = DEMO_KING_LIST
+	KingList.reload()
 	world = WorldScene.instantiate()
 	add_child(world)
 	await get_tree().process_frame
@@ -67,6 +84,9 @@ func _ready() -> void:
 		pointer = get_viewport().get_visible_rect().size * Vector2(0.5, 0.52)
 	# Keep the world tools quiet (no stray pointer tooltip) unless a state asks for one.
 	ui.tools.set_enabled(false)
+	# A real petition raised during --days would sit on top of every screen state.
+	if ui.modal.is_open() and not states.has("selftest"):
+		ui._on_modal_dismissed()
 	for state in states:
 		_apply(state)
 
@@ -99,6 +119,11 @@ func _apply(state: String) -> void:
 			_inspect(&"quay")
 		"inspector_ziggurat":
 			_inspect(&"ziggurat")
+		"inspector_barge":
+			sim.flags["ark_unlocked"] = true   # the demo skips the Ark Hull Waterproofing teaching
+			_inspect(&"great_barge")
+		"inspector_granary":
+			_inspect(&"granary")
 		"confirm":
 			ui.inspector._on_demolish_pressed()
 		"toasts":
@@ -108,12 +133,72 @@ func _apply(state: String) -> void:
 			sim.notice.emit(&"crisis", "The eastern terraces are salt-crusted. Flush them fallow or lose the harvest.")
 		"banner":
 			ui.banner.show_act(2)
+		"banner_event":
+			ui.banner.show_event(_event_public(&"gu_edin_drought"))
 		"petition":
 			ui.show_petition(FAKE_PETITION)
+		"decrees":
+			_wet_the_clay()
+			ui.open_screen(CourtPanel.DECREES)
+		"decrees_confirm":
+			_wet_the_clay()
+			ui.open_screen(CourtPanel.DECREES)
+			var options: Array = sim.decrees.dilemma(StringName(ui.decree_book.selected)).get("options", [])
+			if not options.is_empty():
+				ui.decree_book.request_carve(String(options[0].get("id", "")))
+		"decrees_enacted":
+			_wet_the_clay()
+			var carved := _carve_first()
+			ui.decree_book.open_on(carved)
+		"edubba":
+			sim.add_resource(&"insight", 40.0)
+			ui.open_screen(CourtPanel.EDUBBA)
+		"edubba_studying":
+			sim.add_resource(&"insight", 40.0)
+			_study_first()
+			for i in 30:
+				sim.step_day()
+			if ui.modal.is_open():
+				ui._on_modal_dismissed()   # a real petition arrived meanwhile: let the court wait
+			ui.open_screen(CourtPanel.EDUBBA)
+		"chronicle":
+			ui.open_screen(CourtPanel.CHRONICLE)
+		"menu":
+			ui.open_screen(CourtPanel.MENU)
+		"menu_save":
+			ui.open_screen(CourtPanel.MENU)
+			ui.system_menu.show_page(SystemMenu.PAGE_SAVE)
+		"menu_load":
+			ui.open_screen(CourtPanel.MENU)
+			ui.system_menu.show_page(SystemMenu.PAGE_LOAD)
+		"menu_leave":
+			ui.open_screen(CourtPanel.MENU)
+			ui.system_menu._ask_leave(true)
+		"events":
+			_wet_the_clay()
+			sim.add_resource(&"insight", 20.0)
+			sim.timeline.start_event(sim, &"gu_edin_drought")
+			ui.events_strip.refresh()
+			ui.court.refresh()
+		"hover_event":
+			ui.events_strip.refresh()
+			ui.events_strip.show_card_for("event:gu_edin_drought")
+		"hover_research":
+			ui.events_strip.refresh()
+			ui.events_strip.show_card_for("research")
+		"hover_court":
+			ui.court.show_card_for(CourtPanel.DECREES)
 		"victory":
-			ui.show_campaign_end(&"victory_ziggurat")
+			sim.end_campaign(&"victory_ziggurat")
 		"defeat":
-			ui.show_campaign_end(&"defeat_unrest")
+			sim.end_campaign(&"defeat_unrest")
+		"stele_aside":
+			sim.end_campaign(&"defeat_unrest")
+			ui.stele.handle_cancel()
+		"petition_over_book":
+			_wet_the_clay()
+			ui.open_screen(CourtPanel.DECREES)
+			ui.show_petition(FAKE_PETITION)
 		"lens":
 			ui.set_lens(&"hydrology")
 		"lens_elevation":
@@ -145,6 +230,38 @@ func _apply(state: String) -> void:
 			_selftest()
 		_:
 			push_warning("ui_demo: unknown state '%s'" % state)
+
+
+## Makes a decree carvable today (the demo may reach into the sim; the UI never does).
+func _wet_the_clay() -> void:
+	sim.decrees.next_available_day = mini(sim.decrees.next_available_day, int(sim.day))
+	ui.court.refresh()
+
+
+## Carves the first option that can be carved today. Returns the dilemma id ("" if none).
+func _carve_first() -> String:
+	for def: Dictionary in sim.decrees.all_dilemmas():
+		var id := String(def.get("id", ""))
+		for option: Dictionary in def.get("options", []):
+			var option_id := String(option.get("id", ""))
+			if sim.decrees.why_not(sim, StringName(id), StringName(option_id)) == "":
+				if ui.decree_book.confirm_carve(id, option_id):
+					return id
+	return ""
+
+
+## Starts studying the first tablet that can be studied. Returns its id ("" if none).
+func _study_first() -> String:
+	for def: Dictionary in sim.techs.all_techs():
+		var id := StringName(String(def.get("id", "")))
+		if sim.techs.can_research(sim, id) and sim.techs.start_research(sim, id):
+			return String(id)
+	return ""
+
+
+func _event_public(event_id: StringName) -> Dictionary:
+	var def: Dictionary = sim.timeline.event_def(event_id)
+	return {"id": String(event_id), "name": String(def.get("name", event_id)), "description": String(def.get("description", ""))}
 
 
 func _use_tool(tool: StringName, type: StringName = &"") -> void:
@@ -376,13 +493,7 @@ func _selftest() -> void:
 	await _frames()
 	_expect(ui.toasts.get_child_count() > 0, "notices arrive from the new campaign")
 
-	# Campaign end.
-	sim.end_campaign(&"defeat_unrest")
-	_expect(ui.modal.is_open(), "the end summary opens")
-	await _frames()
-	ui._on_modal_option(1)
-	_expect(not ui.modal.is_open() and SimClock.paused, "staying leaves the clock paused")
-	await _frames()
+	await _selftest_screens()
 
 	if _failures.is_empty():
 		print("ui_demo selftest: OK")
@@ -391,3 +502,144 @@ func _selftest() -> void:
 		for failure in _failures:
 			print("  ", failure)
 	get_tree().quit(0 if _failures.is_empty() else 1)
+
+
+## Strategy screens, the system menu, stacking with the tablet, and the stele.
+func _selftest_screens() -> void:
+	ui.tools.set_tool(ToolController.INSPECT)
+	ui.inspector.close()
+	SimClock.set_speed(2)
+	_expect(not SimClock.paused and not ui.overlay_open(), "the clock runs before any screen opens")
+
+	# Book of Royal Decrees: attention, two-step carving, cancel order.
+	_expect(not ui.court.has_attention(CourtPanel.DECREES), "the decree key is quiet while the clay is dry")
+	_wet_the_clay()
+	_expect(ui.court.has_attention(CourtPanel.DECREES), "the decree key asks for attention when a decree can be carved")
+	ui.open_screen(CourtPanel.DECREES)
+	await _frames()
+	_expect(ui.decree_book.is_open() and SimClock.paused, "the book opens and pauses the clock")
+	_expect(not ui.tools._enabled, "world tools are off under a screen")
+	for def: Dictionary in sim.decrees.all_dilemmas():
+		ui.decree_book.select(String(def.get("id", "")))
+		await _frames(1)
+	var before: int = sim.decrees.history.size()
+	var target := ""
+	var target_option := ""
+	for def: Dictionary in sim.decrees.all_dilemmas():
+		for option: Dictionary in def.get("options", []):
+			if target == "" and sim.decrees.why_not(sim, StringName(String(def["id"])), StringName(String(option["id"]))) == "":
+				target = String(def["id"])
+				target_option = String(option["id"])
+	_expect(target != "", "some decree can be carved")
+	ui.decree_book.select(target)
+	ui.decree_book.request_carve(target_option)
+	await _frames(1)
+	_expect(sim.decrees.history.size() == before, "the first press only asks for confirmation")
+	_expect(ui.handle_cancel() and ui.decree_book.is_open(), "Esc withdraws the confirmation, not the book")
+	ui.decree_book.request_carve(target_option)
+	_expect(ui.decree_book.confirm_carve(target, target_option), "the second press carves the decree")
+	_expect(sim.decrees.history.size() == before + 1 and String(sim.decrees.chosen(StringName(target))) == target_option, "the decree is in the book's history")
+	_expect(not ui.court.has_attention(CourtPanel.DECREES), "attention clears once the decree is carved")
+	await _frames()
+
+	# A petition arriving over the open book must not disturb the pause state.
+	ui.show_petition(FAKE_PETITION)
+	_expect(ui.modal.is_open() and ui.decree_book.is_open() and SimClock.paused, "the tablet stacks on the book")
+	_expect(ui.handle_cancel() and ui.system_menu.is_open(), "Esc on a tablet that demands an answer opens the archive")
+	_expect(ui.handle_cancel() and not ui.system_menu.is_open(), "Esc closes the archive again")
+	ui._on_modal_option(1)
+	_expect(not ui.modal.is_open() and ui.decree_book.is_open() and SimClock.paused, "answering leaves the book open and the clock stopped")
+	_expect(ui.handle_cancel() and not ui.decree_book.is_open(), "Esc closes the book")
+	_expect(not SimClock.paused, "closing the last overlay restores the running clock")
+
+	# Reverse order: screen closed first, tablet second.
+	ui.open_screen(CourtPanel.CHRONICLE)
+	ui.show_petition(FAKE_PETITION)
+	ui.chronicle.close()
+	_expect(SimClock.paused, "the clock stays stopped while the tablet is still open")
+	ui._on_modal_option(1)
+	_expect(not SimClock.paused and not ui.overlay_open(), "the clock resumes when the tablet closes last")
+
+	# Edubba: study, switch, set aside.
+	sim.add_resource(&"insight", 30.0)
+	ui.open_screen(CourtPanel.EDUBBA)
+	await _frames()
+	_expect(ui.edubba.is_open() and SimClock.paused, "the Edubba opens and pauses")
+	var ready := ""
+	for def: Dictionary in sim.techs.all_techs():
+		var id := String(def.get("id", ""))
+		ui.edubba.select(id)
+		if ready == "" and ui.edubba.state_of(id) == EdubbaScreen.READY:
+			ready = id
+	await _frames(1)
+	_expect(ready != "", "some tablet is ready to study")
+	ui.edubba.select(ready)
+	ui.edubba.act_on_selected()
+	_expect(String(sim.techs.current) == ready and ui.edubba.state_of(ready) == EdubbaScreen.STUDYING, "the selected tablet is being studied")
+	ui.events_strip.refresh()
+	_expect(ui.events_strip._keys.has("research"), "the HUD shows the current research chip")
+	ui.edubba.act_on_selected()
+	_expect(String(sim.techs.current) == "", "pressing again sets the tablet aside")
+	ui.edubba.act_on_selected()
+	ui.open_screen(CourtPanel.CHRONICLE)
+	_expect(ui.chronicle.is_open() and not ui.edubba.is_open(), "strategy screens replace one another")
+	sim.add_chronicle(&"event", "Self-test line for the chronicle.")
+	await _frames()
+	ui.open_screen(CourtPanel.CHRONICLE)
+	_expect(not ui.chronicle.is_open() and not SimClock.paused, "the same key closes the screen and time resumes")
+
+	# Omens strip and the banner for a great event.
+	sim.timeline.start_event(sim, &"gu_edin_drought")
+	ui.events_strip.refresh()
+	_expect(ui.events_strip._keys.has("event:gu_edin_drought"), "an active event shows in the strip")
+	ui.events_strip.show_card_for("event:gu_edin_drought")
+	ui.events_strip.show_card_for("research")
+	_expect(ui.banner.visible, "a great event raises the banner")
+	await _frames()
+	ui.hover.hide_card()
+
+	# System menu: pages, a named save, Esc order; Esc with nothing selected opens it.
+	_expect(ui.handle_cancel() and ui.system_menu.is_open() and SimClock.paused, "Esc with nothing selected opens the system menu")
+	for page in [SystemMenu.PAGE_SAVE, SystemMenu.PAGE_LOAD, SystemMenu.PAGE_MAIN]:
+		ui.system_menu.show_page(page)
+		await _frames(1)
+	ui.system_menu.show_page(SystemMenu.PAGE_SAVE)
+	var toasts_before: int = ui.toasts.get_child_count()
+	_expect(ui.system_menu.save_to("selftest_slot"), "saving to a named slot succeeds")
+	_expect(SaveManager.has_slot("selftest_slot"), "the slot exists on disk")
+	_expect(ui.toasts.get_child_count() > toasts_before, "saving raises a toast")
+	SaveManager.delete_slot("selftest_slot")
+	ui.system_menu._ask_leave(true)
+	_expect(ui.handle_cancel() and ui.system_menu.is_open() and ui.system_menu.page == SystemMenu.PAGE_MAIN, "Esc steps back to the menu's first page")
+	_expect(ui.handle_cancel() and not ui.system_menu.is_open() and not SimClock.paused, "Esc closes the menu and time resumes")
+	ui.tools.set_tool(ToolController.CANAL)
+	_expect(ui.handle_cancel() and ui.tools.tool == ToolController.INSPECT and not ui.system_menu.is_open(), "Esc cancels the tool before opening the menu")
+
+	# A new campaign while a screen is open: everything closes and rebinds.
+	ui.open_screen(CourtPanel.DECREES)
+	var again = CampaignState.new_campaign(12)
+	await _frames()
+	sim = again
+	_expect(not ui.overlay_open() and ui.decree_book.sim == again and ui.edubba.sim == again and ui.chronicle.sim == again and ui.events_strip.sim == again and ui.court.sim == again, "screens rebind to the new campaign")
+	_expect(SimClock.paused and not PauseLock.is_held(), "a new campaign starts paused with no pause lock left behind")
+
+	# Campaign end: the stele, the King List, staying to survey.
+	for i in 40:
+		sim.step_day()
+	var list_before: int = KingList.size()
+	SimClock.set_speed(1)
+	sim.end_campaign(&"defeat_unrest")
+	await _frames()
+	_expect(ui.stele.is_open() and SimClock.paused, "the stele opens when the campaign ends")
+	_expect(KingList.size() == list_before + 1, "the reign is engraved into the King List")
+	_expect(String(ui.stele.summary.get("outcome", "")) == "defeat_unrest" and int(ui.stele.summary.get("years", 0)) == 1, "the stele shows the reign's summary")
+	ui.open_screen(CourtPanel.DECREES)
+	_expect(not ui.decree_book.is_open(), "no screen opens over the stele")
+	_expect(ui.handle_cancel() and not ui.stele.is_open() and SimClock.paused, "staying puts the stele aside and leaves the clock paused")
+	_expect(ui._stele_chip.visible, "a chip offers the stele again")
+	ui._on_stele_chip_pressed()
+	await _frames()
+	_expect(ui.stele.is_open() and KingList.size() == list_before + 1, "reading the stele again does not engrave it twice")
+	ui.stele.handle_cancel()
+	KingList.clear()
+	await _frames()

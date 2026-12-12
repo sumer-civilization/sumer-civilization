@@ -24,32 +24,44 @@ const DROUGHT_EVENT := &"gu_edin_drought"
 const DELUGE_EVENT := &"great_deluge"
 
 ## Every mood defines the same keys; values are lerped while blending.
+##   haze        0..1 opacity of the distance haze at its far end (depth fog fitted to the zoom)
+##   ssao        SSAO intensity
+##   glow        bloom intensity (only pixels brighter than GLOW_THRESHOLD bloom)
 const MOODS := {
 	&"golden": {
-		"sun_color": Color("#FFE0B2"), "sun_energy": 1.85, "sun_azimuth": -38.0, "sun_elevation": 33.0,
-		"sun_softness": 0.8, "shadow_opacity": 1.0,
-		"ambient_color": Color("#B4A9B8"), "ambient_energy": 0.5,
+		# Warm low key light, cool sky fill in the shadows, a breath of pale haze far away.
+		"sun_color": Color("#FFDFB4"), "sun_energy": 1.72, "sun_azimuth": -38.0, "sun_elevation": 33.0,
+		"sun_softness": 0.7, "shadow_opacity": 0.97,
+		"ambient_color": Color("#A3B2D4"), "ambient_energy": 0.56,
 		"sky_top": Color("#7FA9D6"), "sky_horizon": Color("#F3DDB4"), "backdrop": Color("#E9D4AA"),
-		"fog_color": Color("#F1DDB6"), "fog_density": 0.0009,
-		"exposure": 1.0, "saturation": 1.06, "contrast": 1.05, "storm": 0.0, "rain": 0.0,
+		"fog_color": Color("#F4E3C6"), "haze": 0.26,
+		"exposure": 1.0, "saturation": 1.0, "contrast": 1.09, "ssao": 1.9, "glow": 0.32,
+		"storm": 0.0, "rain": 0.0,
 	},
 	&"drought": {
-		"sun_color": Color("#FFCB85"), "sun_energy": 2.1, "sun_azimuth": -22.0, "sun_elevation": 52.0,
+		"sun_color": Color("#FFCB85"), "sun_energy": 2.05, "sun_azimuth": -22.0, "sun_elevation": 52.0,
 		"sun_softness": 0.35, "shadow_opacity": 1.0,
 		"ambient_color": Color("#C9A26C"), "ambient_energy": 0.5,
 		"sky_top": Color("#C9B98F"), "sky_horizon": Color("#EBC383"), "backdrop": Color("#E2B877"),
-		"fog_color": Color("#E0B272"), "fog_density": 0.0042,
-		"exposure": 0.92, "saturation": 0.92, "contrast": 1.1, "storm": 0.0, "rain": 0.0,
+		"fog_color": Color("#E3B878"), "haze": 0.62,
+		"exposure": 0.92, "saturation": 0.9, "contrast": 1.1, "ssao": 1.6, "glow": 0.4,
+		"storm": 0.0, "rain": 0.0,
 	},
 	&"storm": {
-		"sun_color": Color("#9FB4D6"), "sun_energy": 0.55, "sun_azimuth": -55.0, "sun_elevation": 48.0,
-		"sun_softness": 2.0, "shadow_opacity": 0.75,
-		"ambient_color": Color("#5C6F96"), "ambient_energy": 0.72,
-		"sky_top": Color("#141C33"), "sky_horizon": Color("#33415F"), "backdrop": Color("#2A3550"),
-		"fog_color": Color("#2B3855"), "fog_density": 0.0045,
-		"exposure": 1.0, "saturation": 0.82, "contrast": 1.06, "storm": 1.0, "rain": 1.0,
+		# Storm-lapis gloom: a weak cold key keeps the forms readable, everything far sinks
+		# into dark haze, and the bloom is raised so braziers and lit windows carry the scene.
+		"sun_color": Color("#A9BEE6"), "sun_energy": 0.62, "sun_azimuth": -55.0, "sun_elevation": 44.0,
+		"sun_softness": 2.0, "shadow_opacity": 0.8,
+		"ambient_color": Color("#4E66A4"), "ambient_energy": 0.6,
+		"sky_top": Color("#10172B"), "sky_horizon": Color("#2C3A59"), "backdrop": Color("#232E48"),
+		"fog_color": Color("#1E2942"), "haze": 0.6,
+		"exposure": 1.0, "saturation": 0.88, "contrast": 1.1, "ssao": 1.5, "glow": 0.6,
+		"storm": 1.0, "rain": 1.0,
 	},
 }
+## Luminance above which a pixel blooms: sun glints on water, salt sparkle, brazier flames
+## and (boosted) lit windows; sunlit ground stays below it.
+const GLOW_THRESHOLD := 1.25
 
 var sun: DirectionalLight3D
 var lightning_light: DirectionalLight3D
@@ -126,20 +138,30 @@ func _ready() -> void:
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.tonemap_white = 5.0
+	# SSAO sized to voxel creases (a voxel is 0.125, an elevation step 0.5): tight radius so
+	# flat ground stays clean, some effect in direct light so buildings sit on the ground.
 	environment.ssao_enabled = true
-	environment.ssao_radius = 1.1
-	environment.ssao_intensity = 1.7
-	environment.ssao_power = 1.4
+	environment.ssao_radius = 0.7
+	environment.ssao_intensity = 1.9
+	environment.ssao_power = 1.6
 	environment.ssao_detail = 0.5
-	environment.ssao_light_affect = 0.12
+	environment.ssao_horizon = 0.08
+	environment.ssao_sharpness = 0.98
+	environment.ssao_light_affect = 0.26
+	# Bloom on true highlights only: additive, no bloom of the base image, high threshold.
 	environment.glow_enabled = true
-	environment.glow_intensity = 0.55
-	environment.glow_strength = 0.9
-	environment.glow_bloom = 0.04
-	environment.glow_hdr_threshold = 1.05
-	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	environment.glow_intensity = 0.32
+	environment.glow_strength = 1.0
+	environment.glow_bloom = 0.0
+	environment.glow_hdr_threshold = GLOW_THRESHOLD
+	environment.glow_hdr_scale = 2.0
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	# Distance haze: depth fog whose range follows the zoom (see _follow_camera), so the far
+	# side of the slab and the tabletop beyond it soften a little at every distance.
 	environment.fog_enabled = true
-	environment.fog_sun_scatter = 0.12
+	environment.fog_mode = Environment.FOG_MODE_DEPTH
+	environment.fog_depth_curve = 1.0
+	environment.fog_sun_scatter = 0.0
 	environment.fog_aerial_perspective = 0.0
 	environment.fog_sky_affect = 1.0
 	environment.adjustment_enabled = true
@@ -290,7 +312,9 @@ func _apply() -> void:
 	environment.ambient_light_energy = c["ambient_energy"] + flash * 0.9
 	environment.background_energy_multiplier = 1.0 + flash * 2.5
 	environment.fog_light_color = (c["fog_color"] as Color).lerp(Color("#C9D6F5"), flash * 0.5)
-	environment.fog_density = c["fog_density"]
+	environment.fog_density = c["haze"]
+	environment.ssao_intensity = c["ssao"]
+	environment.glow_intensity = c["glow"] + flash * 0.4
 	environment.tonemap_exposure = c["exposure"]
 	environment.adjustment_saturation = c["saturation"]
 	environment.adjustment_contrast = c["contrast"]
@@ -315,6 +339,9 @@ func _follow_camera() -> void:
 		distance = clampf(-origin.y / forward.y, 5.0, 200.0)
 	var focus := origin + forward * distance
 	sun.directional_shadow_max_distance = clampf(distance * 1.35 + 40.0, 55.0, 190.0)
+	# Haze starts just behind the focus and is complete a slab's width further on.
+	environment.fog_depth_begin = distance * 0.92
+	environment.fog_depth_end = distance * 1.25 + 70.0
 	rain.follow(focus, distance)
 
 

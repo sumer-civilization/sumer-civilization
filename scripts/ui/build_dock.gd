@@ -1,5 +1,5 @@
 extends VBoxContainer
-## Bottom build dock: the six player tools and the twelve buildings (grouped by the
+## Bottom build dock: the six player tools and every building of data/buildings.json (grouped by the
 ## `category` in data/buildings.json), each with a hover card, plus a hint strip above the
 ## dock that explains the active tool and hosts the farming-mode brush options.
 
@@ -40,7 +40,7 @@ const TOOLS: Array[Dictionary] = [
 const BUILDING_KEYS := {
 	"barley_terrace": KEY_T, "house": KEY_U, "kiln": KEY_K, "reed_yard": KEY_Y, "foundry": KEY_B,
 	"quay": KEY_P, "edubba": KEY_I, "rampart": KEY_L, "lapis_gate": KEY_O, "infirmary": KEY_N,
-	"brewery": KEY_V, "ziggurat": KEY_J,
+	"brewery": KEY_V, "ziggurat": KEY_J, "granary": KEY_4, "great_barge": KEY_5,
 }
 
 var sim

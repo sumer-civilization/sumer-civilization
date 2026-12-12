@@ -15,12 +15,20 @@ const NEIGHBORS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0,
 # --- Helpers -------------------------------------------------------------------------------
 
 ## A campaign with the story subsystems switched off and no modifiers: the bare economy.
+## Storage limits, spoilage and upkeep are switched off as well so a test can stock any
+## amount and watch one mechanic at a time (tests/test_economy_storage.gd covers those).
 func _bare_sim(seed_value: int = 7) -> GameSim:
 	var sim := GameSim.new()
 	sim.new_campaign(seed_value)
 	sim.story_enabled = false
 	sim.modifier_sources.clear()
 	sim.refresh_hydrology()
+	sim.balance = sim.balance.duplicate(true)  # never edit the shared ContentDB table
+	sim.balance["storage"]["base"] = {}
+	sim.balance["storage"]["barley_spoilage_per_year"] = 0.0
+	sim.balance["upkeep"]["building_share_per_year"] = 0.0
+	sim.balance["upkeep"]["canal_bitumen_per_tile_year"] = 0.0
+	sim.balance["upkeep"]["sluice_bitumen_per_year"] = 0.0
 	return sim
 
 
@@ -221,9 +229,22 @@ func test_salinity_advances_and_warns() -> void:
 		sim.step_day()
 	var warned := false
 	for n: Array in notices:
-		if String(n[1]).contains("white with salt"):
+		if String(n[1]).contains("ruined by salt"):
 			warned = true
-	check(warned, "salt damage notice")
+	check(warned, "salt ruin notice")
+	# Ruined soil grows only a share of the formula's harvest.
+	var ruined_mult := float(_bal("farming")["ruined_yield_mult"])
+	var fresh := _bare_sim()
+	var twin: BuildingInstance = fresh.buildings_of_type(&"barley_terrace")[0] if not fresh.buildings_of_type(&"barley_terrace").is_empty() else null
+	if twin != null and twin.x == farm.x and twin.y == farm.y:
+		var healthy: float = fresh.Economy.farm_yield(fresh, twin)
+		var rr := twin.rect(twin.definition())
+		for ty in range(rr.position.y, rr.end.y):
+			for tx in range(rr.position.x, rr.end.x):
+				fresh.grid.salinity[BasinGrid.idx(tx, ty)] = float(_bal("farming")["salt_ruined"])
+		var s := float(_bal("farming")["salt_ruined"])
+		check_near(fresh.Economy.farm_yield(fresh, twin), healthy * (1.0 - 0.65 * pow(s, 1.5)) * ruined_mult, 0.02,
+				"ruined soil: formula x ruined_yield_mult")
 
 
 # --- Workforce -----------------------------------------------------------------------------
@@ -674,34 +695,54 @@ func test_quay_silver_and_edubba_insight() -> void:
 
 func test_buy_resource() -> void:
 	var sim := _bare_sim()
-	var prices: Dictionary = _bal("trade")["prices"]
+	var trade := _bal("trade")
+	var prices: Dictionary = trade["prices"]
 	var copper := float(prices["copper"])
 	var tin := float(prices["tin"])
 	var cedar := float(prices["cedar"])
-	_stock(sim, {"silver": 100})
+	var copper_stock := float(trade["bazaar_stock_max"]["copper"])
+	var copper_restock := float(trade["bazaar_restock_per_day"]["copper"])
+	_stock(sim, {"silver": 1000})
 	check_near(sim.market_price(&"copper"), copper)
 	check_near(sim.market_price(&"tin"), tin)
 	check_near(sim.market_price(&"barley"), 0.0, 0.0001, "not traded")
+	check_near(sim.market_stock(&"copper"), copper_stock, 0.0001, "the bazaar starts full")
 	check(not sim.buy_resource(&"copper", 5.0), "no quay, no trade")
 	check(String(sim.can_buy_resource(&"copper", 5.0)["reason"]).contains("Quay"))
 	var quay := _spawn(sim, &"quay")
 	check(quay != null, "a river bank for the quay")
 	if quay == null:
 		return
-	var silver := 100.0
+	var silver := 1000.0
 	check(sim.buy_resource(&"copper", 5.0))
 	silver -= 5.0 * copper
 	check_near(sim.resource(&"copper"), 5.0)
 	check_near(sim.resource(&"silver"), silver)
+	check_near(sim.market_stock(&"copper"), copper_stock - 5.0, 0.0001, "the stall empties")
 	sim.set_modifier_source(&"charts", {"trade_yield_mult": 2.0})
 	check_near(sim.market_price(&"tin"), tin / 2.0, 0.0001, "price / trade_yield_mult")
-	check(sim.buy_resource(&"tin", 10.0))
-	silver -= 10.0 * tin / 2.0
-	check_near(sim.resource(&"tin"), 10.0)
+	check(sim.buy_resource(&"tin", 4.0))
+	silver -= 4.0 * tin / 2.0
+	check_near(sim.resource(&"tin"), 4.0)
 	check_near(sim.resource(&"silver"), silver)
 	sim.remove_modifier_source(&"charts")
-	check(not sim.buy_resource(&"tin", 1000.0), "cannot afford")
-	check(String(sim.can_buy_resource(&"tin", 1000.0)["reason"]).contains("Silver"))
+	# A small stock that refills slowly: the bazaar is a convenience, not a supply line.
+	var too_much: Dictionary = sim.can_buy_resource(&"copper", copper_stock)
+	check(not too_much["ok"] and String(too_much["reason"]).contains("bazaar"), "volume cap: " + String(too_much["reason"]))
+	check(sim.buy_resource(&"copper", copper_stock - 5.0), "the rest of the stock")
+	check(not sim.buy_resource(&"copper", 1.0), "sold out")
+	silver -= (copper_stock - 5.0) * copper
+	for i in 10:
+		sim.step_day()
+	check_near(sim.market_stock(&"copper"), 10.0 * copper_restock, 0.0001, "restocks a little every day")
+	silver = sim.resource(&"silver")
+	check(copper_restock * 360.0 < 60.0, "a year of bazaar copper cannot keep a foundry busy")
+	check(copper > 2.0 and tin > 2.5, "dearer than a voyage (about 1.7 and 2 Silver a unit)")
+	sim.resources[&"silver"] = 1.0
+	check(not sim.buy_resource(&"tin", 5.0), "cannot afford")
+	check(String(sim.can_buy_resource(&"tin", 5.0)["reason"]).contains("Silver"))
+	sim.resources[&"silver"] = 500.0
+	silver = 500.0
 	check(not sim.buy_resource(&"cedar", 1.0), "cedar route closed")
 	sim.flags["cedar_route_open"] = true
 	check(sim.buy_resource(&"cedar", 2.0), "cedar once the route is open")
@@ -711,8 +752,13 @@ func test_buy_resource() -> void:
 	check(not sim.buy_resource(&"copper", 0.0), "nothing to buy")
 	check(not sim.buy_resource(&"barley", 1.0), "barley is not for sale")
 	quay.flooded = true
-	check(not sim.buy_resource(&"copper", 1.0), "a drowned quay cannot trade")
+	check(not sim.buy_resource(&"cedar", 1.0), "a drowned quay cannot trade")
 	check_near(sim.resource(&"silver"), silver, 0.0001, "failed purchases are free")
+	# The stock survives a save.
+	var restored := GameSim.new()
+	restored.from_dict(JSON.parse_string(JSON.stringify(sim.to_dict())))
+	check_near(restored.market_stock(&"cedar"), sim.market_stock(&"cedar"), 0.0001, "bazaar stock is saved")
+	check_near(restored.market_stock(&"copper"), sim.market_stock(&"copper"), 0.0001)
 
 
 func test_brewery_uses_only_surplus_barley() -> void:

@@ -12,7 +12,7 @@ config_version=5
 
 config/name="SUMER: River of Decrees"
 config/description="Singleplayer narrative hydraulic city-builder set in Early Bronze Age Mesopotamia."
-run/main_scene="res://scenes/world_basin.tscn"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.5", "Forward Plus")
 
 [autoload]
@@ -21,6 +21,7 @@ InputActions="*res://scripts/autoload/input_actions.gd"
 SimClock="*res://scripts/autoload/sim_clock.gd"
 CampaignState="*res://scripts/autoload/campaign_state.gd"
 SaveManager="*res://scripts/autoload/save_manager.gd"
+KingList="*res://scripts/autoload/king_list.gd"
 DevCapture="*res://scripts/autoload/dev_capture.gd"
 
 [debug]

@@ -15,7 +15,10 @@ extends RefCounted
 ##   COLOR.r = per-tile random variation, COLOR.g = baked occlusion (1 = open),
 ##   COLOR.a = (material id + 0.5) / 8, see `Mat`.
 ## Canal water quads use euphrates_water.gdshader: UV = tile centre / 64,
-##   UV2 = (0 = canal water, reference surface height).
+##   UV2 = (0 = canal water, reference surface height),
+##   COLOR.rg = 0.5 + 0.5 * direction from the tile centre towards the neighbouring channel the
+##   trench arm leads to ((0.5, 0.5) on the centre cell): the shader turns it into the flow
+##   direction by comparing the water_flow of the two tiles.
 
 const BasinGrid := preload("res://scripts/sim/basin_grid.gd")
 const WorldSpace := preload("res://scripts/world/world_space.gd")
@@ -64,6 +67,7 @@ var _wv := PackedVector3Array()
 var _wn := PackedVector3Array()
 var _wuv := PackedVector2Array()
 var _wuv2 := PackedVector2Array()
+var _wc := PackedColorArray()
 var _wix := PackedInt32Array()
 
 
@@ -99,6 +103,7 @@ func build_chunk(grid: BasinGrid, cx: int, cy: int) -> Dictionary:
 	_wn.clear()
 	_wuv.clear()
 	_wuv2.clear()
+	_wc.clear()
 	_wix.clear()
 	var x0 := cx * CHUNK_SIZE
 	var y0 := cy * CHUNK_SIZE
@@ -125,6 +130,7 @@ func build_chunk(grid: BasinGrid, cx: int, cy: int) -> Dictionary:
 		warrays[Mesh.ARRAY_NORMAL] = _wn
 		warrays[Mesh.ARRAY_TEX_UV] = _wuv
 		warrays[Mesh.ARRAY_TEX_UV2] = _wuv2
+		warrays[Mesh.ARRAY_COLOR] = _wc
 		warrays[Mesh.ARRAY_INDEX] = _wix
 		water.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, warrays)
 	return {"terrain": terrain, "water": water, "triangles": (_ix.size() + _wix.size()) / 3}
@@ -469,10 +475,18 @@ func _emit_canal_water(grid: BasinGrid, x: int, y: int, uv: Vector2) -> void:
 			_wv.append(Vector3(x + b[c + 1], level, y + b[r]))
 			_wv.append(Vector3(x + b[c + 1], level, y + b[r + 1]))
 			_wv.append(Vector3(x + b[c], level, y + b[r + 1]))
+			# Arm cells (1 north, 3 west, 5 east, 7 south) point at their neighbour.
+			var arm := Color(0.5, 0.5, 0.0)
+			match k:
+				1: arm = Color(0.5, 0.0, 0.0)
+				3: arm = Color(0.0, 0.5, 0.0)
+				5: arm = Color(1.0, 0.5, 0.0)
+				7: arm = Color(0.5, 1.0, 0.0)
 			for q in 4:
 				_wn.append(Vector3.UP)
 				_wuv.append(uv)
 				_wuv2.append(ref)
+				_wc.append(arm)
 			_quad_indices(_wix, base)
 	for side in 4:
 		var nx: int = x + _DX[side]
@@ -508,10 +522,12 @@ func _emit_canal_water(grid: BasinGrid, x: int, y: int, uv: Vector2) -> void:
 				_wv.append(Vector3(x + 1.0 - a, level, y + 1.0))
 				_wv.append(Vector3(x + 1.0 - a, other, y + 1.0))
 				_wv.append(Vector3(x + a, other, y + 1.0))
+		var fall := Color(0.5 + 0.5 * _DX[side], 0.5 + 0.5 * _DY[side], 0.0)
 		for q in 4:
 			_wn.append(normal)
 			_wuv.append(uv)
 			_wuv2.append(ref)
+			_wc.append(fall)
 		_quad_indices(_wix, base)
 
 

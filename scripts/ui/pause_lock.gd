@@ -17,10 +17,12 @@ static func acquire(who: Object) -> void:
 	var id := who.get_instance_id()
 	if _holders.has(id):
 		return
+	var clock := _clock()
 	if _holders.is_empty():
-		_restore_paused = SimClock.paused
+		_restore_paused = clock.paused if clock != null else true
 	_holders.append(id)
-	SimClock.set_paused(true)
+	if clock != null:
+		clock.set_paused(true)
 
 
 ## `who` lets go. `restore` = false leaves the clock paused even after the last holder has
@@ -33,8 +35,9 @@ static func release(who: Object, restore: bool = true) -> void:
 	_prune()
 	if not restore:
 		_restore_paused = true
-	if _holders.is_empty():
-		SimClock.set_paused(_restore_paused)
+	var clock := _clock()
+	if _holders.is_empty() and clock != null:
+		clock.set_paused(_restore_paused)
 
 
 ## Drops `who` without touching the clock (the holder is leaving the tree: scene reload).
@@ -55,6 +58,13 @@ static func holds(who: Object) -> bool:
 static func reset() -> void:
 	_holders.clear()
 	_restore_paused = true
+
+
+## The SimClock autoload, looked up by path so this script also compiles where autoload
+## names are unknown (headless `--script` test runs).
+static func _clock() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree.root.get_node_or_null(^"SimClock") if tree != null else null
 
 
 ## Holders that were freed without releasing (scene reloads) no longer count.

@@ -11,6 +11,7 @@ const BuildingInstance := preload("res://scripts/sim/building_instance.gd")
 const ContentDB := preload("res://scripts/sim/content_db.gd")
 const Hydrology := preload("res://scripts/sim/hydrology.gd")
 const Construction := preload("res://scripts/sim/construction.gd")
+const Storage := preload("res://scripts/sim/storage.gd")
 
 const ENDLESS_FOOD_DAYS := 9999.0
 
@@ -24,7 +25,8 @@ static func farm_mode_mult(sim, mode: int) -> float:
 
 ## Barley per day of terrace `b` at full staffing, from the live grid (GDD 3.3):
 ## sum over its tiles of base_yield * mode_mult * yield_factor(moisture, salinity),
-## times barley_yield_mult. Tiles no water reaches (moisture 0) grow nothing.
+## times barley_yield_mult. Tiles no water reaches (moisture 0) grow nothing, and tiles whose
+## salinity has reached balance "salt_ruined" only give `ruined_yield_mult` of that.
 static func farm_yield(sim, b: BuildingInstance) -> float:
 	var def := b.definition()
 	return rect_yield(sim, def, b.rect(def), b.farm_mode)
@@ -37,13 +39,18 @@ static func rect_yield(sim, def: Dictionary, rect: Rect2i, mode: int) -> float:
 	if base <= 0.0 or mode_mult <= 0.0:
 		return 0.0
 	var grid: BasinGrid = sim.grid
+	var farming: Dictionary = sim.balance["farming"]
+	var ruined_at := float(farming["salt_ruined"])
+	var ruined_mult := float(farming.get("ruined_yield_mult", 1.0))
 	var total := 0.0
 	for ty in range(rect.position.y, rect.end.y):
 		for tx in range(rect.position.x, rect.end.x):
 			var i := ty * BasinGrid.SIZE + tx
 			var moisture := grid.moisture[i]
 			if moisture > 0:
-				total += Hydrology.yield_factor(float(moisture), grid.salinity[i])
+				var salt := grid.salinity[i]
+				var factor := Hydrology.yield_factor(float(moisture), salt)
+				total += factor * ruined_mult if salt >= ruined_at else factor
 	return base * mode_mult * total * sim.mod(&"barley_yield_mult")
 
 
@@ -79,11 +86,17 @@ static func salt_ruined_share(sim) -> float:
 
 # --- Daily production ----------------------------------------------------------------------
 
-## Farms and workshops. Resets the daily report; rations and breweries follow in
-## feed_population().
-static func produce(sim) -> void:
+## Clears yesterday's production report. Call first thing in the day: construction, upkeep,
+## production, rations and storage losses all add to it.
+static func begin_day(sim) -> void:
 	sim.day_produced = {}
 	sim.day_consumed = {}
+	sim.day_lost = {}
+	_restock_bazaar(sim)
+
+
+## Farms and workshops; rations and breweries follow in feed_population().
+static func produce(sim) -> void:
 	var strike_mult := float(sim.balance["civic"]["strike_output_mult"]) if sim.is_striking() else 1.0
 	var check_salt: bool = sim.day % 10 == 0
 	var salt_warning := float(sim.balance["farming"]["salt_warning"])
@@ -95,7 +108,10 @@ static func produce(sim) -> void:
 		if def.has("farm"):
 			_gain(sim, "barley", farm_yield(sim, b) * staffing)
 			if check_salt and mean_salinity(sim, b) >= salt_warning:
-				sim.notify_throttled("salt_damage", &"warning", "A barley terrace is turning white with salt.", 360)
+				if mean_salinity(sim, b) >= float(sim.balance["farming"]["salt_ruined"]):
+					sim.notify_throttled("salt_ruin", &"crisis", "A barley terrace is ruined by salt and grows half of what it did. Rest it with Fallow Flush.", 360)
+				else:
+					sim.notify_throttled("salt_damage", &"warning", "A barley terrace is turning white with salt. Switch it to Balanced or Fallow Flush.", 360)
 		elif def.has("produces"):
 			var effort := staffing
 			if def.get("category", "") == "industry":
@@ -189,6 +205,7 @@ static func feed_population(sim) -> void:
 		if hunger < 0.000001:
 			hunger = 0.0
 	sim.hunger = hunger
+	_remember_hunger(sim, bal)
 	_run_breweries(sim, need)
 
 	var pop: int = sim.population
@@ -209,7 +226,9 @@ static func feed_population(sim) -> void:
 		if growing:
 			var refugees: Array = bal["refugees_per_day"]
 			var act_index := clampi(sim.act() - 1, 0, refugees.size() - 1)
-			sim.growth_acc += float(refugees[act_index]) + float(pop) * float(bal["birth_rate"])
+			# Nobody walks to a city known for its famine: only births until it is forgotten.
+			var arriving := 0.0 if (sim.starving or sim.famine_memory > 0.0) else float(refugees[act_index])
+			sim.growth_acc += arriving + float(pop) * float(bal["birth_rate"])
 			var arrivals := mini(int(sim.growth_acc), capacity - pop)
 			sim.growth_acc -= float(arrivals)
 			pop += arrivals
@@ -220,6 +239,25 @@ static func feed_population(sim) -> void:
 		sim.population_changed.emit(pop)
 
 	_food_notices(sim, bal)
+
+
+## Long memories: `famine_memory` gains a day for every hungry day and fades at
+## `famine_memory_decay` per fed day; `want_memory` gains up to a day for every day the stores
+## hold less than the civic "food_worry_days" and fades once they are comfortable again.
+## Both feed civic factors, so a city that stays hungry is deposed instead of lingering.
+static func _remember_hunger(sim, bal: Dictionary) -> void:
+	if sim.population <= 0:
+		return
+	if sim.hunger > 0.0:
+		sim.famine_memory = minf(float(bal.get("famine_memory_cap", 360.0)), sim.famine_memory + 1.0)
+	elif sim.famine_memory > 0.0:
+		sim.famine_memory = maxf(0.0, sim.famine_memory - float(bal.get("famine_memory_decay", 0.25)))
+	var worry := maxf(1.0, float(sim.balance["civic"]["food_worry_days"]))
+	var days := food_days(sim)
+	if days < worry:
+		sim.want_memory = minf(float(bal.get("want_memory_cap", 720.0)), sim.want_memory + 1.0 - days / worry)
+	elif sim.want_memory > 0.0:
+		sim.want_memory = maxf(0.0, sim.want_memory - float(bal.get("want_memory_decay", 1.0)))
 
 
 static func _run_breweries(sim, ration_need_today: float) -> void:
@@ -286,9 +324,11 @@ static func production_report(sim) -> Dictionary:
 
 ## What one building is doing right now, for tooltips / the building panel:
 ## { "status": String, "staffing": float, "workers": int, "slots": int, "builders": int,
-##   "produces": { id: per day }, "consumes": { id: per day }, "capacity": int }
-## status: under_construction | flooded | closed | unstaffed | fallow | dry | no_inputs |
-##         on_strike | upgrading | working | idle
+##   "produces": { id: per day }, "consumes": { id: per day }, "capacity": int,
+##   "storage": { id: amount } (operational buildings that store goods),
+##   "materials_left": { id: amount } (sites that draw materials while they are built) }
+## status: under_construction | no_materials | flooded | closed | unstaffed | fallow | dry |
+##         no_inputs | on_strike | upgrading | working | idle | afloat | launched
 static func building_report(sim, b: BuildingInstance) -> Dictionary:
 	var def := b.definition()
 	var slots := b.job_slots()
@@ -297,11 +337,23 @@ static func building_report(sim, b: BuildingInstance) -> Dictionary:
 		"workers": b.workers, "slots": slots, "builders": b.builders,
 		"produces": {}, "consumes": {}, "capacity": building_capacity(b) if b.is_operational() else 0,
 	}
+	var stored := Storage.building_storage(b)
+	if not stored.is_empty():
+		report["storage"] = stored
 	if not b.is_built():
-		report["status"] = "under_construction"
+		report["status"] = "flooded" if b.flooded else ("no_materials" if b.state.get("stalled", false) else "under_construction")
+		var left := Construction.materials_left(sim, b)
+		if not left.is_empty():
+			report["materials_left"] = left
 		return report
 	if b.flooded:
 		report["status"] = "flooded"
+		return report
+	if b.state.get("launched", false):
+		report["status"] = "launched"
+		return report
+	if b.state.get("afloat", false):
+		report["status"] = "afloat"
 		return report
 	if slots > 0 and sim.get_job_priority(b.type) <= 0:
 		report["status"] = "closed"
@@ -341,7 +393,10 @@ static func building_report(sim, b: BuildingInstance) -> Dictionary:
 	return report
 
 
-# --- Trade (stopgap until expeditions exist) -----------------------------------------------
+# --- Trade: the quay bazaar ----------------------------------------------------------------
+# A convenience, not a supply line: local pedlars sell a little copper, tin and (once the
+# cedar road is open) cedar at well above what a voyage pays, from a small stock that refills
+# slowly (balance "trade": prices, bazaar_stock_max, bazaar_restock_per_day).
 
 ## Silver per unit of `id` at the quay, 0.0 when the good is never for sale.
 static func market_price(sim, id: StringName) -> float:
@@ -349,6 +404,31 @@ static func market_price(sim, id: StringName) -> float:
 	if not prices.has(String(id)):
 		return 0.0
 	return float(prices[String(id)]) / maxf(0.01, sim.mod(&"trade_yield_mult"))
+
+
+## Most the bazaar ever holds of `id` (INF when the good is not rationed).
+static func market_stock_max(sim, id: StringName) -> float:
+	var caps: Dictionary = sim.balance["trade"].get("bazaar_stock_max", {})
+	return float(caps[String(id)]) if caps.has(String(id)) else INF
+
+
+## Units of `id` the bazaar can sell right now.
+static func market_stock(sim, id: StringName) -> float:
+	var cap := market_stock_max(sim, id)
+	if is_inf(cap):
+		return cap
+	return clampf(float(sim.bazaar_stock.get(String(id), cap)), 0.0, cap)
+
+
+static func _restock_bazaar(sim) -> void:
+	var rates: Dictionary = sim.balance["trade"].get("bazaar_restock_per_day", {})
+	for key: String in sim.bazaar_stock.keys():
+		var cap := market_stock_max(sim, StringName(key))
+		var stock := float(sim.bazaar_stock[key]) + float(rates.get(key, 0.0))
+		if stock >= cap - 0.000001:
+			sim.bazaar_stock.erase(key)  # full again: nothing to remember
+		else:
+			sim.bazaar_stock[key] = stock
 
 
 static func has_trade_post(sim) -> bool:
@@ -369,6 +449,9 @@ static func can_buy(sim, id: StringName, amount: float) -> Dictionary:
 	var gate := String(sim.balance["trade"].get("requires_flag", {}).get(String(id), ""))
 	if gate != "" and not sim.flags.get(gate, false):
 		return _fail("No trade route for %s yet." % Construction.resource_name(id))
+	var stock := market_stock(sim, id)
+	if amount > stock + 0.000001:
+		return _fail("The bazaar has only %d %s to sell. Pedlars restock slowly: send a voyage for more." % [int(floor(stock)), Construction.resource_name(id)])
 	var cost := price * amount
 	if sim.resource(&"silver") < cost - 0.000001:
 		return _fail("Not enough Silver (need %d)." % int(ceilf(cost)))
@@ -379,6 +462,9 @@ static func buy(sim, id: StringName, amount: float) -> bool:
 	if not can_buy(sim, id, amount)["ok"]:
 		return false
 	var cost := market_price(sim, id) * amount
+	var stock := market_stock(sim, id)
+	if not is_inf(stock):
+		sim.bazaar_stock[String(id)] = maxf(0.0, stock - amount)
 	sim.resources[&"silver"] = maxf(0.0, sim.resource(&"silver") - cost)
 	sim.resources[id] = sim.resource(id) + amount
 	sim.resources_changed.emit()

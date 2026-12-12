@@ -2,7 +2,7 @@ extends RefCounted
 ## Workforce allocation. Static functions operating on a GameSim (`sim` is typed loosely to
 ## avoid a cyclic preload).
 ##
-## A share of the population works. Workers fill the job slots of operational buildings by
+## A share of the population works (soldiers excepted). Workers fill the job slots of operational buildings by
 ## job priority (3 first, 0 = closed) and then by building id; whoever is left over builds.
 ## While construction sites exist a small crew is held back from the jobs so building never
 ## stalls completely.
@@ -11,8 +11,19 @@ const BuildingInstance := preload("res://scripts/sim/building_instance.gd")
 const ContentDB := preload("res://scripts/sim/content_db.gd")
 
 
+## Citizens of working age who are free to work: the working share of the population less
+## everyone under arms (soldiers eat but hold no job).
 static func total(sim) -> int:
-	return int(floor(float(sim.population) * float(sim.balance["workforce"]["share"])))
+	var workers := int(floor(float(sim.population) * float(sim.balance["workforce"]["share"])))
+	return maxi(0, workers - soldiers(sim))
+
+
+## Citizens serving in the army (0 while the military subsystem keeps no roster).
+static func soldiers(sim) -> int:
+	var military: Variant = sim.get("military")
+	if military == null or not military.has_method(&"soldiers_total"):
+		return 0
+	return maxi(0, int(military.soldiers_total()))
 
 
 ## Priority (0..3) of a building type: the player's setting, else the data default.

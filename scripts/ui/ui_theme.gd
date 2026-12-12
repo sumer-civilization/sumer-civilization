@@ -315,12 +315,12 @@ static func _build() -> Theme:
 	t.set_color(&"font_pressed_color", &"DangerButton", Color("#F0B9AC"))
 
 	# Large title-screen entries
-	_variation(t, &"MenuButton", &"Button")
-	_button(t, &"MenuButton", Color(BASALT, 0.72), Color(GOLD_DIM, 0.55), 18.0, 9.0)
-	t.set_stylebox(&"hover", &"MenuButton", flat(Color(GOLD_WASH, 0.92), GOLD, 1, 2, 18.0, 9.0))
-	t.set_stylebox(&"focus", &"MenuButton", focus_style(GOLD, 2))
-	t.set_font(&"font", &"MenuButton", display(600))
-	t.set_font_size(&"font_size", &"MenuButton", 19)
+	_variation(t, &"TitleButton", &"Button")
+	_button(t, &"TitleButton", Color(BASALT, 0.72), Color(GOLD_DIM, 0.55), 18.0, 9.0)
+	t.set_stylebox(&"hover", &"TitleButton", flat(Color(GOLD_WASH, 0.92), GOLD, 1, 2, 18.0, 9.0))
+	t.set_stylebox(&"focus", &"TitleButton", focus_style(GOLD, 2))
+	t.set_font(&"font", &"TitleButton", display(600))
+	t.set_font_size(&"font_size", &"TitleButton", 19)
 
 	# Buttons pressed into clay (book pages, tablets)
 	_variation(t, &"ClayButton", &"Button")

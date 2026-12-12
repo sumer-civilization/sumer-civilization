@@ -207,7 +207,8 @@ static func quay(_level: int = 1, _variant: int = 0, _state: StringName = &"") -
 
 
 ## Reed barge (prop, floats beside the quay): bitumen-sealed hull, upturned reed prow and
-## stern, cargo amidships. 22 long (X) x 8 wide; the waterline is one voxel above y = 0.
+## stern, cargo amidships. 22 long (X, bow at -X) x 8 wide; the waterline is one voxel above
+## y = 0. Variants 0 / 1 differ in cargo; 2 / 3 are the same boats with a crew aboard.
 static func barge(_level: int = 1, variant: int = 0, _state: StringName = &"") -> VoxelModel:
 	var m := VoxelModel.new(22, 12, 8)
 	# hull: three stacked ellipses, hollowed deck
@@ -238,4 +239,16 @@ static func barge(_level: int = 1, variant: int = 0, _state: StringName = &"") -
 	# steering oar
 	m.box(17, 3, 6, 1, 3, 1, P.TRUNK_DARK)
 	m.box(18, 2, 7, 3, 1, 1, P.TRUNK)
+	if variant >= 2:
+		# crew (river traffic): a punter standing aft with his pole, a boy squatting in the bow
+		m.box(16, 3, 2, 2, 2, 1, P.MUD_DARK)
+		m.box(16, 3, 4, 2, 2, 1, P.MUD_DARK)
+		m.box(16, 5, 2, 2, 3, 3, P.CLOTH_OCHRE if variant == 2 else P.PLASTER)
+		m.box(16, 8, 2, 2, 1, 3, P.MUD_DARK)
+		m.box(16, 9, 2, 2, 1, 3, P.BITUMEN)
+		m.box(15, 6, 1, 1, 1, 2, P.MUD_DARK)
+		m.box(14, 1, 1, 1, 11, 1, P.TRUNK)
+		m.box(3, 3, 3, 2, 2, 2, P.PLASTER_SHADE if variant == 2 else P.CLOTH_OCHRE)
+		m.box(3, 5, 3, 2, 1, 2, P.MUD_DARK)
+		m.box(3, 6, 3, 2, 1, 2, P.BITUMEN)
 	return m

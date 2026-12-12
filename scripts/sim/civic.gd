@@ -37,6 +37,15 @@ static func factors(sim) -> Array:
 			_add_scaled(out, "Granaries running low", table["food_scarce"], 1.0 - days / maxf(1.0, worry))
 		if sim.hunger > 0.0:
 			_add_scaled(out, "Famine", table["famine"], minf(1.0, sim.hunger * 2.0))
+		# Hunger is remembered: the longer it lasts (and the longer the stores stay thin),
+		# the angrier the city, until the ruler is driven out.
+		var pop_bal: Dictionary = sim.balance["population"]
+		if sim.famine_memory > 0.0 and table.has("famine_memory"):
+			var cap := maxf(1.0, float(pop_bal.get("famine_memory_cap", 360.0)))
+			_add_scaled(out, "The famine is not forgotten", table["famine_memory"], minf(1.0, sim.famine_memory / cap))
+		if sim.want_memory > 0.0 and table.has("want_memory"):
+			var cap := maxf(1.0, float(pop_bal.get("want_memory_cap", 720.0)))
+			_add_scaled(out, "Seasons of want", table["want_memory"], minf(1.0, sim.want_memory / cap))
 
 	# Housing.
 	if sim.population > 0:
@@ -54,6 +63,12 @@ static func factors(sim) -> Array:
 	var salt := Economy.salt_ruined_share(sim)
 	if salt > 0.0:
 		_add_scaled(out, "Salt-ruined farmland", table["salt"], salt)
+
+	if sim.disrepair > 0.02 and table.has("disrepair"):
+		_add_scaled(out, "Crumbling walls", table["disrepair"], sim.disrepair)
+	if sim.army_unpaid_days > 0 and table.has("army_unpaid"):
+		var grace := maxf(1.0, float(sim.balance.get("upkeep", {}).get("army_grace_days", 10)))
+		_add_scaled(out, "Unpaid soldiers", table["army_unpaid"], minf(1.0, float(sim.army_unpaid_days) / (grace * 2.0)))
 
 	var tiers := ziggurat_strength(sim)
 	if tiers > 0.0:
@@ -81,12 +96,20 @@ static func factors(sim) -> Array:
 
 ## Where the meters are heading: { "devotion": float, "unrest": float }, both 0..100.
 static func targets(sim) -> Dictionary:
+	var raw := raw_targets(sim)
+	return {"devotion": clampf(float(raw["devotion"]), 0.0, 100.0), "unrest": clampf(float(raw["unrest"]), 0.0, 100.0)}
+
+
+## The plain sum of all factors, which may lie outside 0..100. The meters drift toward this
+## (and stop at their limits), so a city with grievances far beyond 100 reaches the
+## ultimatum quickly instead of creeping up to it.
+static func raw_targets(sim) -> Dictionary:
 	var devotion := 0.0
 	var unrest := 0.0
 	for factor: Dictionary in factors(sim):
 		devotion += float(factor["devotion"])
 		unrest += float(factor["unrest"])
-	return {"devotion": clampf(devotion, 0.0, 100.0), "unrest": clampf(unrest, 0.0, 100.0)}
+	return {"devotion": devotion, "unrest": unrest}
 
 
 ## Completed ziggurat tiers weighted by how well its priesthood is staffed (half the effect
@@ -113,7 +136,7 @@ static func flooded_share(sim) -> float:
 ## One day of drift toward the targets, strike notices.
 static func step(sim) -> void:
 	var bal: Dictionary = sim.balance["civic"]
-	var target := targets(sim)
+	var target := raw_targets(sim)
 	var min_step := float(bal["min_step"])
 	sim.devotion = _drift(sim.devotion, float(target["devotion"]), float(bal["devotion_rise_rate"]),
 			float(bal["devotion_fall_rate"]), min_step, sim.mod(&"devotion_gain_mult"))
@@ -135,6 +158,10 @@ static func check_defeat(sim) -> void:
 		sim.end_campaign(&"defeat_famine")
 		return
 	var limit := int(sim.balance["civic"]["ultimatum_days"])
+	if sim.flags.get("ark_launched", false):
+		# The people are aboard the Great Barge: nobody is left to storm the palace.
+		sim.unrest_ultimatum_days = 0
+		return
 	if sim.unrest >= 99.95:
 		sim.unrest_ultimatum_days += 1
 		if sim.unrest_ultimatum_days == 1:

@@ -1,7 +1,10 @@
 extends RefCounted
-## Stand-in for the 4-phase combat system: resolves a raid on the city with a deterministic
-## formula from rampart / gate counts, the bronze in the armoury, the citizen levy and story
-## flags. Used through the `"raid": { ... }` effects extension (see conditions.gd).
+## Raids on the city fought from story content, through the `"raid": { ... }` effects extension
+## (see conditions.gd). When the sim has a military system (sim.military, GDD 3.5) the raid is a
+## real four-phase battle: military.defend_raid() fields the garrison, the citizen levy, the
+## ramparts and gates against a host of the spec's strength, and this script only hands the
+## spec over and returns the result under the keys content has always read. Without one, the
+## old deterministic formula below decides.
 ##
 ## Raid spec (all numbers are data, defaults in brackets):
 ## {
@@ -20,12 +23,38 @@ extends RefCounted
 ##   "chronicle_won": "...{dead}...{spoils}...", "chronicle_lost": "...{dead}...{barley}...",
 ##   "notice_won": "...", "notice_lost": "..."
 ## }
-## Walls are multiplied by `rampart_defense_mult`, bronze by `phalanx_defense_mult`, spoils by
-## `raid_spoils_mult`. ratio = defense / strength; the city holds when ratio >= 1.
+## With the military system: `defense.base`, the armoury bronze (`per_bronze`, `bronze_cap`,
+## x `phalanx_defense_mult`) and `defense_flags` join the defenders as flat strength; walls and
+## citizens are counted by the military itself (its own diminishing-returns wall curve and
+## emergency levy), so per_rampart / per_gate / per_citizen and `victory.population` are not
+## used, and the dead are the battle's real casualties plus, on a defeat, `loss.population`.
+## Templates may also use {wounded} and {enemy_dead}.
+## Old formula: walls are multiplied by `rampart_defense_mult`, bronze by `phalanx_defense_mult`,
+## spoils by `raid_spoils_mult`. ratio = defense / strength; the city holds when ratio >= 1.
+
+
+## The sim's military system when it can fight raids, else null.
+static func _military(sim) -> Variant:
+	var military: Variant = sim.get("military")
+	if military != null and military.has_method("defend_raid") and military.has_method("assess_raid"):
+		return military
+	return null
 
 
 ## Defense and strength as the formula sees them now (no side effects). The UI can show this.
 static func assess(sim, spec: Dictionary) -> Dictionary:
+	var military: Variant = _military(sim)
+	if military != null:
+		var seen: Dictionary = military.assess_raid(sim, spec)
+		return {
+			"defense": seen["defense"], "strength": seen["strength"], "ratio": seen["ratio"],
+			"ramparts": seen["ramparts"], "gates": seen["gates"], "bronze_counted": seen["bronze_counted"],
+		}
+	return _assess_by_formula(sim, spec)
+
+
+## The old stand-in formula (see the header): no military involved.
+static func _assess_by_formula(sim, spec: Dictionary) -> Dictionary:
 	var d: Dictionary = spec.get("defense", {})
 	var ramparts := _count(sim, spec.get("rampart_types", ["rampart"]))
 	var gates := _count(sim, spec.get("gate_types", ["lapis_gate"]))
@@ -50,9 +79,31 @@ static func assess(sim, spec: Dictionary) -> Dictionary:
 
 
 ## Fights the raid: applies losses or spoils, sets the result flag, writes the chronicle line
-## and a notice. Returns { won, defense, strength, ratio, dead, lost: { id: amount }, spoils, text }.
+## and a notice. Returns { won, defense, strength, ratio, dead, lost: { id: amount }, spoils, text }
+## (plus ramparts, gates, bronze_counted; with the military system also wounded and the full
+## battle `report`).
 static func resolve(sim, spec: Dictionary) -> Dictionary:
-	var result := assess(sim, spec)
+	var military: Variant = _military(sim)
+	if military != null:
+		var answer: Variant = military.defend_raid(sim, spec)
+		# A military that fought the battle reports all of this; one that did not (a stub)
+		# leaves the raid to the formula below.
+		if answer is Dictionary and answer.has_all(["won", "ratio", "defense", "strength", "text"]):
+			var report: Dictionary = answer
+			return {
+				"won": report["won"], "defense": report["defense"], "strength": report["strength"],
+				"ratio": report["ratio"], "dead": report.get("dead", 0), "lost": report.get("lost", {}),
+				"spoils": report.get("spoils", 0), "text": report["text"],
+				"ramparts": report.get("ramparts", 0), "gates": report.get("gates", 0),
+				"bronze_counted": report.get("bronze_counted", 0.0), "wounded": report.get("wounded", 0),
+				"report": report,
+			}
+	return _resolve_by_formula(sim, spec)
+
+
+## The old stand-in: decides the raid with the formula in the header and applies the outcome.
+static func _resolve_by_formula(sim, spec: Dictionary) -> Dictionary:
+	var result := _assess_by_formula(sim, spec)
 	var ratio: float = result["ratio"]
 	var won := ratio >= 1.0
 	var population := int(sim.population)

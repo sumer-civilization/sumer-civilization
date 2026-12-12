@@ -1,0 +1,168 @@
+{
+	"units": [
+		{
+			"id": "levy", "name": "Reed-Shield Levy", "sumerian": "Erin", "class": "infantry",
+			"role": "Fast, cheap militia. Strong in the marshes, runs down skirmishers and sappers, breaks against a shield-wall or a cart charge.",
+			"men": 1,
+			"stats": { "attack": 0.9, "defence": 1.0, "ranged": 0.1, "shock": 0, "siege": 0 },
+			"cost": { "barley": 4 },
+			"upkeep": { "barley": 0.02 },
+			"training_days": 5,
+			"requires": {},
+			"terrain": { "marsh": 1.3 },
+			"counters": ["archer", "sapper"]
+		},
+		{
+			"id": "phalanx", "name": "Phalanx Spearman", "sumerian": "Shukergallum", "class": "infantry",
+			"role": "Heavy bronze shield-wall and anchor of the city's defence. Blunts Battle-Carts head-on when it is at least 35% of the line; slow under arrows.",
+			"men": 1,
+			"stats": { "attack": 2.0, "defence": 2.6, "ranged": 0, "shock": 0, "siege": 0 },
+			"cost": { "bronze": 2, "barley": 6 },
+			"upkeep": { "barley": 0.03, "silver": 0.008 },
+			"training_days": 30,
+			"requires": {
+				"techs": ["close_order_phalanx_drill"],
+				"buildings_any": ["lapis_gate", "rampart"],
+				"building_reason": "Soldiers muster at the city gates: build a Rampart or a Lapis Gate first."
+			},
+			"terrain": { "marsh": 0.9 },
+			"counters": ["levy", "citizen_levy", "battle_cart"],
+			"shield_wall": true,
+			"modifiers": { "defence": "phalanx_defense_mult" }
+		},
+		{
+			"id": "archer", "name": "Slinger & Composite Archer", "sumerian": "Pan-gal", "class": "ranged",
+			"role": "Volley specialist of the first phase. Shreds slow infantry, best of all from a rampart; helpless when caught by carts or a rushing levy.",
+			"men": 1,
+			"stats": { "attack": 0.7, "defence": 0.8, "ranged": 1.2, "shock": 0, "siege": 0 },
+			"cost": { "silver": 2, "barley": 5 },
+			"upkeep": { "barley": 0.025, "silver": 0.006 },
+			"training_days": 20,
+			"requires": {
+				"techs": ["copper_spearheads"],
+				"buildings_any": ["lapis_gate", "rampart"],
+				"building_reason": "Soldiers muster at the city gates: build a Rampart or a Lapis Gate first."
+			},
+			"terrain": {},
+			"counters": ["phalanx"]
+		},
+		{
+			"id": "battle_cart", "name": "Kunga Battle-Cart", "sumerian": "Gish-gigir", "class": "shock",
+			"role": "Four-wheeled heavy chariot drawn by kunga hybrids. Shatters open-plain flanks in the shock phase; bogged down in marsh (-40%) and blunted by a shield-wall.",
+			"men": 2,
+			"stats": { "attack": 3.0, "defence": 2.0, "ranged": 0.5, "shock": 4.0, "siege": 0 },
+			"cost": { "bronze": 4, "cedar": 3, "silver": 6, "barley": 10 },
+			"upkeep": { "barley": 0.08, "silver": 0.03 },
+			"training_days": 45,
+			"requires": {
+				"techs": ["kunga_hybrid_breeding"],
+				"buildings_any": ["lapis_gate", "rampart"],
+				"building_reason": "Soldiers muster at the city gates: build a Rampart or a Lapis Gate first."
+			},
+			"terrain": { "marsh": 0.6 },
+			"counters": ["levy", "citizen_levy", "archer", "sapper"]
+		},
+		{
+			"id": "war_barge", "name": "River War-Barge", "sumerian": "Magur", "class": "naval",
+			"role": "Fast Euphrates assault and escort craft with a crew of six. Protects the Dilmun lanes and rules any fight on the river; of little use on dry land.",
+			"men": 6,
+			"stats": { "attack": 6.0, "defence": 6.0, "ranged": 2.5, "shock": 1.5, "siege": 0 },
+			"cost": { "cedar": 8, "bitumen": 10, "silver": 8, "barley": 15 },
+			"upkeep": { "barley": 0.12, "silver": 0.05 },
+			"training_days": 40,
+			"requires": {
+				"buildings_any": ["quay"],
+				"building_reason": "War-barges are laid down at a River Quay: build one on the Euphrates first."
+			},
+			"terrain": { "river": 1.5, "marsh": 0.9, "plain": 0.5 },
+			"counters": ["sapper"]
+		},
+		{
+			"id": "sapper", "name": "Sapper & Siege Ram", "sumerian": "Gish-gid", "class": "siege",
+			"role": "A bronze-headed ram under bitumen-soaked hide shields and the three men who serve it. Breaches rival walls on expeditions; weak in open battle.",
+			"men": 3,
+			"stats": { "attack": 1.5, "defence": 1.5, "ranged": 0, "shock": 0, "siege": 6.0 },
+			"cost": { "bronze": 2, "bitumen": 4, "mudbrick": 6, "barley": 8 },
+			"upkeep": { "barley": 0.06, "silver": 0.015 },
+			"training_days": 30,
+			"requires": {
+				"techs": ["tin_bronze_alloying"],
+				"buildings_any": ["lapis_gate", "rampart"],
+				"building_reason": "Soldiers muster at the city gates: build a Rampart or a Lapis Gate first."
+			},
+			"terrain": { "marsh": 0.8 },
+			"counters": []
+		},
+		{
+			"id": "retinue", "name": "Sacred Temple Retinue", "sumerian": "Lugal-kur", "class": "elite",
+			"role": "Patron-blessed elite guard sworn before the god's stele. The match of any line troops and vital against the mythic terrors of the frontier.",
+			"men": 1,
+			"stats": { "attack": 4.2, "defence": 4.2, "ranged": 0.3, "shock": 0, "siege": 0.5 },
+			"cost": { "bronze": 5, "silver": 10, "barley": 8 },
+			"upkeep": { "barley": 0.04, "silver": 0.025 },
+			"training_days": 60,
+			"requires": {
+				"techs": ["votive_battle_steles"],
+				"buildings_any": ["lapis_gate", "rampart"],
+				"building_reason": "Soldiers muster at the city gates: build a Rampart or a Lapis Gate first.",
+				"min_devotion": 60
+			},
+			"terrain": {},
+			"counters": ["levy", "citizen_levy", "sapper"],
+			"modifiers": { "all": "hero_power_mult" }
+		}
+	],
+	"emergency_levy": {
+		"id": "citizen_levy", "name": "Citizen Levy", "sumerian": "Erin-tur", "class": "infantry",
+		"role": "Untrained citizens handed spears when the horns sound. They fight only on their own walls and go home afterwards.",
+		"men": 1,
+		"stats": { "attack": 0.4, "defence": 0.5, "ranged": 0.05, "shock": 0, "siege": 0 },
+		"terrain": {},
+		"counters": []
+	},
+	"army": {
+		"max_share": 0.25,
+		"emergency_levy_share": 0.15,
+		"rampart_types": ["rampart"],
+		"gate_types": ["lapis_gate"]
+	},
+	"wounded": {
+		"recovery_days": 45,
+		"infirmary_speedup": 2.0,
+		"death_days": 90
+	},
+	"combat": {
+		"fortune": 0.05,
+		"volley_cap": 0.15,
+		"shock_cap": 0.2,
+		"shock_blunted": 0.4,
+		"shock_exposed_factor": 0.5,
+		"gate_weight": 3,
+		"cover_scale": 48,
+		"tower_volley": 24,
+		"rampart_archer_bonus": 0.5,
+		"wall_volley_block": 0.5,
+		"wall_shock_block": 0.75,
+		"wall_bonus": 0.6,
+		"wall_power": 75,
+		"wall_manning_per_rating": 0.3,
+		"wall_hp_per_rating": 1.5,
+		"breach_max": 0.8,
+		"clash_loss_weight": 0.5,
+		"rout_loss_share": 0.35
+	},
+	"raid": {
+		"mix": { "levy": 0.35, "phalanx": 0.25, "archer": 0.2, "battle_cart": 0.2 },
+		"spoils_per_strength": 0.4,
+		"victory": { "devotion": 4, "unrest": -3 },
+		"loss": {
+			"resources": { "barley": 0.3, "silver": 0.4, "bronze": 0.3 },
+			"population": 0.12, "unrest": 15, "devotion": -6
+		},
+		"min_severity": 0.25,
+		"chronicle_won": "{name} were thrown back from the walls. {dead} of the city's people fell and {wounded} were carried to the Temple Infirmary; {spoils} shekels of silver were stripped from the enemy dead.",
+		"chronicle_lost": "{name} broke into the city. {dead} citizens died or were led away, and the storehouses were plundered.",
+		"notice_won": "The city held against {name}: {spoils} Silver taken in spoils.",
+		"notice_lost": "{name} have broken in: {dead} citizens are lost and the storehouses are plundered."
+	}
+}

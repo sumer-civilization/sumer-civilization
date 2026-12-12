@@ -15,7 +15,10 @@ func test_calendar() -> void:
 	check_eq(sim.year(), 1)
 	check_eq(sim.act(), 1)
 	for i in GameSim.DAYS_PER_YEAR * 8:
+		if i % 30 == 0:
+			sim.resources[&"barley"] = 400.0  # an idle ruler is deposed long before Act II: keep the town fed
 		sim.step_day()
+	check_eq(sim.outcome, &"", "a fed town keeps its ruler")
 	check_eq(sim.year(), 9)
 	check_eq(sim.act(), 2)
 

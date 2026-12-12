@@ -159,7 +159,7 @@ func test_dock_covers_all_buildings_with_unique_free_hotkeys() -> void:
 		check(not taken.has(key), "building %s key collides with %s" % [id, taken.get(key, "")])
 		check(not mine.has(key), "building %s key is used twice" % id)
 		mine[key] = true
-	check_eq(ContentDB.building_ids().size(), 12, "twelve buildings in the data")
+	check(ContentDB.building_ids().size() >= 12, "the twelve founding buildings are in the data")
 	for id in ContentDB.building_ids():
 		var category := String(ContentDB.building(id).get("category", ""))
 		check(UIText.category_label(category) != "", "category label for %s" % id)

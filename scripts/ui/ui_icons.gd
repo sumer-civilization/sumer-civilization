@@ -48,7 +48,7 @@ const IDS: Array[StringName] = [
 	&"pause", &"close", &"info", &"good", &"warning", &"crisis",
 	&"inspect", &"canal", &"sluice", &"fill", &"farm", &"demolish",
 	&"ziggurat", &"barley_terrace", &"house", &"kiln", &"reed_yard", &"foundry", &"quay",
-	&"edubba", &"rampart", &"lapis_gate", &"infirmary", &"brewery",
+	&"edubba", &"rampart", &"lapis_gate", &"infirmary", &"brewery", &"granary", &"great_barge",
 	&"decree", &"chronicle", &"menu", &"act", &"event", &"omen", &"ending", &"petition", &"battle",
 	&"lock", &"check", &"seal", &"drought", &"deluge", &"storm", &"crown",
 	&"deity_enki", &"deity_inanna", &"deity_enlil", &"deity_utu", &"deity_nanna", &"deity_ningirsu",
@@ -153,6 +153,10 @@ static func _dispatch(ci: CanvasItem, id: StringName, color: Color) -> void:
 			_infirmary(ci)
 		&"brewery":
 			_brewery(ci)
+		&"granary":
+			_granary(ci)
+		&"great_barge":
+			_great_barge(ci)
 		&"decree":
 			_decree(ci)
 		&"chronicle":
@@ -545,6 +549,35 @@ static func _quay(ci: CanvasItem) -> void:
 	_poly(ci, [Vector2(1.5, 14), Vector2(22.5, 14), Vector2(18.5, 19.5), Vector2(5.5, 19.5)], C_WOOD)
 	_line(ci, Vector2(1.5, 14), Vector2(22.5, 14), C_WOOD_DARK, 1.2)
 	_wave(ci, 21.6, C_WATER, 1.5, 1.5, 22.5)
+
+
+## Two raised brick silos with a heap of barley at the hatch.
+static func _granary(ci: CanvasItem) -> void:
+	for i in 2:
+		var x := 2.5 + i * 10.0
+		_poly(ci, [
+			Vector2(x, 21.5), Vector2(x, 11.5), Vector2(x + 1.6, 7.6), Vector2(x + 4.5, 5.8),
+			Vector2(x + 7.4, 7.6), Vector2(x + 9.0, 11.5), Vector2(x + 9.0, 21.5),
+		], C_BRICK if i == 0 else C_BRICK_LIGHT)
+		_line(ci, Vector2(x, 14.2), Vector2(x + 9.0, 14.2), C_BRICK_DARK, 0.9)
+		_line(ci, Vector2(x, 17.8), Vector2(x + 9.0, 17.8), C_BRICK_DARK, 0.9)
+		_rect(ci, x + 3.2, 9.2, 2.6, 2.6, C_DOOR)
+	_poly(ci, [Vector2(7.5, 21.5), Vector2(12, 16.6), Vector2(16.5, 21.5)], C_GRAIN)
+	_line(ci, Vector2(1.5, 21.6), Vector2(22.5, 21.6), C_BRICK_DARK, 1.2)
+
+
+## The Great Barge: a deep pitched hull with a reed cabin, riding the flood.
+static func _great_barge(ci: CanvasItem) -> void:
+	_rect(ci, 7.5, 5.2, 9.0, 5.4, C_TABLET)
+	_poly(ci, [Vector2(6.3, 5.4), Vector2(12, 2.2), Vector2(17.7, 5.4)], C_STEM)
+	_rect(ci, 10.8, 7.0, 2.4, 3.6, C_DOOR)
+	_poly(ci, [
+		Vector2(1.2, 10.2), Vector2(3.4, 8.4), Vector2(5.0, 10.6), Vector2(19.0, 10.6), Vector2(20.6, 8.4),
+		Vector2(22.8, 10.2), Vector2(19.6, 18.6), Vector2(4.4, 18.6),
+	], C_PITCH)
+	_line(ci, Vector2(3.6, 12.6), Vector2(20.4, 12.6), C_PITCH_EDGE, 1.0)
+	_line(ci, Vector2(4.6, 15.4), Vector2(19.4, 15.4), C_WOOD, 0.9)
+	_wave(ci, 21.2, C_LAPIS, 1.5, 1.5, 22.5)
 
 
 static func _edubba(ci: CanvasItem) -> void:

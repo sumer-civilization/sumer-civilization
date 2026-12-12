@@ -19,12 +19,18 @@ const Workforce := preload("res://scripts/sim/workforce.gd")
 const Construction := preload("res://scripts/sim/construction.gd")
 const Economy := preload("res://scripts/sim/economy.gd")
 const Civic := preload("res://scripts/sim/civic.gd")
+const Storage := preload("res://scripts/sim/storage.gd")
+const Upkeep := preload("res://scripts/sim/economy_upkeep.gd")
+const Advice := preload("res://scripts/sim/economy_advice.gd")
+const Ark := preload("res://scripts/sim/ark.gd")
 
 ## Daily step order (step_day): story subsystems -> river level -> hydrology refresh when
-## the level moved -> salinity -> construction -> workforce -> production / consumption ->
-## population -> civic meters -> flooding of buildings -> defeat checks -> signals.
-## The economy lives in helper scripts (workforce.gd, construction.gd, economy.gd, civic.gd);
-## tuning numbers in data/balance.json and data/buildings.json.
+## the level moved -> salinity -> construction -> workforce -> production -> upkeep ->
+## rations and population -> storage losses -> civic meters -> flooding of buildings ->
+## defeat checks -> signals.
+## The economy lives in helper scripts (workforce.gd, construction.gd, economy.gd,
+## economy_upkeep.gd, storage.gd, civic.gd, ark.gd, economy_advice.gd); tuning numbers in
+## data/balance.json and data/buildings.json.
 
 const DAYS_PER_YEAR := 360
 const CAMPAIGN_YEARS := 40
@@ -103,7 +109,16 @@ var growth_acc: float = 0.0         ## fractional citizens waiting to arrive
 var death_acc: float = 0.0          ## fractional starvation deaths
 var rates: Dictionary = {}          ## resource id -> smoothed net change per day
 var day_produced: Dictionary = {}   ## resource id -> amount produced during the last day
-var day_consumed: Dictionary = {}   ## resource id -> amount consumed during the last day
+var day_consumed: Dictionary = {}   ## resource id -> amount consumed during the last day (upkeep and losses included)
+var day_lost: Dictionary = {}       ## resource id -> part of day_consumed that spoiled or overflowed the stores
+var famine_memory: float = 0.0      ## hungry days remembered (fades slowly; see Economy._remember_hunger)
+var want_memory: float = 0.0        ## days of thin stores remembered
+var bazaar_stock: Dictionary = {}   ## resource id -> units left at the quay bazaar (missing = full)
+
+# Upkeep (economy_upkeep.gd).
+var disrepair: float = 0.0          ## 0..1, buildings going without mudbrick repairs
+var canal_disrepair: float = 0.0    ## 0..1, canals going without bitumen
+var army_unpaid_days: int = 0       ## days the army went without full pay and rations
 
 # Civic.
 var unrest_ultimatum_days: int = 0  ## consecutive days at Unrest 100 (defeat at balance "ultimatum_days")
@@ -169,6 +184,13 @@ func _reset_state() -> void:
 	rates = {}
 	day_produced = {}
 	day_consumed = {}
+	day_lost = {}
+	famine_memory = 0.0
+	want_memory = 0.0
+	bazaar_stock = {}
+	disrepair = 0.0
+	canal_disrepair = 0.0
+	army_unpaid_days = 0
 	unrest_ultimatum_days = 0
 	strike_active = false
 	notice_days = {}
@@ -194,6 +216,7 @@ func step_day() -> void:
 	var prev_year := year()
 	var prev_act := act()
 	day += 1
+	Economy.begin_day(self)
 	if story_enabled:
 		for system in _subsystems():
 			system.on_day(self)
@@ -201,7 +224,10 @@ func step_day() -> void:
 	_step_construction()
 	reallocate_workforce()
 	Economy.produce(self)
+	Upkeep.step(self)
 	Economy.feed_population(self)
+	Storage.step(self)
+	Ark.on_day(self)
 	Economy.finish_day(self)
 	Civic.step(self)
 	_step_flooding()
@@ -330,6 +356,7 @@ func spend(cost: Dictionary) -> bool:
 ##   "notice": "text", "chronicle": "text"
 ## }
 func apply_effects(effects: Dictionary) -> void:
+	effects = Ark.filter_effects(self, effects)
 	var res: Dictionary = effects.get("resources", {})
 	for id in res:
 		resources[StringName(id)] = maxf(0.0, resource(StringName(id)) + float(res[id]))
@@ -399,6 +426,11 @@ func check_placement(type: StringName, x: int, y: int, rot: int = 0, check_cost:
 		return _fail("Unknown building.")
 	var size := BuildingInstance.rotated_footprint(def, rot)
 	var placement: Dictionary = def.get("placement", {})
+	var gate := String(placement.get("requires_flag", ""))
+	if gate != "" and not flags.get(gate, false):
+		return _fail(String(placement.get("requires_text", "Not available yet.")))
+	if type == Ark.TYPE and Ark.is_launched(self):
+		return _fail("The Great Barge is already afloat.")
 	var base_elev := -1
 	var touches_river := false
 	var irrigated := false
@@ -442,6 +474,47 @@ func check_placement(type: StringName, x: int, y: int, rot: int = 0, check_cost:
 ## Cost of placing `type` after modifiers: { resource id: amount }.
 func building_cost(type: StringName) -> Dictionary:
 	return Construction.building_cost(self, type)
+
+
+## Materials the builders of `type` draw from the stores while it rises, after modifiers
+## ({} for ordinary buildings; the Great Barge needs Sacred Cedar and Bitumen).
+func building_materials(type: StringName) -> Dictionary:
+	return Construction.building_materials(self, type)
+
+
+## "" when the site is sound, else a player-facing caution for a placement that is allowed
+## but unwise: a ziggurat below elevation 3, anything on ground the Deluge takes early, a
+## Great Barge slip the water reaches too soon or too late, a terrace on salty soil.
+func placement_warning(type: StringName, x: int, y: int, rot: int = 0) -> String:
+	return Advice.placement_warning(self, type, x, y, rot)
+
+
+## Things the player can do at one building beyond upgrading and demolishing it:
+## [{ "id": String, "label": String, "hint": String, "enabled": bool, "reason": String }]
+## (`reason` says why a disabled action cannot be taken). The Great Barge offers "launch".
+func building_actions(building_id: int) -> Array:
+	var b: BuildingInstance = buildings.get(building_id)
+	if b == null:
+		return []
+	if b.type == Ark.TYPE:
+		return Ark.actions(self, b)
+	return []
+
+
+## Performs one of building_actions(). Returns false when it is unknown or not enabled.
+func perform_building_action(building_id: int, action_id: StringName) -> bool:
+	var b: BuildingInstance = buildings.get(building_id)
+	if b == null or outcome != &"":
+		return false
+	if b.type == Ark.TYPE and Ark.perform(self, b, action_id):
+		resources_changed.emit()
+		return true
+	return false
+
+
+## State of the Great Barge project for the HUD (see Ark.status).
+func ark_status() -> Dictionary:
+	return Ark.status(self)
 
 
 ## Places a building (charging its cost). It starts as a construction site (progress 0) that
@@ -666,6 +739,14 @@ func max_canal_elevation() -> int:
 	return 2 + int(mod(&"max_canal_elevation_add"))
 
 
+## Why the canal tile at (x, y) carries no water, as a short player-facing sentence:
+## "This sluice gate is closed." / "Closed sluice upstream." / "Water cannot climb: this
+## stretch is higher than the canal feeding it." / "Not connected to the river or a wet
+## canal." / "The river is too low." Empty when the tile is wet or not a canal.
+func canal_dry_reason(x: int, y: int) -> String:
+	return Advice.canal_dry_reason(self, x, y)
+
+
 func refresh_hydrology() -> void:
 	_recompute_hydrology()
 	grid.notify_changed(&"hydrology")
@@ -778,9 +859,33 @@ func civic_targets() -> Dictionary:
 	return Civic.targets(self)
 
 
-## Silver per unit of an imported good at the quay (0.0 = never for sale).
+## How much of a resource the city can keep (INF for goods without a limit: copper, tin,
+## bronze, silver, cedar, insight). Base stores plus what operational buildings add.
+func storage_capacity(resource_id: StringName) -> float:
+	return Storage.capacity(self, resource_id)
+
+
+## resource id -> { "amount", "capacity" (0 when unlimited), "limited": bool, "fill": 0..1,
+## "overflowing": bool, "lost": lost yesterday to spoilage and overflow, "spoilage": barley
+## spoiling per day }.
+func storage_report() -> Dictionary:
+	return Storage.report(self)
+
+
+## Daily upkeep and its arrears: { "mudbrick", "bitumen": per day, "army": { id: per day },
+## "disrepair", "canal_disrepair": 0..1, "canal_flow_penalty": <= 0, "army_unpaid_days" }.
+func upkeep_report() -> Dictionary:
+	return Upkeep.report(self)
+
+
+## Silver per unit of an imported good at the quay bazaar (0.0 = never for sale).
 func market_price(resource_id: StringName) -> float:
 	return Economy.market_price(self, resource_id)
+
+
+## Units of a good the bazaar can sell right now (INF = not rationed). It restocks slowly.
+func market_stock(resource_id: StringName) -> float:
+	return Economy.market_stock(self, resource_id)
 
 
 ## { "ok": bool, "reason": String } for buy_resource().
@@ -788,8 +893,8 @@ func can_buy_resource(resource_id: StringName, amount: float) -> Dictionary:
 	return Economy.can_buy(self, resource_id, amount)
 
 
-## Buys `amount` of copper / tin (cedar once flags.cedar_route_open) for silver. Needs an
-## operational River Quay.
+## Buys `amount` of copper / tin (cedar once flags.cedar_route_open) for silver at the quay
+## bazaar: dear and never more than market_stock(). Needs an operational River Quay.
 func buy_resource(resource_id: StringName, amount: float) -> bool:
 	return Economy.buy(self, resource_id, amount)
 
@@ -812,6 +917,7 @@ func tile_info(x: int, y: int) -> Dictionary:
 		"farm_mode": grid.farm_mode[i],
 		"flood_depth": grid.flood_depth(x, y),
 		"building_id": grid.building[i],
+		"dry_reason": Advice.canal_dry_reason(self, x, y),
 	}
 
 
@@ -845,7 +951,10 @@ func to_dict() -> Dictionary:
 			"hunger": hunger, "starving": starving, "festival_level": festival_level,
 			"growth_acc": growth_acc, "death_acc": death_acc,
 			"rates": rates.duplicate(), "produced": day_produced.duplicate(), "consumed": day_consumed.duplicate(),
+			"lost": day_lost.duplicate(), "famine_memory": famine_memory, "want_memory": want_memory,
+			"bazaar_stock": bazaar_stock.duplicate(),
 		},
+		"upkeep": {"disrepair": disrepair, "canal_disrepair": canal_disrepair, "army_unpaid_days": army_unpaid_days},
 		"civic": {"unrest_ultimatum_days": unrest_ultimatum_days, "strike_active": strike_active},
 		"hydro": {"level": hydro_level, "flow_add": hydro_flow_add, "max_elevation": hydro_max_elevation},
 		"notice_days": notice_days.duplicate(),
@@ -915,6 +1024,14 @@ func from_dict(data: Dictionary) -> void:
 	rates = eco.get("rates", {})
 	day_produced = eco.get("produced", {})
 	day_consumed = eco.get("consumed", {})
+	day_lost = eco.get("lost", {})
+	famine_memory = float(eco.get("famine_memory", 0.0))
+	want_memory = float(eco.get("want_memory", 0.0))
+	bazaar_stock = eco.get("bazaar_stock", {})
+	var upkeep: Dictionary = data.get("upkeep", {})
+	disrepair = float(upkeep.get("disrepair", 0.0))
+	canal_disrepair = float(upkeep.get("canal_disrepair", 0.0))
+	army_unpaid_days = int(upkeep.get("army_unpaid_days", 0))
 	var civ: Dictionary = data.get("civic", {})
 	unrest_ultimatum_days = int(civ.get("unrest_ultimatum_days", 0))
 	strike_active = bool(civ.get("strike_active", false))

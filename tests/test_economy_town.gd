@@ -17,6 +17,8 @@ var canal: Array[Vector2i] = []     ## every canal tile dug so far
 var head := Vector2i(-1, -1)        ## end of the canal being extended
 var canal_dir := Vector2i.ZERO
 var canal_tiles: int = 0
+## Tiles that stayed dry when dug (water cannot climb there): never tried again.
+var dry_tiles: Dictionary = {}
 ## Extra buildings (brewery, reed yard, house upgrades) once the basics stand.
 var ambitious: bool = true
 
@@ -141,7 +143,7 @@ func _start_canal() -> bool:
 	var best_score := -INF
 	for y in BasinGrid.SIZE:
 		for x in BasinGrid.SIZE:
-			if not sim.can_dig_canal(x, y)["ok"]:
+			if dry_tiles.has(Vector2i(x, y)) or not sim.can_dig_canal(x, y)["ok"]:
 				continue
 			for n in NEIGHBORS:
 				var rx := x - n.x
@@ -179,7 +181,7 @@ func _dig_next() -> bool:
 		var next := head + dir
 		if not BasinGrid.in_bounds(next.x, next.y):
 			continue
-		if int(sim.tile_info(next.x, next.y)["elevation"]) > head_elevation:
+		if dry_tiles.has(next) or int(sim.tile_info(next.x, next.y)["elevation"]) > head_elevation:
 			continue  # water does not run uphill
 		if _dig(next, dir):
 			return true
@@ -191,6 +193,7 @@ func _dig(tile: Vector2i, dir: Vector2i) -> bool:
 		return false
 	if int(sim.tile_info(tile.x, tile.y)["water_flow"]) <= 0:
 		sim.fill_canal(tile.x, tile.y)  # no water reaches it: give the tile back
+		dry_tiles[tile] = true
 		return false
 	canal.append(tile)
 	head = tile

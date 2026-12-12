@@ -8,7 +8,7 @@ const Conditions := preload("res://scripts/sim/conditions.gd")
 const BasinGrid := preload("res://scripts/sim/basin_grid.gd")
 
 const DATA_FILES: Array[String] = ["deities", "decrees", "techs", "events"]
-const PETITION_FILES: Array[String] = ["act1", "act2", "act3", "act4", "deities", "chains", "seasons"]
+const PETITION_FILES: Array[String] = ["act1", "act2", "act3", "act4", "deities", "chains", "seasons", "region"]
 const DEITY_IDS: Array[String] = ["enki", "inanna", "enlil", "utu", "nanna", "ningirsu"]
 const RESOURCE_IDS: Array[String] = ["barley", "mudbrick", "bitumen", "copper", "tin", "bronze", "silver", "cedar", "insight"]
 

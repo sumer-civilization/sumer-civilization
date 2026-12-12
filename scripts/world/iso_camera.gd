@@ -6,6 +6,12 @@ extends Node3D
 ## Yaw 0 looks north (camera south of the focus); 45 puts the camera in the south-east.
 ## Input: cam_pan_* (relative to the view), cam_orbit_left/right, cam_zoom_in/out, mouse wheel
 ## zoom and middle-mouse drag orbit (both read in _unhandled_input so the UI can consume them).
+##
+## Framing: the focus is kept on the slab, and the further the camera is zoomed out the more
+## the focus is pulled towards the middle of the map (softly, through the normal smoothing),
+## so the diorama never slides off screen at the far overview. Below `tilt_shift_distance` a
+## mild tilt-shift depth of field (built-in CameraAttributesPractical, no custom pass) blurs
+## what lies well in front of and behind the focus; it is switched off entirely further out.
 
 const MAP_SIZE := 64.0
 
@@ -25,6 +31,14 @@ const MAP_SIZE := 64.0
 @export var mouse_orbit_sensitivity := Vector2(0.32, 0.22)
 ## Higher = snappier (1 / seconds).
 @export var smoothing := 11.0
+## At `max_distance` the focus stays at least this far (tiles) inside the map edge; the margin
+## shrinks to zero at `edge_margin_start` and closer.
+@export var edge_margin_far := 21.0
+@export var edge_margin_start := 34.0
+## Tilt-shift depth of field at close zoom: full strength at `min_distance`, fading out to
+## nothing (and disabled) at `tilt_shift_distance`. Set `tilt_shift_amount` to 0 to turn it off.
+@export var tilt_shift_distance := 26.0
+@export var tilt_shift_amount := 0.065
 
 var camera: Camera3D
 ## World-space XZ rectangle the focus is kept inside.
@@ -33,7 +47,7 @@ var bounds := Rect2(0.0, 0.0, MAP_SIZE, MAP_SIZE)
 var _focus := Vector3(MAP_SIZE * 0.5, 0.0, MAP_SIZE * 0.5)
 var _yaw := 45.0
 var _pitch := 42.0
-var _distance := 46.0
+var _distance := 38.0
 var _target_focus := _focus
 var _target_yaw := _yaw
 var _target_pitch := _pitch
@@ -42,6 +56,7 @@ var _settled := false       # false until the first processed frame: early calls
 var _mouse_inside := true
 var _mouse_seen := false
 var _orbit_dragging := false
+var _attributes: CameraAttributesPractical
 
 
 func _ready() -> void:
@@ -50,6 +65,8 @@ func _ready() -> void:
 	camera.name = "Camera"
 	camera.fov = fov_degrees
 	camera.far = 900.0
+	_attributes = CameraAttributesPractical.new()
+	camera.attributes = _attributes
 	add_child(camera)
 	camera.make_current()
 	_apply()
@@ -72,6 +89,8 @@ func set_view(yaw_deg: float, pitch_deg: float, distance: float) -> void:
 	_yaw = _target_yaw
 	_pitch = _target_pitch
 	_distance = _target_distance
+	_target_focus = _clamp_focus(_target_focus)
+	_focus = _target_focus
 	_apply()
 
 
@@ -162,7 +181,9 @@ func _process(delta: float) -> void:
 		var right := Vector3(cos(yaw), 0.0, -sin(yaw))
 		var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
 		var move := (right * pan.x - forward * pan.y) * pan_speed * _target_distance * delta
-		_target_focus = _clamp_focus(_target_focus + move)
+		_target_focus += move
+	# Re-clamped every frame: zooming out near an edge eases the view back over the slab.
+	_target_focus = _clamp_focus(_target_focus)
 
 	var k := 1.0 - exp(-smoothing * delta)
 	_focus = _focus.lerp(_target_focus, k)
@@ -200,7 +221,10 @@ func _edge_pan() -> Vector2:
 
 
 func _clamp_focus(pos: Vector3) -> Vector3:
-	return Vector3(clampf(pos.x, bounds.position.x, bounds.end.x), pos.y, clampf(pos.z, bounds.position.y, bounds.end.y))
+	var t := clampf((_target_distance - edge_margin_start) / maxf(max_distance - edge_margin_start, 0.001), 0.0, 1.0)
+	var margin := minf(edge_margin_far * t * t * (3.0 - 2.0 * t), minf(bounds.size.x, bounds.size.y) * 0.5)
+	return Vector3(clampf(pos.x, bounds.position.x + margin, bounds.end.x - margin), pos.y,
+			clampf(pos.z, bounds.position.y + margin, bounds.end.y - margin))
 
 
 func _apply() -> void:
@@ -212,4 +236,26 @@ func _apply() -> void:
 	var offset := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * _distance
 	camera.position = offset
 	camera.basis = Basis.looking_at(-offset, Vector3.UP)
-	camera.near = clampf(_distance * 0.05, 0.2, 2.0)
+	# A short near plane: tall models between the camera and the focus (a tier-7 ziggurat
+	# stands about 6 units high) are only cut when the camera is practically inside them.
+	camera.near = clampf(_distance * 0.012, 0.1, 0.8)
+	_apply_tilt_shift()
+
+
+func _apply_tilt_shift() -> void:
+	var strength := 0.0
+	if tilt_shift_amount > 0.0 and tilt_shift_distance > min_distance:
+		strength = clampf((tilt_shift_distance - _distance) / (tilt_shift_distance - min_distance), 0.0, 1.0)
+	var enabled := strength > 0.01
+	if _attributes.dof_blur_far_enabled != enabled:
+		_attributes.dof_blur_far_enabled = enabled
+		_attributes.dof_blur_near_enabled = enabled
+	if not enabled:
+		return
+	# Sharp band around the focus distance; blur grows gently over a long transition so only
+	# the top and bottom of the frame soften.
+	_attributes.dof_blur_amount = tilt_shift_amount * strength
+	_attributes.dof_blur_far_distance = _distance * 1.22
+	_attributes.dof_blur_far_transition = _distance * 0.9
+	_attributes.dof_blur_near_distance = _distance * 0.8
+	_attributes.dof_blur_near_transition = _distance * 0.45

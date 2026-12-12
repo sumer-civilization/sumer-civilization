@@ -236,6 +236,15 @@ func _on_dismiss_pressed() -> void:
 	dismissed.emit()
 
 
+## Esc on the tablet: the same as its dismiss key. Returns false when the tablet demands an
+## answer (no dismiss key shown).
+func try_dismiss() -> bool:
+	if not _open or _locked or not _dismiss.visible:
+		return false
+	dismissed.emit()
+	return true
+
+
 func _on_option_pressed(index: int) -> void:
 	if _locked or not _open:
 		return

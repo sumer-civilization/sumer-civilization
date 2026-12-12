@@ -60,7 +60,7 @@ func _build_main() -> Control:
 
 
 func _menu_button(parent: Control, node_name: String, text: String, handler: Callable) -> Button:
-	var b := UIKit.button(text, &"MenuButton", handler)
+	var b := UIKit.button(text, &"TitleButton", handler)
 	b.name = node_name
 	parent.add_child(b)
 	return b
@@ -146,13 +146,18 @@ func show_page(which: StringName) -> void:
 			title_label.text = "Save the Reign"
 			_save_name.text = _suggest_name()
 			_save_slots.refresh()
-			_save_name.grab_focus.call_deferred()
-			_save_name.select_all.call_deferred()
+			_focus_save_name.call_deferred()
 		PAGE_LOAD:
 			title_label.text = "Load a Reign"
 			_load_slots.refresh()
 		PAGE_LEAVE:
 			title_label.text = "Leave the Valley?"
+
+
+func _focus_save_name() -> void:
+	if _save_name.is_inside_tree() and _save_name.is_visible_in_tree():
+		_save_name.grab_focus()
+		_save_name.select_all()
 
 
 func _show(which: StringName) -> void:

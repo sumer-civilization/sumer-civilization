@@ -205,6 +205,10 @@ static func describe_tile(info: Dictionary, building_name: String = "") -> Array
 		lines.append(["Water: " + UIText.flow_phrase(flow), UITheme.TEAL_LIGHT.lightened(0.25) if flow > 0.0 else UITheme.TEXT_DIM])
 		if not info.get("is_river", false):
 			lines.append(["Elevation %d" % elevation, UITheme.TEXT_DIM])
+			# A dug canal that stays dry: the sim says why (optional "dry_reason").
+			var dry_reason := String(info.get("dry_reason", ""))
+			if dry_reason != "" and flow <= 0.0:
+				lines.append([dry_reason, UITheme.WARNING])
 	else:
 		lines.append(["Elevation %d%s%s" % [elevation, UIText.DOT, UIText.elevation_note(elevation)], UITheme.TEXT_DIM])
 		var moisture := float(info.get("moisture", 0))
@@ -223,6 +227,15 @@ static func describe_tile(info: Dictionary, building_name: String = "") -> Array
 	if building_name != "":
 		lines.append([building_name + UIText.DOT + "click to inspect", UITheme.SALT])
 	return lines
+
+
+## Advice from the sim about a legal but unwise placement ("" when there is none, or when
+## the sim does not offer `placement_warning`).
+static func placement_warning_text(p_sim, type: StringName, x: int, y: int, rotation: int) -> String:
+	if p_sim == null or not p_sim.has_method(&"placement_warning"):
+		return ""
+	var warning: Variant = p_sim.placement_warning(type, x, y, rotation)
+	return String(warning) if warning != null else ""
 
 
 # --- Frame update --------------------------------------------------------------------------
@@ -312,6 +325,11 @@ func _update_feedback() -> void:
 			_show_cursor(Rect2i(origin, size), COLOR_VALID if ok else COLOR_INVALID)
 			if not ok:
 				_tip_lines.append([String(verdict.get("reason", "Cannot build here.")), COLOR_INVALID.lightened(0.3)])
+			else:
+				# Legal but unwise (dry terrace, salt, flood reach): say so, do not block.
+				var warning := placement_warning_text(sim, build_type, origin.x, origin.y, rot)
+				if warning != "":
+					_tip_lines.append([warning, UITheme.WARNING])
 		CANAL:
 			_hide_ghost()
 			var verdict: Dictionary = sim.can_dig_canal(x, y)

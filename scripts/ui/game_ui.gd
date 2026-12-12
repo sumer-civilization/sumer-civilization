@@ -1,14 +1,22 @@
 extends CanvasLayer
-## In-game UI entry point: builds the HUD (Clay Ledger top bar, build dock, lenses, inspector,
-## tooltips, toasts, banner, clay-tablet modal) in code and wires it to the campaign.
+## In-game UI entry point: builds the HUD (Clay Ledger top bar, build dock, lenses, court
+## keys, omens strip, inspector, tooltips, toasts, banner), the clay-tablet modal and the
+## strategy screens in code and wires them to the campaign.
 ##
 ##   GameUI (CanvasLayer)
 ##     HUD (Control, full rect, ignores the mouse)        theme = ui_theme.gd
-##       TileTip, Toasts, Banner, PausePill, LensPanel, Dock, Inspector, TopBar, HoverCard, Modal
+##       TileTip, Left (EventsStrip + Toasts), Banner, Status (pause pill, chips), LensPanel,
+##       Dock, CourtPanel, Inspector, TopBar
+##       DecreeBook, Edubba, Chronicle (z 40), Modal (z 50), SystemMenu (z 60), Stele (z 70)
+##       HoverCard (z 90)
 ##     Tools (Node, scripts/ui/tool_controller.gd)         world input via _unhandled_input
 ##
 ## Only panels stop the mouse; everything else is transparent to it, so the 3D view keeps
 ## receiving input through `_unhandled_input` wherever no panel is drawn.
+##
+## Overlays (screens and the tablet) share one pause lock (pause_lock.gd), so they may stack
+## in any order. Esc always goes to the top-most one: stele, system menu, tablet, strategy
+## screen, then the active tool / inspector, and with nothing left it opens the system menu.
 
 const UITheme := preload("res://scripts/ui/ui_theme.gd")
 const UIText := preload("res://scripts/ui/ui_text.gd")
@@ -24,11 +32,23 @@ const ToastStack := preload("res://scripts/ui/toast_stack.gd")
 const ClayModal := preload("res://scripts/ui/clay_modal.gd")
 const LensPanel := preload("res://scripts/ui/lens_panel.gd")
 const Banner := preload("res://scripts/ui/banner.gd")
+const ScreenPanel := preload("res://scripts/ui/screen_panel.gd")
+const DecreeBook := preload("res://scripts/ui/decree_book.gd")
+const EdubbaScreen := preload("res://scripts/ui/edubba_screen.gd")
+const ChronicleScreen := preload("res://scripts/ui/chronicle_screen.gd")
+const SystemMenu := preload("res://scripts/ui/system_menu.gd")
+const SteleScreen := preload("res://scripts/ui/stele_screen.gd")
+const EventsStrip := preload("res://scripts/ui/events_strip.gd")
+const CourtPanel := preload("res://scripts/ui/court_panel.gd")
+const ReignSummary := preload("res://scripts/ui/reign_summary.gd")
+const UISession := preload("res://scripts/ui/ui_session.gd")
 
 const EDGE := 12.0
 const MODAL_NONE := &""
 const MODAL_PETITION := &"petition"
-const MODAL_END := &"end"
+## z order inside the HUD (screens set their own: 40 strategy, 60 system menu, 70 stele).
+const Z_HOVER := 90
+const Z_TOASTS := 95
 
 var world                      ## WorldRoot (scripts/world/world_root.gd)
 var sim                        ## GameSim currently bound
@@ -44,11 +64,21 @@ var toasts: ToastStack
 var modal: ClayModal
 var lens_panel: LensPanel
 var banner: Banner
+var events_strip: EventsStrip
+var court: CourtPanel
+var decree_book: DecreeBook
+var edubba: EdubbaScreen
+var chronicle: ChronicleScreen
+var system_menu: SystemMenu
+var stele: SteleScreen
 var lens: StringName = &"none"
 
 var _pause_pill: PanelContainer
 var _petition_chip: Button
+var _stele_chip: Button
 var _narrative: Object
+var _timeline: Object
+var _open_screens: Array[ScreenPanel] = []   ## in the order they were opened
 var _modal_mode: StringName = MODAL_NONE
 var _petition: Dictionary = {}
 
@@ -60,8 +90,14 @@ func setup(p_world) -> void:
 	_build()
 	CampaignState.campaign_started.connect(_on_campaign_started)
 	SimClock.paused_changed.connect(_on_paused_changed)
+	SaveManager.saved.connect(_on_saved)
+	SaveManager.loaded.connect(_on_loaded)
+	SaveManager.failed.connect(_on_save_failed)
 	_bind(world.sim if world != null else CampaignState.sim)
 	_on_paused_changed(SimClock.paused)
+	# Notices that crossed a scene change ("Loaded ...").
+	for toast: Array in UISession.take_toasts():
+		toasts.push(toast[0], toast[1])
 
 
 # --- Construction --------------------------------------------------------------------------
@@ -90,10 +126,23 @@ func _build() -> void:
 
 	var bar_bottom := float(UITheme.TOP_BAR_HEIGHT)
 
+	# Top-left column under the bar: what the valley faces (events, omens, research), then
+	# the notices.
+	var left := VBoxContainer.new()
+	left.name = "Left"
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_theme_constant_override(&"separation", 8)
+	_pin(left, Vector2(0, 0), Vector2(EDGE, bar_bottom + 10.0), Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
+	hud.add_child(left)
+	events_strip = EventsStrip.new()
+	events_strip.name = "EventsStrip"
+	events_strip.setup(hover)
+	events_strip.research_pressed.connect(open_screen.bind(CourtPanel.EDUBBA))
+	left.add_child(events_strip)
 	toasts = ToastStack.new()
 	toasts.name = "Toasts"
-	_pin(toasts, Vector2(0, 0), Vector2(EDGE, bar_bottom + 10.0), Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
-	hud.add_child(toasts)
+	toasts.z_index = Z_TOASTS
+	left.add_child(toasts)
 
 	banner = Banner.new()
 	banner.name = "Banner"
@@ -111,6 +160,8 @@ func _build() -> void:
 	status.add_child(_pause_pill)
 	_petition_chip = _make_petition_chip()
 	status.add_child(_petition_chip)
+	_stele_chip = _make_stele_chip()
+	status.add_child(_stele_chip)
 
 	lens_panel = LensPanel.new()
 	lens_panel.name = "LensPanel"
@@ -125,6 +176,13 @@ func _build() -> void:
 	_pin(dock, Vector2(0.5, 1.0), Vector2(0, -10.0), Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BEGIN)
 	hud.add_child(dock)
 
+	court = CourtPanel.new()
+	court.name = "CourtPanel"
+	court.setup(hover)
+	court.screen_requested.connect(open_screen)
+	_pin(court, Vector2(1.0, 1.0), Vector2(-EDGE, -10.0), Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_BEGIN)
+	hud.add_child(court)
+
 	inspector = InspectorPanel.new()
 	inspector.name = "Inspector"
 	inspector.setup()
@@ -138,15 +196,34 @@ func _build() -> void:
 	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	hud.add_child(top_bar)
 
-	hud.add_child(hover)
+	decree_book = DecreeBook.new()
+	decree_book.name = "DecreeBook"
+	_add_screen(decree_book)
+	edubba = EdubbaScreen.new()
+	edubba.name = "Edubba"
+	_add_screen(edubba)
+	chronicle = ChronicleScreen.new()
+	chronicle.name = "Chronicle"
+	_add_screen(chronicle)
 
 	modal = ClayModal.new()
 	modal.name = "Modal"
 	modal.option_chosen.connect(_on_modal_option)
 	modal.dismissed.connect(_on_modal_dismissed)
-	modal.opened.connect(_on_modal_toggled)
-	modal.closed.connect(_on_modal_toggled)
+	modal.opened.connect(_on_overlay_changed)
+	modal.closed.connect(_on_overlay_changed)
 	hud.add_child(modal)
+
+	system_menu = SystemMenu.new()
+	system_menu.name = "SystemMenu"
+	_add_screen(system_menu)
+	stele = SteleScreen.new()
+	stele.name = "Stele"
+	stele.choice.connect(_on_stele_choice)
+	_add_screen(stele)
+
+	hover.z_index = Z_HOVER
+	hud.add_child(hover)
 
 	add_child(tools)
 
@@ -181,6 +258,26 @@ func _make_pause_pill() -> PanelContainer:
 	return pill
 
 
+func _add_screen(screen: ScreenPanel) -> void:
+	screen.opened.connect(_on_screen_opened.bind(screen))
+	screen.closed.connect(_on_screen_closed.bind(screen))
+	hud.add_child(screen)
+
+
+## Shown once the reign is over and the stele has been put aside; click to read it again.
+func _make_stele_chip() -> Button:
+	var chip := Button.new()
+	chip.name = "SteleChip"
+	chip.theme_type_variation = &"LapisButton"
+	chip.focus_mode = Control.FOCUS_NONE
+	chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	chip.add_theme_font_size_override(&"font_size", UITheme.FONT_SMALL)
+	chip.text = "The reign has ended%sread the stele" % UIText.DOT
+	chip.visible = false
+	chip.pressed.connect(_on_stele_chip_pressed)
+	return chip
+
+
 ## Reminder that a petition still waits at court; click to hear it again.
 func _make_petition_chip() -> Button:
 	var chip := Button.new()
@@ -201,12 +298,24 @@ func _on_campaign_started(new_sim) -> void:
 
 
 func _bind(new_sim) -> void:
+	var new_timeline: Object = null
+	if new_sim != null and new_sim.get("timeline") != null:
+		new_timeline = new_sim.timeline
+	UIUtil.swap_signals(_timeline, new_timeline, {
+		&"act_started": _on_act_started,
+		&"event_started": _on_event_started,
+	})
+	# The timeline announces acts with their description; without one, fall back to the
+	# sim's bare act number. Never both.
+	UIUtil.swap_signals(sim, null, {&"act_changed": _on_act_changed})
 	UIUtil.swap_signals(sim, new_sim, {
 		&"notice": _on_notice,
-		&"act_changed": _on_act_changed,
 		&"campaign_ended": _on_campaign_ended,
 		&"day_advanced": _on_day_advanced,
 	})
+	if new_timeline == null or not new_timeline.has_signal(&"act_started"):
+		UIUtil.swap_signals(null, new_sim, {&"act_changed": _on_act_changed})
+	_timeline = new_timeline
 	var new_narrative: Object = null
 	if new_sim != null and new_sim.get("narrative") != null:
 		new_narrative = new_sim.narrative
@@ -220,15 +329,23 @@ func _bind(new_sim) -> void:
 
 	if modal.is_open():
 		_modal_mode = MODAL_NONE
-		modal.close()
+		modal.close(false)
+	for screen: ScreenPanel in _open_screens.duplicate():
+		screen.close(false)
 	toasts.clear()
 	tools.bind(sim)
 	top_bar.bind(sim)
 	dock.bind(sim)
 	inspector.bind(sim)
+	events_strip.bind(sim)
+	court.bind(sim)
+	decree_book.bind(sim)
+	edubba.bind(sim)
+	chronicle.bind(sim)
 	set_lens(&"none")
 	_petition = {}
 	_petition_chip.visible = false
+	_stele_chip.visible = false
 	if sim == null:
 		return
 	top_bar.refresh()
@@ -243,7 +360,7 @@ func _bind(new_sim) -> void:
 # --- Clock ---------------------------------------------------------------------------------
 
 func _on_paused_changed(_paused: bool) -> void:
-	_pause_pill.visible = SimClock.paused and not modal.is_open()
+	_pause_pill.visible = SimClock.paused and not overlay_open()
 
 
 # --- Tools, inspector, lenses --------------------------------------------------------------
@@ -299,12 +416,124 @@ func _on_act_changed(act: int) -> void:
 	banner.show_act(act)
 
 
-# --- Modals --------------------------------------------------------------------------------
+## `act` is the timeline's act dictionary: { act, name, years, description }.
+func _on_act_started(act: Dictionary) -> void:
+	banner.show_act(int(act.get("act", 1)), String(act.get("description", "")))
 
-func _on_modal_toggled() -> void:
-	tools.set_enabled(not modal.is_open())
+
+## Great events (drought, salt, war, the Deluge) get the banner; the timeline's own notice
+## already arrives as a toast.
+func _on_event_started(event: Dictionary) -> void:
+	if UIText.is_major_event(String(event.get("id", ""))):
+		banner.show_event(event)
+
+
+func _on_saved(slot: String) -> void:
+	toasts.push(&"good", "Pressed into clay: %s." % UIText.slot_title(slot))
+
+
+## The world scene reloads around a loaded campaign; the next HUD shows the notice.
+func _on_loaded(slot: String) -> void:
+	UISession.push_toast(&"good", "Loaded %s." % UIText.slot_title(slot))
+
+
+func _on_save_failed(message: String) -> void:
+	toasts.push(&"crisis", message)
+
+
+# --- Screens -------------------------------------------------------------------------------
+
+## True while the tablet or any screen covers the valley.
+func overlay_open() -> bool:
+	return modal.is_open() or not _open_screens.is_empty()
+
+
+func top_screen() -> ScreenPanel:
+	var top: ScreenPanel = null
+	for screen: ScreenPanel in _open_screens:
+		if top == null or screen.z_index >= top.z_index:
+			top = screen
+	return top
+
+
+func _strategy_screen(id: StringName) -> ScreenPanel:
+	match id:
+		CourtPanel.DECREES:
+			return decree_book
+		CourtPanel.EDUBBA:
+			return edubba
+		CourtPanel.CHRONICLE:
+			return chronicle
+	return null
+
+
+## Opens (or, when it is already on top, closes) one of the court screens: CourtPanel.DECREES,
+## EDUBBA, CHRONICLE or MENU. The three strategy screens replace one another; the system
+## menu opens over anything but the stele.
+func open_screen(id: StringName) -> void:
+	if stele.is_open():
+		return
+	if id == CourtPanel.MENU:
+		system_menu.toggle()
+		return
+	var screen := _strategy_screen(id)
+	if screen == null or system_menu.is_open() or modal.is_open():
+		return
+	if screen.is_open():
+		screen.close()
+		return
+	for other: ScreenPanel in [decree_book, edubba, chronicle]:
+		if other != screen and other.is_open():
+			other.close()
+	if screen == decree_book:
+		decree_book.open_on()
+	else:
+		screen.open()
+
+
+func _on_screen_opened(screen: ScreenPanel) -> void:
+	_open_screens.erase(screen)
+	_open_screens.append(screen)
+	_on_overlay_changed()
+
+
+func _on_screen_closed(screen: ScreenPanel) -> void:
+	_open_screens.erase(screen)
+	# Research can be cancelled without a signal: re-read what the chips show.
+	events_strip.mark_dirty()
+	court.refresh()
+	_on_overlay_changed()
+
+
+func _on_overlay_changed() -> void:
+	tools.set_enabled(not overlay_open())
 	hover.hide_card()
 	_on_paused_changed(SimClock.paused)
+	_stele_chip.visible = sim != null and sim.outcome != &"" and not stele.is_open()
+
+
+## Esc. Returns true when something used it.
+func handle_cancel() -> bool:
+	if stele.is_open():
+		return stele.handle_cancel()
+	if system_menu.is_open():
+		return system_menu.handle_cancel()
+	if modal.is_open():
+		if not modal.try_dismiss():
+			# The tablet demands an answer; the archive stays reachable.
+			system_menu.open()
+		return true
+	var top := top_screen()
+	if top != null:
+		return top.handle_cancel()
+	if tools.tool != ToolController.INSPECT or inspector.is_open():
+		tools.cancel()
+		return true
+	system_menu.open()
+	return true
+
+
+# --- Modals --------------------------------------------------------------------------------
 
 
 func _on_petition_raised(petition: Dictionary) -> void:
@@ -339,7 +568,7 @@ func _pending_petition() -> Dictionary:
 
 ## Shows a Court Petition on the clay tablet (contract: scripts/sim/narrative_director.gd).
 func show_petition(petition: Dictionary) -> void:
-	if petition.is_empty() or _modal_mode == MODAL_END:
+	if petition.is_empty() or (sim != null and sim.outcome != &""):
 		return
 	_petition = petition
 	_modal_mode = MODAL_PETITION
@@ -398,7 +627,7 @@ func _refresh_petition_chip() -> void:
 	var pending := _pending_petition()
 	if pending.is_empty():
 		pending = _petition
-	if pending.is_empty() or modal.is_open():
+	if pending.is_empty() or modal.is_open() or (sim != null and sim.outcome != &""):
 		_petition_chip.visible = false
 		return
 	var text := "A petition waits at court: " + String(pending.get("title", ""))
@@ -408,31 +637,43 @@ func _refresh_petition_chip() -> void:
 	_petition_chip.visible = true
 
 
-## Shows the end-of-campaign summary for an outcome id.
-func show_campaign_end(outcome: StringName) -> void:
-	_modal_mode = MODAL_END
-	var victory := UIText.outcome_is_victory(outcome)
-	var stats: Array = []
-	if sim != null:
-		stats.append(["Years ruled", str(int(sim.year()))])
-		stats.append(["Citizens", UIText.amount(sim.population)])
-		stats.append(["Devotion", str(int(round(sim.devotion)))])
-		stats.append(["Unrest", str(int(round(sim.unrest)))])
-		stats.append(["Buildings", str(sim.buildings.size())])
-		if sim.has_method(&"ziggurat_level"):
-			stats.append(["Ziggurat tiers", "%d of 7" % int(sim.ziggurat_level())])
-	modal.open({
-		"kicker": "Victory" if victory else "The reign ends",
-		"title": UIText.outcome_title(outcome),
-		"speaker": "priest" if victory else "sukkal",
-		"speaker_name": "Chronicler of the King List",
-		"body": UIText.outcome_body(outcome),
-		"stats": stats,
-		"options": [
-			{"label": "Begin a new reign", "hint": "A fresh valley, a new flood to outlast."},
-			{"label": "Stay and survey the valley", "hint": "Put the tablet aside. Time stands still."},
-		],
-	})
+## Shows the end-of-campaign stele for an outcome id and engraves the reign into the King
+## List (once: the archive ignores a reign it already holds).
+func show_campaign_end(_outcome: StringName) -> void:
+	if sim == null:
+		return
+	if modal.is_open():
+		_modal_mode = MODAL_NONE
+		modal.close(false)
+	for screen: ScreenPanel in _open_screens.duplicate():
+		if screen != stele:
+			screen.close(false)
+	_petition_chip.visible = false
+	var summary := ReignSummary.build(sim, KingList.peak_population(sim))
+	var engraved: bool = KingList.add_entry(summary)
+	stele.show_summary(summary, engraved)
+
+
+func _on_stele_chip_pressed() -> void:
+	if sim != null and sim.outcome != &"":
+		show_campaign_end(sim.outcome)
+
+
+func _on_stele_choice(id: StringName) -> void:
+	stele.close(false)
+	match id:
+		SteleScreen.CHOICE_MENU:
+			_go_to_menu(&"")
+		SteleScreen.CHOICE_NEW_REIGN:
+			_go_to_menu(&"new_reign")
+
+
+## Leaves for the main menu (`entry`: the menu screen to open on arrival, &"" for none).
+func _go_to_menu(entry: StringName) -> void:
+	UISession.menu_entry = entry
+	var tree := get_tree()
+	if tree != null:
+		tree.change_scene_to_file(UISession.MENU_SCENE)
 
 
 func _on_campaign_ended(outcome: StringName) -> void:
@@ -458,27 +699,8 @@ func _on_modal_option(index: int) -> void:
 			# A follow-up petition raised without a signal is still picked up.
 			if not modal.is_open() and not _pending_petition().is_empty():
 				show_petition(_pending_petition())
-		MODAL_END:
-			modal.close(false)
-			if index == 0:
-				_start_new_reign()
 		_:
 			modal.close()
-
-
-func _start_new_reign() -> void:
-	var seed_value := 1
-	var deity: StringName = &"enki"
-	var map: StringName = &"bend_of_uruk"
-	if sim != null:
-		seed_value = int(sim.seed_value) + 1
-		deity = sim.deity_id
-		map = sim.map_id
-	CampaignState.new_campaign(seed_value, deity, map)
-	# The 3D views are built around one sim: reload the scene so they pick up the new one.
-	var tree := get_tree()
-	if tree != null and tree.current_scene != null:
-		tree.reload_current_scene()
 
 
 # --- Keyboard ------------------------------------------------------------------------------
@@ -487,7 +709,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if modal.is_open():
+	if event.is_action_pressed(&"tool_cancel"):
+		handle_cancel()
+		get_viewport().set_input_as_handled()
+		return
+	var screen_key := court.key_screen(event)
+	if screen_key != &"":
+		open_screen(screen_key)
+		get_viewport().set_input_as_handled()
+		return
+	if overlay_open():
 		return
 	var used := true
 	if event.is_action_pressed(&"sim_pause"):
@@ -500,8 +731,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		SimClock.set_speed(SimClock.SPEEDS[2])
 	elif event.is_action_pressed(&"tool_rotate"):
 		tools.rotate_tool()
-	elif event.is_action_pressed(&"tool_cancel"):
-		tools.cancel()
 	elif event.is_action_pressed(&"lens_hydrology"):
 		toggle_lens(&"hydrology")
 	elif event.is_action_pressed(&"lens_elevation"):

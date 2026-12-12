@@ -83,6 +83,27 @@ const CHRONICLE_KINDS := {
 	"tech": ["Teaching", &"insight"],
 	"petition": ["Court", &"petition"],
 	"battle": ["Battle", &"battle"],
+	"ark": ["The Great Barge", &"great_barge"],
+}
+
+## world event id -> icon id (anything else uses the generic event horn)
+const EVENT_ICONS := {
+	"receding_silt": &"barley", "first_dilmun_sail": &"quay", "envoy_of_nippur": &"petition",
+	"boat_of_heaven": &"devotion", "gu_edin_drought": &"drought", "cedar_expedition": &"cedar",
+	"white_harvest": &"salt", "anzu_storm": &"storm", "elamite_incursion": &"battle",
+	"enki_whisper": &"omen", "great_deluge": &"deluge", "seven_day_deluge": &"deluge",
+}
+
+## Events announced with the centre-screen banner: id -> [kicker, tone]
+## (tone: &"crisis" | &"lapis" | &"gold").
+const MAJOR_EVENTS := {
+	"gu_edin_drought": ["The river fails", &"crisis"],
+	"white_harvest": ["The earth turns white", &"crisis"],
+	"anzu_storm": ["Wings cover the stars", &"crisis"],
+	"elamite_incursion": ["The mountain peoples are coming", &"crisis"],
+	"enki_whisper": ["A voice at the reed wall", &"lapis"],
+	"great_deluge": ["The Deluge begins", &"lapis"],
+	"seven_day_deluge": ["The sluices of heaven open", &"lapis"],
 }
 
 const STANCES := {"harsh": "The hard road", "humane": "The open hand"}
@@ -104,6 +125,14 @@ static func chronicle_icon(kind: String) -> StringName:
 	if CHRONICLE_KINDS.has(kind):
 		return CHRONICLE_KINDS[kind][1]
 	return &"event"
+
+
+static func event_icon(event_id: String) -> StringName:
+	return EVENT_ICONS.get(event_id, &"event")
+
+
+static func is_major_event(event_id: String) -> bool:
+	return MAJOR_EVENTS.has(event_id)
 
 
 static func stance_label(stance: String) -> String:

@@ -410,6 +410,16 @@ func _resource_card(id: StringName) -> Dictionary:
 		return {}
 	var meta: Array = UIText.RESOURCES.get(id, [String(id).capitalize(), "", ""])
 	var rows: Array = [{"icon": id, "text": "In store", "value": UIText.amount(sim.resource(id))}]
+	var notes := PackedStringArray()
+	if _has(&"storage_capacity"):
+		var capacity := float(sim.storage_capacity(id))
+		if capacity > 0.0 and capacity < 1.0e9:
+			var stock := float(sim.resource(id))
+			var full := stock >= capacity - 0.5
+			rows.append({"text": "Storage", "value": "%s / %s" % [UIText.amount(stock), UIText.amount(capacity)],
+				"color": UITheme.WARNING if full else (UITheme.SALT if stock < capacity * 0.9 else UITheme.GOLD_BRIGHT)})
+			if full:
+				notes.append("The stores are full. Anything more is lost until there is room.")
 	if _has(&"resource_rate"):
 		var net: float = sim.resource_rate(id)
 		var net_color := UITheme.SALT
@@ -435,7 +445,6 @@ func _resource_card(id: StringName) -> Dictionary:
 				consumed = float(all_consumed.get(String(id), all_consumed.get(id, 0.0)))
 		rows.append({"text": "Produced yesterday", "value": UIText.rate(produced), "color": UITheme.TEXT_DIM})
 		rows.append({"text": "Consumed yesterday", "value": UIText.rate(-consumed), "color": UITheme.TEXT_DIM})
-	var notes := PackedStringArray()
 	if id == &"barley" and _has(&"food_days"):
 		var days: float = sim.food_days()
 		var food_color := UITheme.SALT

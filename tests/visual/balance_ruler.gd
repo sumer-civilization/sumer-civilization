@@ -68,8 +68,11 @@ func play_day() -> void:
 		&"idle":
 			sim.step_day()
 		&"minimal":
-			ambitious = false
-			super.play_day()
+			if not sim.narrative.active_petition.is_empty():
+				_answer_default()
+			if sim.day % 5 == 0:
+				decide()
+			sim.step_day()
 		_:
 			if not sim.narrative.active_petition.is_empty():
 				_answer_petition()
@@ -82,6 +85,8 @@ func play_day() -> void:
 func decide() -> void:
 	ambitious = false
 	super.decide()
+	if skill == &"minimal":
+		return
 	_manage_farms()
 	_build_city()
 	_monument()
@@ -122,10 +127,13 @@ func _want(type: StringName, count: int, radius: int = 28) -> bool:
 func _build_city() -> void:
 	var pop := sim.population
 	var fed: bool = sim.food_days() > 45.0
-	_want(&"reed_yard", int(pop >= 50) + int(pop >= 110) + int(pop >= 200) + int(goal == &"ark" and sim.year() >= 18), 40)
+	# More workshops only while their goods are short (full stores are wasted labour).
+	if _room_left(&"bitumen") > 0.4:
+		_want(&"reed_yard", int(pop >= 50) + int(pop >= 110) + int(pop >= 200) + int(goal == &"ark" and sim.year() >= 18), 40)
 	if not fed:
 		return
-	_want(&"kiln", 1 + int(pop >= 70) + int(pop >= 120) + int(pop >= 180) + int(pop >= 260))
+	if _room_left(&"mudbrick") > 0.4:
+		_want(&"kiln", 1 + int(pop >= 70) + int(pop >= 120) + int(pop >= 180) + int(pop >= 260))
 	_want(&"edubba", int(pop >= 45) + int(pop >= 100) + int(pop >= 170))
 	_want(&"quay", int(pop >= 60) + int(pop >= 150), 44)
 	_want(&"foundry", int(pop >= 80 and _built(&"quay") > 0))
@@ -133,8 +141,19 @@ func _build_city() -> void:
 	_want(&"infirmary", int(pop >= 90) + int(pop >= 260))
 	if _has_def(&"granary") and sim.has_method(&"storage_capacity"):
 		var room: float = sim.storage_capacity(&"barley")
-		if sim.resource(&"barley") > room * 0.85 and sim.resource_rate(&"barley") > 0.0:
+		var wanted := sim.ration_need() * (240.0 if sim.year() >= 30 else 150.0)
+		if sim.resource(&"barley") > room * 0.85 and room < wanted and sim.resource_rate(&"barley") > 0.0:
 			_want(&"granary", _count(&"granary") + 1)
+
+
+## Share (0..1) of the store-room for `id` that is still empty (1.0 when it is unlimited).
+func _room_left(id: StringName) -> float:
+	if not sim.has_method(&"storage_capacity"):
+		return 1.0
+	var room: float = sim.storage_capacity(id)
+	if is_inf(room) or room <= 0.0:
+		return 1.0
+	return clampf(1.0 - sim.resource(id) / room, 0.0, 1.0)
 
 
 ## Next purchase the ruler is saving for: { resource id: amount } ({} when nothing).
@@ -272,9 +291,8 @@ func _barge_site() -> Vector3i:
 				if not sim.can_place(&"great_barge", x, y, rot)["ok"]:
 					continue
 				var elevation := int(sim.tile_info(x, y)["elevation"])
-				var score := float(elevation) * 30.0 - float(absi(x - start.x) + absi(y - start.y))
-				if elevation == 2:
-					score -= 15.0  # only afloat in the last months: one terrace lower is safer
+				# The middle terrace is best: afloat in year 38, flooded only after that.
+				var score := float([0, 80, 40][clampi(elevation, 0, 2)]) - float(absi(x - start.x) + absi(y - start.y))
 				if score > best_score:
 					best_score = score
 					best = Vector3i(x, y, rot)
@@ -388,6 +406,8 @@ func _decree() -> void:
 	for pair: Array in DECREES:
 		var dilemma := StringName(pair[0])
 		var option := StringName(decree_overrides.get(pair[0], pair[1]))
+		if option == &"skip":
+			continue
 		if dilemma == &"deluge_preparation" and goal != &"ark" and not decree_overrides.has(pair[0]):
 			continue  # a tower-builder leaves the barge clause uncarved
 		if dilemma == &"water_crisis" and not sim.flags.get("event_gu_edin_drought", false):
@@ -421,6 +441,16 @@ func _answer_petition() -> void:
 			best = i
 	if best >= 0:
 		sim.narrative.resolve(sim, best)
+
+
+## The minimal ruler waves every petition through with its default ("not now") answer.
+func _answer_default() -> void:
+	var options: Array = sim.narrative.active_petition.get("options", [])
+	var defs: Array = NarrativeDirector.petition_def(String(sim.narrative.active_petition.get("id", ""))).get("options", [])
+	for i in mini(options.size(), defs.size()):
+		if defs[i].get("default", false) and options[i].get("available", true):
+			sim.narrative.resolve(sim, i)
+			return
 
 
 func _option_score(opt: Dictionary) -> float:

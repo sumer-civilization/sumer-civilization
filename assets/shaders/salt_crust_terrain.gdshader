@@ -413,7 +413,7 @@ void fragment() {
 	albedo *= mix(1.0, 0.42, smoothstep(0.2, 1.5, below));
 
 	// Rain-soaked ground during the storm.
-	albedo *= 1.0 - 0.22 * storm;
+	albedo = mix(albedo, albedo * vec3(0.70, 0.66, 0.63), storm);
 	roughness = mix(roughness, min(roughness, 0.45), storm);
 	spec = mix(spec, 0.4, storm);
 

@@ -71,6 +71,8 @@ var _upgrade_box: VBoxContainer
 var _upgrade_button: Button
 var _upgrade_cost: Label
 var _upgrade_reason: Label
+var _actions_box: VBoxContainer
+var _actions_key := ""            ## signature of the action list currently built
 var _demolish_button: Button
 var _confirm_box: VBoxContainer
 var _confirm_label: Label
@@ -152,6 +154,8 @@ func setup() -> void:
 	_build_priority_section(box)
 	_build_trade_section(box)
 	_build_upgrade_section(box)
+	_actions_box = _section(box, "Orders")
+	_actions_box.visible = false
 	_build_demolish_section(box)
 
 
@@ -432,6 +436,7 @@ func refresh() -> void:
 	_refresh_priority(b, def, slots)
 	_refresh_trade(b, def)
 	_refresh_upgrade(b, def, levels, max_level, upgrading)
+	_refresh_actions()
 
 	# Demolish
 	_demolish_button.visible = not _confirming
@@ -555,6 +560,50 @@ func _refresh_trade(b: BuildingInstance, def: Dictionary) -> void:
 	_trade_box.visible = any
 	_trade_reason.text = reason
 	_trade_reason.visible = reason != ""
+
+
+## Building-specific orders offered by the sim (optional `building_actions(building_id)`:
+## [{ id, label, hint, enabled, reason }]), carried out with `perform_building_action`.
+func _refresh_actions() -> void:
+	var actions: Array = []
+	if _has(&"building_actions") and _has(&"perform_building_action"):
+		var offered: Variant = sim.building_actions(building_id)
+		if offered is Array:
+			for action: Variant in offered:
+				if action is Dictionary and String(action.get("id", "")) != "":
+					actions.append(action)
+	_actions_box.visible = not actions.is_empty()
+	var key := str(building_id) + "|" + JSON.stringify(actions)
+	if key == _actions_key:
+		return
+	_actions_key = key
+	# Keep the section's rule and caption (the first two children), rebuild the rest.
+	for i in range(_actions_box.get_child_count() - 1, 1, -1):
+		var stale := _actions_box.get_child(i)
+		_actions_box.remove_child(stale)
+		stale.queue_free()
+	for action: Dictionary in actions:
+		var enabled := bool(action.get("enabled", true))
+		var button := Button.new()
+		button.name = "Action_" + String(action.get("id", ""))
+		button.focus_mode = Control.FOCUS_NONE
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.text = String(action.get("label", String(action.get("id", "")).capitalize()))
+		button.disabled = not enabled
+		button.pressed.connect(_on_building_action.bind(String(action.get("id", ""))))
+		_actions_box.add_child(button)
+		var note := String(action.get("hint", "")) if enabled else String(action.get("reason", action.get("hint", "")))
+		if note != "":
+			var note_label := UITheme.label(note, UITheme.FONT_SMALL, UITheme.TEXT_DIM if enabled else UITheme.WARNING)
+			note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_actions_box.add_child(note_label)
+
+
+func _on_building_action(action_id: String) -> void:
+	if _has(&"perform_building_action"):
+		sim.perform_building_action(building_id, StringName(action_id))
+	_actions_key = ""
+	refresh()
 
 
 func _refresh_upgrade(b: BuildingInstance, _def: Dictionary, levels: Array, max_level: int, upgrading: bool) -> void:

@@ -30,6 +30,9 @@ const REBUILD_BUDGET_MSEC := 5.0
 const WATER_FOLLOW := 2.5
 ## Colour of the "tabletop" the diorama slab stands on.
 const TABLE_COLOR := Color("#E3CDA2")
+## The tabletop sinks into storm-lapis gloom with the weather so the flood is not framed by a
+## pale table.
+const TABLE_STORM_COLOR := Color("#30364A")
 
 var grid: BasinGrid
 var lens: StringName = &"none"
@@ -54,6 +57,7 @@ var _chunk_water: Array[MeshInstance3D] = []
 var _chunk_tris := PackedInt32Array()
 var _water_body: MeshInstance3D
 var _table: MeshInstance3D
+var _table_mat: StandardMaterial3D
 var _cursor: TerrainCursor
 var _data_tex: ImageTexture
 var _layout_tex: ImageTexture
@@ -134,6 +138,8 @@ func hide_cursor() -> void:
 func set_storm(amount: float) -> void:
 	storm = clampf(amount, 0.0, 1.0)
 	_set_uniform(&"storm", storm)
+	if _table_mat != null:
+		_table_mat.albedo_color = TABLE_COLOR.lerp(TABLE_STORM_COLOR, storm)
 
 
 ## World Y of the rendered (eased) river / flood surface.
@@ -254,11 +260,11 @@ func _ensure_nodes() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(900.0, 900.0)
 	_table.mesh = plane
-	var table_mat := StandardMaterial3D.new()
-	table_mat.albedo_color = TABLE_COLOR
-	table_mat.roughness = 1.0
-	table_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	_table.material_override = table_mat
+	_table_mat = StandardMaterial3D.new()
+	_table_mat.albedo_color = TABLE_COLOR.lerp(TABLE_STORM_COLOR, storm)
+	_table_mat.roughness = 1.0
+	_table_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	_table.material_override = _table_mat
 	_table.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_table.position = Vector3(BasinGrid.SIZE * 0.5, TerrainMesher.SKIRT_Y, BasinGrid.SIZE * 0.5)
 	_table.visible = show_table

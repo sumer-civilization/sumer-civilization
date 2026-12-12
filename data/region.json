@@ -31,12 +31,10 @@
 			"called_off": "{city} has stood its spears down: the raid the star-readers saw will not come.",
 			"deterred": "{name} turned back within sight of your walls. {city} has thought better of it.",
 			"fallback": {
-				"defense": { "base": 8, "per_rampart": 1.0, "rampart_cap": 30, "per_gate": 5, "gate_cap": 15, "per_bronze": 0.5, "bronze_cap": 25, "per_citizen": 0.04, "citizen_cap": 10 },
-				"defense_flags": { "kish_alliance": 8 },
-				"bronze_spent": 0.2,
-				"victory": { "silver": 30, "devotion": 4, "unrest": -3, "population": 0.01 },
+				"victory": { "silver": 30, "devotion": 4, "unrest": -3 },
 				"loss": { "resources": { "barley": 0.25, "silver": 0.3 }, "population": 0.08, "unrest": 12, "devotion": -5 },
-				"chronicle_won": "{name} were met and driven off. {dead} defenders fell; {spoils} shekels of silver were taken from the dead and the captured.",
+				"min_severity": 0.25,
+				"chronicle_won": "{name} were met and driven off; {spoils} shekels of silver were taken from the dead and the captured.",
 				"chronicle_lost": "{name} broke in and took what they judged they were owed: {barley} measures of barley and {silver} shekels of silver. {dead} citizens died in the storehouses.",
 				"notice_won": "The raid is beaten off: {spoils} Silver taken in spoils.",
 				"notice_lost": "The city is plundered: {dead} citizens lost."
@@ -48,7 +46,7 @@
 				"land": { "count": 1, "none": "No caravan can be raised.", "full": "The caravan is still on the road." },
 				"envoy": { "count": 1, "none": "No envoy can be spared.", "full": "Your envoy has not yet returned." }
 			},
-			"escort_power": { "levy": 1.0, "phalanx": 2.5, "archer": 1.8, "battle_cart": 4.0, "war_barge": 6.0, "sapper": 1.5, "retinue": 5.0 },
+			"escort_power": { "levy": 1.0, "phalanx": 2.0, "archer": 1.9, "battle_cart": 7.5, "war_barge": 10.0, "sapper": 4.5, "retinue": 4.75 },
 			"escort_deterrence": 0.6, "escort_protection": 1.0,
 			"wounded_share": 0.5,
 			"max_loss_share": 0.85,
@@ -75,7 +73,7 @@
 			"character": "Proud hegemon of the north, whose rulers style themselves king of all the land and measure other cities' walls.",
 			"map_pos": [0.30, 0.20], "river_side": "upstream", "relation": 0,
 			"temperament": { "water": 0.0, "greed": 1.2, "respect": 1.3, "aggression": 1.1 },
-			"strength": 55, "raid_name": "The battle-carts of Kish",
+			"strength": 55, "raid_name": "The battle-carts of Kish", "raid_mix": { "battle_cart": 0.4, "levy": 0.3, "archer": 0.3 },
 			"tribute_goods": { "silver": 9 }
 		},
 		{
@@ -91,7 +89,7 @@
 			"character": "Martial city of the eastern canals, forever at war with Umma over the Gu-Edin and proud of every stele.",
 			"map_pos": [0.76, 0.53], "river_side": "", "relation": -5,
 			"temperament": { "water": 0.4, "greed": 0.9, "respect": 1.5, "aggression": 1.3 },
-			"strength": 55, "raid_name": "The phalanx of Lagash",
+			"strength": 55, "raid_name": "The phalanx of Lagash", "raid_mix": { "phalanx": 0.55, "levy": 0.25, "archer": 0.2 },
 			"tribute_goods": { "silver": 7, "barley": 20 }
 		},
 		{
@@ -107,7 +105,7 @@
 			"character": "Great-walled city of the Eanna, bold and jealous of its goddess and of the Me she won.",
 			"map_pos": [0.53, 0.65], "river_side": "downstream", "relation": 5,
 			"temperament": { "water": 0.5, "greed": 1.0, "respect": 1.0, "aggression": 0.8 },
-			"strength": 50, "raid_name": "The river-host of Uruk",
+			"strength": 50, "raid_name": "The river-host of Uruk", "raid_mix": { "war_barge": 0.4, "phalanx": 0.3, "levy": 0.3 },
 			"tribute_goods": { "silver": 8 }
 		},
 		{
@@ -115,7 +113,7 @@
 			"character": "Merchant city of the moon-god at the river's mouth, whose black ships hold the road to Dilmun.",
 			"map_pos": [0.63, 0.77], "river_side": "downstream", "relation": 0,
 			"temperament": { "water": 1.0, "greed": 1.1, "respect": 0.9, "aggression": 0.9 },
-			"strength": 45, "raid_name": "The war-barges of Ur",
+			"strength": 45, "raid_name": "The war-barges of Ur", "raid_mix": { "war_barge": 0.6, "levy": 0.2, "archer": 0.2 },
 			"tribute_goods": { "copper": 6 }
 		},
 		{
@@ -123,7 +121,7 @@
 			"character": "Oldest of cities, a priestly town on the lagoon that lives by Enki's sweet water and long memory.",
 			"map_pos": [0.53, 0.85], "river_side": "downstream", "relation": 10,
 			"temperament": { "water": 0.8, "greed": 0.7, "respect": 0.6, "aggression": 0.5 },
-			"strength": 30, "raid_name": "The reed-boats of Eridu",
+			"strength": 30, "raid_name": "The reed-boats of Eridu", "raid_mix": { "war_barge": 0.4, "levy": 0.6 },
 			"tribute_goods": { "bitumen": 8 }
 		}
 	],
@@ -335,7 +333,7 @@
 			"returns": "cedar", "min_return": 5,
 			"yield_mod": "expedition_reward_mult",
 			"fell_per_power": 0.5, "fell_max": 25,
-			"route_flag": "cedar_route_open", "open_power": 30,
+			"route_flag": "cedar_route_open", "open_power": 24,
 			"closed_text": "The cedar road is closed: send an escort strong enough to force it (power {power} of {needed}).",
 			"opened_text": "The hill chiefs stood aside for the escort: the road to the cedars lies open.",
 			"gate_cities": ["kish"],

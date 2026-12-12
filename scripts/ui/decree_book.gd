@@ -200,7 +200,9 @@ func _index_row(def: Dictionary) -> Button:
 			state_color = UITheme.LAPIS_PALE
 			icon_alpha = 0.6
 		else:
-			state_text = "Sealed: " + reason
+			# Its own condition says more than the shared cooldown does.
+			var own := _condition_block(def)
+			state_text = "Sealed: " + (own if own != "" else reason)
 			state_color = UITheme.TEXT_DIM
 			icon_id = &"lock"
 			icon_alpha = 0.6
@@ -299,7 +301,6 @@ func _page(def: Dictionary, option: Dictionary, chosen: String) -> PanelContaine
 		row.add_child(seal)
 		row.add_child(UIKit.button("Not yet", &"ClayButton", _on_confirm_cancelled))
 		box.add_child(row)
-		seal.grab_focus.call_deferred()
 	else:
 		var carve := UIKit.button("Carve this law", &"ClayButton", _on_carve_pressed.bind(option_id))
 		carve.name = "Carve"

@@ -12,12 +12,17 @@ extends RefCounted
 ##   has_building: "quay" | { "type", "min_level", "min_count", "min_elevation", "dry" } | [ ... ],
 ##   techs_all / techs_none: ["temple_medicine"],
 ##   decrees_all / decrees_none: ["labor_mandate:corvee_shift_law"],
-##   events_active / events_inactive / events_done: ["gu_edin_drought"]
+##   events_active / events_inactive / events_done: ["gu_edin_drought"],
+##   min_relation / max_relation: { "ur": -40 }                  (rival city relations, region.gd)
+##   contracts_all / contracts_none: ["kish:non_aggression"]     (Clay Contracts in force)
 ##
 ## Effects: everything `sim.apply_effects()` understands (resources, devotion, unrest,
 ## population, flags, modifiers) plus the extensions handled here:
 ##   me_tablets: n, counters: { name: delta }, clear_flags: [..], grant_tech: id | [ids],
 ##   start_event: id, end_event: id, raid: { ... } (see story_raid.gd), refresh_hydrology: true,
+##   relations: { "ur": -15, "downstream": 5 }   (city id, or "all" / "upstream" / "downstream"),
+##   contract: { "city": "kish", "kind": "non_aggression", "days": 1080, "free": false } | [ ... ]
+##             (sealed by story fiat; days 0 = the kind's usual term, < 0 = perpetual),
 ##   notice: text (+ notice_kind: info | good | warning | crisis), chronicle: text
 
 const ContentDB := preload("res://scripts/sim/content_db.gd")
@@ -34,6 +39,7 @@ const CONDITION_KEYS: Array[String] = [
 	"min_population", "max_population", "min_devotion", "max_devotion", "min_unrest", "max_unrest",
 	"has_building", "techs_all", "techs_none", "decrees_all", "decrees_none",
 	"events_active", "events_inactive", "events_done",
+	"min_relation", "max_relation", "contracts_all", "contracts_none",
 ]
 ## Keys passed straight to sim.apply_effects().
 const CORE_EFFECT_KEYS: Array[String] = ["resources", "devotion", "unrest", "population", "flags", "modifiers"]
@@ -41,7 +47,10 @@ const CORE_EFFECT_KEYS: Array[String] = ["resources", "devotion", "unrest", "pop
 const EXTENDED_EFFECT_KEYS: Array[String] = [
 	"notice", "notice_kind", "chronicle", "me_tablets", "counters", "clear_flags",
 	"grant_tech", "start_event", "end_event", "raid", "refresh_hydrology",
+	"relations", "contract",
 ]
+## Keys of one entry of the "contract" effect.
+const CONTRACT_EFFECT_KEYS: Array[String] = ["city", "kind", "days", "free"]
 ## Canonical modifier keys (CLAUDE.md, "Modifier keys").
 const MODIFIER_KEYS: Array[String] = [
 	"salinity_rate_mult", "drainage_salinity_mult", "barley_yield_mult", "ration_mult",
@@ -233,6 +242,26 @@ static func _check(sim, key: String, value: Variant) -> bool:
 				if not flag(sim, event_done_flag(id)):
 					return false
 			return true
+		"min_relation":
+			for id: Variant in value:
+				if _relation(sim, String(id)) < float(value[id]):
+					return false
+			return true
+		"max_relation":
+			for id: Variant in value:
+				if _relation(sim, String(id)) > float(value[id]):
+					return false
+			return true
+		"contracts_all":
+			for pair: String in _strings(value):
+				if not _contract_sealed(sim, pair):
+					return false
+			return true
+		"contracts_none":
+			for pair: String in _strings(value):
+				if _contract_sealed(sim, pair):
+					return false
+			return true
 	push_error("Conditions: unknown condition key '%s'" % key)
 	return false
 
@@ -244,6 +273,21 @@ static func _decree_enacted(sim, pair: String) -> bool:
 	if chosen == null or String(chosen) == "":
 		return false
 	return parts.size() < 2 or String(chosen) == parts[1]
+
+
+## Relation (-100..100) with a rival city; 0.0 when there is no regional layer.
+static func _relation(sim, city_id: String) -> float:
+	var region: Variant = sim.get("region")
+	return float(region.relation(StringName(city_id))) if region != null else 0.0
+
+
+## "city:kind" (that contract is in force with that city).
+static func _contract_sealed(sim, pair: String) -> bool:
+	var region: Variant = sim.get("region")
+	var parts := pair.split(":")
+	if region == null or parts.size() < 2 or not region.has_method("has_contract"):
+		return false
+	return bool(region.has_contract(StringName(parts[0]), StringName(parts[1])))
 
 
 ## Number of finished buildings matching a has_building spec (a type id or a dictionary).
@@ -316,6 +360,18 @@ static func _reason(sim, key: String, value: Variant) -> String:
 					return "Requires the teaching of %s." % tech_name(id)
 		"deity":
 			return "Only under another patron deity."
+		"min_relation":
+			for id: Variant in value:
+				if _relation(sim, String(id)) < float(value[id]):
+					return "Relations with %s are too poor." % String(id).capitalize()
+		"max_relation":
+			for id: Variant in value:
+				if _relation(sim, String(id)) > float(value[id]):
+					return "Only while %s is no friend of yours." % String(id).capitalize()
+		"contracts_all":
+			return "Requires a Clay Contract that is not in force."
+		"contracts_none":
+			return "Not while that Clay Contract stands."
 	return "Not possible now."
 
 
@@ -393,6 +449,15 @@ static func apply(sim, effects: Dictionary, chronicle_kind: StringName = &"event
 				timeline.end_event(sim, StringName(id))
 	if effects.has("raid"):
 		result["raid"] = StoryRaid.resolve(sim, effects["raid"])
+	if effects.has("relations") or effects.has("contract"):
+		var region: Variant = sim.get("region")
+		if region != null and region.has_method("change_relation"):
+			var deltas: Dictionary = effects.get("relations", {})
+			for id: Variant in deltas:
+				region.change_relation(sim, StringName(id), float(deltas[id]))
+			for spec: Variant in _list(effects.get("contract", [])):
+				if spec is Dictionary:
+					region.grant_contract(sim, StringName(spec.get("city", "")), StringName(spec.get("kind", "")), int(spec.get("days", 0)), bool(spec.get("free", false)))
 	if effects.get("refresh_hydrology", false) or _sources_touch_hydrology(effects.get("modifiers", {})):
 		sim.refresh_hydrology()
 	if effects.has("notice"):

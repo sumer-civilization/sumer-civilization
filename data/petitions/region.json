@@ -1,0 +1,151 @@
+[
+	{
+		"id": "kish_measuring_rod",
+		"title": "The Measuring-Rod of Kish",
+		"speaker": "envoy",
+		"body": "The envoy of Kish carries no gift, only a rod of cedar marked in cubits, which he lays on the floor between you. 'My master is king of the land,' he says, 'and a king measures what is his. Three cities already send their silver north each season and sleep soundly. He asks me to learn whether your wall is to be measured from the inside, as a friend's, or from the outside.' Behind him the Shagina has gone very still.",
+		"conditions": { "acts": [2, 3], "max_relation": { "kish": 29 }, "flags_none": ["kish_alliance"], "contracts_none": ["kish:tribute", "kish:tribute_demand"] },
+		"weight": 1.0,
+		"once": true,
+		"options": [
+			{
+				"label": "Pay the tribute of Kish",
+				"hint": "−15 Silver now, and tribute each season after. Kish keeps to its own bank.",
+				"requires": { "min_resources": { "silver": 15 } },
+				"effects": { "resources": { "silver": -15 }, "contract": { "city": "kish", "kind": "tribute" } },
+				"outcome": "Silver was weighed out on the palace scale and sent north under seal, the first of many seasons' worth. The envoy picked up his rod and said that his master's friends had nothing to fear from the north."
+			},
+			{
+				"label": "Send a gift, and call it a gift",
+				"hint": "−25 Silver. Kish is flattered, for a while.",
+				"requires": { "min_resources": { "silver": 25 } },
+				"effects": { "resources": { "silver": -25 }, "relations": { "kish": 10 } },
+				"outcome": "A lapis cup and a chest of silver went north with a letter that spoke warmly of brotherhood and not at all of tribute. The envoy read it twice, smiled a little, and took his rod home unmarked."
+			},
+			{
+				"label": "Kish may come and measure our wall",
+				"hint": "+3 Devotion. Kish will not forget the answer.",
+				"default": true,
+				"effects": { "devotion": 3, "relations": { "kish": -25 } },
+				"outcome": "The envoy was told that the wall could be measured by anyone who cared to walk up to it under arms. The answer was shouted in the streets that evening, and written down in Kish before the month was out."
+			}
+		]
+	},
+	{
+		"id": "gu_edin_boundary_stone",
+		"title": "The Boundary Stone of the Gu-Edin",
+		"speaker": "sukkal",
+		"body": "Two embassies arrived on the same morning and have refused to share a courtyard, Ensi. Lagash and Umma are at the edge of war again over the Gu-Edin, the good field between them, and the boundary stone that old Mesilim of Kish set up there has been found thrown down in the ditch. Each city swears the other moved it. Each has brought its own tablet of the old judgement, and the two tablets do not agree. Both ask you to stand witness to their claim before the gods.",
+		"conditions": { "acts": [2, 3] },
+		"weight": 1.0,
+		"once": true,
+		"options": [
+			{
+				"label": "Stand witness for Lagash",
+				"hint": "Lagash gains a friend. Umma will remember who stood against it.",
+				"effects": { "relations": { "lagash": 20, "umma": -25 } },
+				"outcome": "Your seal was pressed beside Eannatum's on the tablet of Lagash, and the stone went back where Lagash said it had always stood. The men of Umma left without taking the bread of the house."
+			},
+			{
+				"label": "Stand witness for Umma",
+				"hint": "Umma gains a friend. Lagash will remember who stood against it.",
+				"effects": { "relations": { "umma": 20, "lagash": -25 } },
+				"outcome": "Your seal was pressed on the tablet of Umma, and the stone was set a furrow's length further east. The envoys of Lagash rolled up their own tablet slowly, so that you could watch them do it."
+			},
+			{
+				"label": "Send surveyors and set the stone where Mesilim set it",
+				"hint": "−20 Silver, +3 Devotion. Both cities accept the line, for now.",
+				"requires": { "min_resources": { "silver": 20 } },
+				"effects": { "resources": { "silver": -20 }, "devotion": 3, "relations": { "lagash": 8, "umma": 8 } },
+				"outcome": "The Gugal's surveyors stretched their cords across the Gu-Edin for nine days and found the old socket of the stone under a cubit of silt. Neither city was pleased, which the Sukkal took as proof that the line was just."
+			}
+		]
+	},
+	{
+		"id": "seal_of_ur",
+		"title": "The Seal of Ur",
+		"speaker": "envoy",
+		"body": "The envoy of Ur is a harbour-master by trade, and he talks about water the way other men talk about silver. 'What leaves your sluices reaches our quays eleven days later,' he says, 'or it does not. My city would rather count on it than pray for it. Mesannepada proposes an accord, sworn before Utu: your gates and ours opened in turn, day for day, in wet years and dry. You would give up a little water. You would gain a neighbour whose barges come upriver only to trade.'",
+		"conditions": { "acts": [2, 3], "min_relation": { "ur": -39 }, "contracts_none": ["ur:water_sharing"], "flags_none": ["downstream_hostile", "ur_embittered", "water_sharing_accord"] },
+		"weight": 1.0,
+		"once": true,
+		"options": [
+			{
+				"label": "Press your seal beside Ur's",
+				"hint": "+2 Devotion. A Water-Sharing Accord with Ur: a little less water at your sluices, and peace on the lower river.",
+				"effects": { "devotion": 2, "contract": { "city": "ur", "kind": "water_sharing" } },
+				"outcome": "The tablet was sealed inside its clay envelope and sworn before the Sun Judge, and water was poured on the ground between the two parties as witness. The harbour-master went home by the river he had just secured."
+			},
+			{
+				"label": "Seal it, for a price",
+				"hint": "+20 Silver. The accord is sealed, but Ur resents the price.",
+				"effects": { "resources": { "silver": 20 }, "relations": { "ur": -10 }, "contract": { "city": "ur", "kind": "water_sharing" } },
+				"outcome": "The accord was sealed, after Ur had weighed out a consideration in silver for the water it was being promised. The harbour-master paid without bargaining, which the Sukkal thought a bad sign."
+			},
+			{
+				"label": "The river is ours to the last cubit",
+				"hint": "No cost. Ur will remember the refusal.",
+				"default": true,
+				"effects": { "relations": { "ur": -12 } },
+				"outcome": "The envoy of Ur was told that a city does not sign away its own river. He thanked you for the plain answer and said that his master, too, preferred to know where he stood."
+			}
+		]
+	},
+	{
+		"id": "pilots_of_the_lagoon",
+		"title": "Pilots of the Lagoon",
+		"speaker": "envoy",
+		"body": "Two priests of Enki have come up from Eridu in a reed boat with a tablet already written. Their city sits where the river loses itself in the lagoon, and no barge bound for Dilmun reaches open water without one of their pilots aboard, or without luck. They offer a charter: Eridu's pilots for your barges, your quay open to Eridu's fish and reeds, the same weights on both sides. 'The sea-road is long,' the elder says mildly. 'It is longer for those who do not know where the mud is.'",
+		"conditions": { "acts": [2, 3], "flags_all": ["dilmun_contact"], "min_relation": { "eridu": 0 }, "contracts_none": ["eridu:trade_charter"] },
+		"weight": 1.0,
+		"once": true,
+		"options": [
+			{
+				"label": "Seal the charter with a gift for Enki's house",
+				"hint": "−30 Silver. A Trade Charter with Eridu: better returns from every voyage to Dilmun.",
+				"requires": { "min_resources": { "silver": 30 } },
+				"effects": { "resources": { "silver": -30 }, "contract": { "city": "eridu", "kind": "trade_charter" } },
+				"outcome": "Silver went down to the house of Enki and two pilots came back up with it, lean men who slept on the quay and knew every channel of the lagoon by the colour of its water."
+			},
+			{
+				"label": "Thank them, and keep our own pilots",
+				"hint": "No cost, no gain.",
+				"default": true,
+				"effects": {},
+				"outcome": "The priests of Eridu were thanked and feasted and sent home with their tablet unsealed. They did not seem offended. The mud, the elder remarked, would still be there next year."
+			}
+		]
+	},
+	{
+		"id": "akitu_at_nippur",
+		"title": "The New Year at Nippur",
+		"speaker": "priest",
+		"body": "The Ekur keeps the new year with a procession, Ensi: Enlil is carried out of his house to the river and back again, and every city that honours him sends a delegation to walk behind the god. The places in that line are remembered. Kish sends forty men and a silver standard. Ur sends singers. The priests of Nippur have let it be known, without quite saying so, that they have noticed which rising cities have not yet walked, and that Enlil's memory for such things is at least as good as their own.",
+		"conditions": { "acts": [1, 2, 3], "min_year": 4, "min_relation": { "nippur": -9 } },
+		"weight": 0.8,
+		"once": true,
+		"options": [
+			{
+				"label": "Send a delegation with silver for the procession",
+				"hint": "−20 Silver, +4 Devotion. Nippur notes who came.",
+				"requires": { "min_resources": { "silver": 20 } },
+				"effects": { "resources": { "silver": -20 }, "devotion": 4, "relations": { "nippur": 10 } },
+				"outcome": "Twelve men of the city walked behind Enlil at Nippur with a silver standard of their own, three places behind Kish. They came home hoarse and sunburnt, and the temple talked of nothing else for a month."
+			},
+			{
+				"label": "Send barley and beer for the feast",
+				"hint": "−60 Barley, +2 Devotion. Nippur notes who came.",
+				"requires": { "min_resources": { "barley": 60 } },
+				"effects": { "resources": { "barley": -60 }, "devotion": 2, "relations": { "nippur": 5 } },
+				"outcome": "A barge of barley and sealed beer-jars went up to Nippur for the feast that follows the procession. The city's name was read out among the givers, late in the list, when most of the listeners were already drunk."
+			},
+			{
+				"label": "The city keeps its own festival",
+				"hint": "No cost. Nippur notes who stayed away.",
+				"default": true,
+				"effects": { "relations": { "nippur": -5 } },
+				"outcome": "The new year was kept at home, with the city's own god and the city's own beer. At Nippur the procession was a little shorter than it might have been, and somebody wrote that down."
+			}
+		]
+	}
+]

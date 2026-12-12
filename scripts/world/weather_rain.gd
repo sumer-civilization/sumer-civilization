@@ -43,6 +43,8 @@ func _init() -> void:
 	_draw_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_draw_mat.disable_fog = true
 	_draw_mat.disable_receive_shadows = true
+	# Streaks between the camera and the scene fade out instead of crossing the view as bars.
+	_draw_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
 	_quad = QuadMesh.new()
 	_quad.size = Vector2(0.05, 1.4)
 	_quad.material = _draw_mat
@@ -70,7 +72,9 @@ func follow(focus: Vector3, distance: float) -> void:
 	# Start high enough that streaks land around ground level under the focus.
 	global_position = Vector3(focus.x, 0.0, focus.z) - fall * 0.92
 	_process_mat.emission_box_extents = Vector3(radius, 1.5, radius)
-	_quad.size = Vector2(0.012 + distance * 0.0007, 0.35 + distance * 0.017)
+	_quad.size = Vector2(0.011 + distance * 0.00052, 0.35 + distance * 0.017)
+	_draw_mat.distance_fade_min_distance = distance * 0.42
+	_draw_mat.distance_fade_max_distance = distance * 0.8
 	_update_bounds(radius)
 
 

@@ -4,7 +4,11 @@ extends RefCounted
 ##
 ## Data (data/buildings.json): `cost`, `build_days`, `build_crew` and an optional `levels`
 ## array; entry N-1 describes level N and holds the `cost` / `build_days` / `min_devotion` /
-## `devotion_grant` of the upgrade that reaches it.
+## `devotion_grant` of the upgrade that reaches it. `cost_mod` names the modifier key that
+## scales the building's costs on top of `building_cost_mult`. `materials` are drawn from the
+## stores while the first construction runs (in proportion to progress); the site stalls when
+## one of them runs out. `floats` marks a building that the flood lifts instead of drowning
+## once it is finished (the Great Barge).
 
 const BasinGrid := preload("res://scripts/sim/basin_grid.gd")
 const BuildingInstance := preload("res://scripts/sim/building_instance.gd")
@@ -39,9 +43,29 @@ static func scaled_cost(cost: Dictionary, mult: float) -> Dictionary:
 
 static func cost_mult(sim, type: StringName) -> float:
 	var mult: float = sim.mod(&"building_cost_mult")
-	if type == &"ziggurat":
+	var key := String(ContentDB.building(type).get("cost_mod", ""))
+	if key != "":
+		mult *= sim.mod(StringName(key))
+	elif type == &"ziggurat":
 		mult *= sim.mod(&"ziggurat_cost_mult")
 	return mult
+
+
+## Materials the builders of `type` draw from the stores over the whole construction, after
+## modifiers ({} for ordinary buildings).
+static func building_materials(sim, type: StringName) -> Dictionary:
+	return scaled_cost(ContentDB.building(type).get("materials", {}), cost_mult(sim, type))
+
+
+## Materials `b` still needs before it is finished.
+static func materials_left(sim, b: BuildingInstance) -> Dictionary:
+	var out := {}
+	if b.is_built():
+		return out
+	var total := building_materials(sim, b.type)
+	for id in total:
+		out[id] = float(total[id]) * (1.0 - b.progress)
+	return out
 
 
 static func building_cost(sim, type: StringName) -> Dictionary:
@@ -128,6 +152,10 @@ static func advance(sim) -> Array:
 		var days := build_days(sim, b)
 		var step := 1.0 if days <= 0.0 else mult * float(b.builders) / float(Workforce.build_crew(sim, b)) / days
 		if b.progress < 1.0:
+			if b.definition().has("materials"):
+				step = _draw_materials(sim, b, minf(step, 1.0 - b.progress))
+				if step <= 0.0:
+					continue
 			b.progress += step
 			if b.progress >= DONE:
 				b.progress = 1.0
@@ -142,6 +170,35 @@ static func advance(sim) -> Array:
 				b.level += 1
 				finished.append(b)
 	return finished
+
+
+## Takes the materials for `step` of progress at `b` from the stores; returns the progress
+## the stores allow (0 when a material has run out: the site is then marked stalled).
+static func _draw_materials(sim, b: BuildingInstance, step: float) -> float:
+	var total := building_materials(sim, b.type)
+	var missing := ""
+	for id in total:
+		var need := float(total[id]) * step
+		if need > 0.0:
+			var have: float = sim.resource(StringName(id))
+			if have < need:
+				step *= have / need
+				missing = String(id)
+	var stalled := step <= 0.000001
+	if stalled != bool(b.state.get("stalled", false)):
+		b.state["stalled"] = stalled
+		sim.building_changed.emit(b)
+	if stalled:
+		sim.notify_throttled("stalled_" + String(b.type), &"warning", "Work on the %s has stopped: no %s." % [
+				String(b.definition().get("name", "building")), resource_name(missing)], 90)
+		return 0.0
+	for id in total:
+		var used := float(total[id]) * step
+		if used > 0.0:
+			var key := StringName(id)
+			sim.resources[key] = maxf(0.0, float(sim.resources.get(key, 0.0)) - used)
+			sim.day_consumed[String(id)] = float(sim.day_consumed.get(String(id), 0.0)) + used
+	return step
 
 
 ## Mudbrick handed back when `b` is demolished: a share of everything invested so far.
@@ -192,8 +249,9 @@ static func update_flooding(sim) -> Array:
 	var level: float = grid.flood_level
 	for b: BuildingInstance in sim.buildings.values():
 		var wet := false
-		if level > 0.0:
-			var r := b.rect(b.definition())
+		var def := b.definition()
+		if level > 0.0 and not (def.get("floats", false) and b.is_built()):
+			var r := b.rect(def)
 			for ty in range(r.position.y, r.end.y):
 				for tx in range(r.position.x, r.end.x):
 					if level > float(grid.elevation[ty * BasinGrid.SIZE + tx]):

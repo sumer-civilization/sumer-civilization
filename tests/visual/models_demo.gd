@@ -6,7 +6,7 @@ extends Node3D
 ## Args:
 ##   (none)              gallery of every building (all levels) and prop
 ##   --only=<id>         one building / prop type: all its levels and variants in a row
-##                       (also: --only=props, --only=walls)
+##                       (also: --only=props, --only=walls, --only=citizens)
 ##   --level=<n>         with --only: just that level
 ##   --states            construction / upgrade states rendered through building_view.gd
 ##   --city              a mock settlement on a mock grid through building_view.gd and
@@ -198,6 +198,21 @@ func _gallery_rows() -> Array:
 		rows.append(row)
 		rows.append([[&"scaffold", 12, 16 | (16 << 8)], [&"foundation", 1, 16 | (16 << 8)], [&"scaffold", 22, 24 | (24 << 8)], [&"foundation", 1, 24 | (24 << 8)]])
 		return rows
+	if only == "citizens":
+		# every carried item on each body variant, then the garrison and the battle-cart
+		for variant in Models.variant_count(&"citizen"):
+			var row: Array = []
+			for carry in 8:
+				row.append([&"citizen", carry, variant])
+			rows.append(row)
+		var last: Array = []
+		for v in Models.variant_count(&"spearman"):
+			last.append([&"spearman", 1, v])
+		last.append([&"battle_cart", 1, 0])
+		last.append([&"barge", 1, 2])
+		last.append([&"barge", 1, 3])
+		rows.append(last)
+		return rows
 	if only == "walls":
 		var row: Array = []
 		for v in Models.variant_count(&"rampart"):
@@ -227,6 +242,7 @@ func _gallery_rows() -> Array:
 	for id: StringName in [&"palm", &"reed_clump", &"rock", &"brick_pile", &"barge"]:
 		last.append([id, 1, 0])
 	rows.append(last)
+	rows.append([[&"granary", 1, 0], [&"great_barge", 1, 0], [&"battle_cart", 1, 0], [&"citizen", 0, 0], [&"citizen", 1, 1], [&"citizen", 2, 2], [&"citizen", 5, 3], [&"spearman", 1, 0], [&"barge", 1, 2]])
 	return rows
 
 
@@ -304,7 +320,8 @@ func _add_views(with_scenery: bool) -> void:
 # --- Mock city (through building_view + scenery_view) ----------------------------------------
 
 func _build_city() -> void:
-	_mock = MockSim.new()
+	if _mock == null:
+		_mock = MockSim.new()
 	var grid := _mock.grid
 	var size := BasinGrid.SIZE
 	# terrain: river along the south, land rising towards the north
