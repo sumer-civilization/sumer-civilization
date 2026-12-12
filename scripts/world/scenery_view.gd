@@ -19,10 +19,10 @@ const WATER_REACH := 5
 const SEED := 9173
 
 ## Tuning: chance per eligible tile.
-const PALM_CHANCE_BY_DISTANCE: Array[float] = [0.0, 0.34, 0.26, 0.15, 0.07, 0.03]
+const PALM_CHANCE_BY_DISTANCE: Array[float] = [0.0, 0.26, 0.2, 0.12, 0.06, 0.03]
 const REED_CHANCE_BY_DISTANCE: Array[float] = [0.0, 0.5, 0.16]
 const ROCK_CHANCE := 0.04
-const RUBBLE_CHANCE := 0.012
+const RUBBLE_CHANCE := 0.008
 
 var sim
 var _layers: Dictionary = {}       ## "palm0" -> MultiMeshInstance3D
@@ -109,9 +109,9 @@ func rebuild() -> void:
 			if elev >= 1 and elev <= 2 and dw < PALM_CHANCE_BY_DISTANCE.size():
 				var chance := PALM_CHANCE_BY_DISTANCE[dw] * (0.25 + 1.5 * grove)
 				if r < chance:
-					_add(buffers, "palm", x, y, 20, ground, 0.85, 1.2, 0.3)
+					_add(buffers, "palm", x, y, 20, ground, 0.75, 1.05, 0.3)
 					if VoxelModel.rand3(x, y, 2, SEED) < 0.3:
-						_add(buffers, "palm", x, y, 21, ground, 0.7, 0.95, 0.12)
+						_add(buffers, "palm", x, y, 21, ground, 0.6, 0.85, 0.12)
 					continue
 			# rocks on the high ground
 			if elev >= 3:

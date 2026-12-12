@@ -44,7 +44,7 @@ const EXTENDED_EFFECT_KEYS: Array[String] = [
 ]
 ## Canonical modifier keys (CLAUDE.md, "Modifier keys").
 const MODIFIER_KEYS: Array[String] = [
-	"salinity_rate_mult", "barley_yield_mult", "ration_mult",
+	"salinity_rate_mult", "drainage_salinity_mult", "barley_yield_mult", "ration_mult",
 	"kiln_output_mult", "bitumen_output_mult", "bronze_output_mult", "insight_rate_mult", "silver_income_mult",
 	"construction_speed_mult",
 	"building_cost_mult", "canal_cost_mult", "ziggurat_cost_mult", "ark_cost_mult",

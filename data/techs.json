@@ -22,8 +22,8 @@
 		{
 			"id": "deep_drainage_channels", "name": "Deep Drainage Channels", "school": "hydraulics", "tier": 3, "cost": 260,
 			"description": "Cut the drain deeper than the roots and the bitter water goes down and away instead of up into the barley.",
-			"hint": "−40% soil salinization.",
-			"modifiers": { "salinity_rate_mult": 0.6 }
+			"hint": "Balanced fields beside a canal barely salinize; −15% soil salinization elsewhere.",
+			"modifiers": { "drainage_salinity_mult": 0.1, "salinity_rate_mult": 0.85 }
 		},
 		{
 			"id": "ark_hull_waterproofing", "name": "Ark Hull Waterproofing", "school": "hydraulics", "tier": 4, "cost": 420,

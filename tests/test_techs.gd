@@ -121,6 +121,7 @@ func test_key_techs_use_canonical_modifiers() -> void:
 	var salt: float = sim.mod(&"salinity_rate_mult")
 	sim.techs.grant(sim, &"deep_drainage_channels")
 	check(sim.mod(&"salinity_rate_mult") < salt, "deep drainage slows salinization")
+	check_near(sim.mod(&"drainage_salinity_mult"), 0.1, 0.0001, "deep drainage protects fields beside canals")
 	check(not Conditions.flag(sim, "ark_unlocked"))
 	sim.techs.grant(sim, &"ark_hull_waterproofing")
 	check(Conditions.flag(sim, "ark_unlocked"), "Ark Hull Waterproofing enables the Ark")

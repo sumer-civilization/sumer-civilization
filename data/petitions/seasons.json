@@ -120,12 +120,11 @@
 				"outcome": "The tin was bought, grey ingot by grey ingot, and locked in the treasury beside the copper it would one day be married to."
 			},
 			{
-				"label": "Sell him barley for the road instead",
-				"hint": "−60 Barley, +30 Silver",
+				"label": "Nothing today",
+				"hint": "No cost.",
 				"default": true,
-				"requires": { "min_resources": { "barley": 60 } },
-				"effects": { "resources": { "barley": -60, "silver": 30 } },
-				"outcome": "The caravan-master kept his metal and bought barley for his donkeys and his men, paying in good silver. He said he would call again."
+				"effects": {},
+				"outcome": "The caravan-master watered his donkeys at the gate, sold a few trinkets to the guard, and went on to the next city with his panniers full."
 			}
 		]
 	},
