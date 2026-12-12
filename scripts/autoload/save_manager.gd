@@ -72,7 +72,7 @@ func save_slot(slot: String) -> bool:
 	var file := FileAccess.open(slot_path(slot), FileAccess.WRITE)
 	if file == null:
 		return _fail("Could not write save file (error %d)." % FileAccess.get_open_error())
-	file.store_string(JSON.stringify(payload))
+	file.store_string(JSON.stringify(payload, "", true, true))
 	file.close()
 	saved.emit(slot)
 	return true

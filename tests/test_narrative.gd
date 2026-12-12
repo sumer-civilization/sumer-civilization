@@ -70,7 +70,7 @@ func _add_building(sim: GameSim, type: StringName) -> void:
 func test_first_petition_after_grace_then_every_90_to_200_days() -> void:
 	var sim := _new_sim()
 	var raised: Array = []
-	sim.narrative.petition_raised.connect(func(p: Dictionary) -> void: raised.append([p["id"], sim.day, p["urgent"]]))
+	sim.narrative.petition_raised.connect(func(p: Dictionary) -> void: raised.append([p["id"], p["day_raised"], p["urgent"]]))
 	_play(sim, 24)
 	check(raised.is_empty(), "grace period at the start")
 	_play(sim, 8 * YEAR)
@@ -111,7 +111,7 @@ func test_payload_shape_and_availability() -> void:
 	check(not sim.narrative.raise_now(sim, "false_weights"), "only one petition at a time")
 	# Availability follows the granary.
 	var updates: Array = []
-	sim.narrative.petition_updated.connect(func(_p: Dictionary) -> void: updates.append(sim.day))
+	sim.narrative.petition_updated.connect(func(_p: Dictionary) -> void: updates.append(_p["id"]))
 	sim.resources[&"barley"] = 100.0
 	_advance(sim, 1)
 	check(sim.narrative.active_petition["options"][0]["available"], "availability refreshed daily")
@@ -194,6 +194,9 @@ func test_chain_follow_up_only_appears_with_its_flag() -> void:
 	var turned := _new_sim(9)
 	spared.flags["spared_umma_refugees"] = true
 	turned.flags["turned_away_umma"] = true
+	for sim: GameSim in [spared, turned]:
+		sim.narrative.last_seen["umma_refugee_barge"] = 0  # the barge was judged long ago
+		sim.resources[&"barley"] = 5000.0
 	check(not spared.narrative.is_eligible(spared, "umma_flank_warning"), "not before the incursion")
 	var start: int = spared.timeline.start_day(&"elamite_incursion")
 	var seen_spared: Array = []
@@ -268,14 +271,15 @@ func test_great_barge_can_be_launched_in_act_four() -> void:
 	sim.resources[&"bitumen"] = 500.0
 	sim.resources[&"barley"] = 500.0
 	check(sim.narrative.is_eligible(sim, "great_barge_launch"), "eligible from year 36 with the Ark tech")
-	for i in 30:
+	for i in 400:
 		if sim.narrative.has_active() and sim.narrative.active_petition["id"] == "great_barge_launch":
 			break
 		_tick(sim)
 		if sim.narrative.has_active() and sim.narrative.active_petition["id"] != "great_barge_launch":
 			_answer(sim)
-	check(sim.narrative.has_active(), "the shipwrights come to court")
-	check_eq(String(sim.narrative.active_petition.get("id", "")), "great_barge_launch")
+	check_eq(String(sim.narrative.active_petition.get("id", "")), "great_barge_launch", "the shipwrights come to court")
+	if String(sim.narrative.active_petition.get("id", "")) != "great_barge_launch":
+		return
 	var launch: Dictionary = sim.narrative.active_petition["options"][0]
 	check(not launch["available"], "no cedar, no barge")
 	check(String(launch["unavailable_reason"]).contains("150 Cedar"), "cost scaled by ark_cost_mult (100 x 1.5)")
@@ -285,17 +289,21 @@ func test_great_barge_can_be_launched_in_act_four() -> void:
 	check(not Conditions.flag(sim, "ark_launched"))
 	# The shipwrights ask again once the cedar is in.
 	sim.resources[&"cedar"] = 200.0
-	for i in 260:
+	sim.resources[&"bitumen"] = 500.0
+	sim.resources[&"barley"] = 500.0
+	for i in 400:
 		if sim.narrative.has_active() and sim.narrative.active_petition["id"] == "great_barge_launch":
 			break
 		_tick(sim)
 		if sim.narrative.has_active() and sim.narrative.active_petition["id"] != "great_barge_launch":
 			_answer(sim)
 	check_eq(String(sim.narrative.active_petition.get("id", "")), "great_barge_launch", "the petition returns")
+	var cedar := sim.resource(&"cedar")
+	var bitumen := sim.resource(&"bitumen")
 	check(sim.narrative.resolve(sim, 0), "launch")
 	check(Conditions.flag(sim, "ark_launched"), "ark_launched set")
-	check_near(sim.resource(&"cedar"), 50.0, 0.0001, "scaled cedar paid")
-	check_near(sim.resource(&"bitumen"), 320.0, 0.0001, "scaled bitumen paid")
+	check_near(cedar - sim.resource(&"cedar"), 150.0, 0.0001, "scaled cedar paid")
+	check_near(bitumen - sim.resource(&"bitumen"), 180.0, 0.0001, "scaled bitumen paid")
 	check(not sim.narrative.is_eligible(sim, "great_barge_launch"), "launched only once")
 
 

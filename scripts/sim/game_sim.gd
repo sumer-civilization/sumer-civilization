@@ -216,7 +216,7 @@ func _step_river() -> void:
 			or not is_equal_approx(mod(&"river_flow_add"), hydro_flow_add) \
 			or max_canal_elevation() != hydro_max_elevation:
 		refresh_hydrology()
-	Hydrology.advance_salinity(grid, 1.0 / DAYS_PER_YEAR, mod(&"salinity_rate_mult"))
+	Hydrology.advance_salinity(grid, 1.0 / DAYS_PER_YEAR, mod(&"salinity_rate_mult"), mod(&"drainage_salinity_mult"))
 	if day % SALINITY_NOTIFY_DAYS == 0 and not _hydrology_notified:
 		grid.notify_changed(&"hydrology")
 

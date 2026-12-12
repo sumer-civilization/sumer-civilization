@@ -109,7 +109,7 @@ static func rampart(_level: int = 1, variant: int = 0, _state: StringName = &"")
 		m.box(7, 0, 3, 1, 5, 2, P.MUD_DARK)
 		m.box(0, 4, 3, 1, 1, 2, P.MUD)
 		m.box(7, 4, 3, 1, 1, 2, P.MUD)
-	m.speckle_all(P.MUD, P.MUD_DARK, 0.08, 167 + variant, 2)
+	m.speckle_all(P.MUD, P.MUD_DARK, 0.04, 167 + variant, 2)
 	return m
 
 

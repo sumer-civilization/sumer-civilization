@@ -318,7 +318,7 @@ func _refresh_entry(e: Entry) -> void:
 	var mode := Mode.DONE
 	if b.progress < 1.0:
 		mode = Mode.CONSTRUCTING
-	elif b.upgrade_progress > 0.0 and level < Models.max_level(e.type):
+	elif _is_upgrading(b) and level < Models.max_level(e.type):
 		mode = Mode.UPGRADING
 	var changed := level != e.level or variant != e.variant or turns != e.turns or mode != e.mode
 	var was_mode := e.mode
@@ -496,8 +496,9 @@ func _update_working(e: Entry) -> void:
 		if points.is_empty():
 			return
 		e.smoke = _make_smoke(e.type)
-		e.root.add_child(e.smoke)
+		# positioned before entering the tree: the pre-processed puffs start at the chimney
 		e.smoke.position = e.mesh_node.basis * (points[0] as Vector3)
+		e.root.add_child(e.smoke)
 	if e.smoke != null:
 		e.smoke.emitting = working
 	e.working = working
@@ -544,7 +545,7 @@ func _poll() -> void:
 		var mode := Mode.DONE
 		if b.progress < 1.0:
 			mode = Mode.CONSTRUCTING
-		elif b.upgrade_progress > 0.0 and e.level < Models.max_level(e.type):
+		elif _is_upgrading(b) and e.level < Models.max_level(e.type):
 			mode = Mode.UPGRADING
 		if mode != e.mode or clampi(b.level, 1, Models.max_level(e.type)) != e.level:
 			_refresh_entry(e)
@@ -886,6 +887,12 @@ func _outline_mesh(size: Vector2i) -> ArrayMesh:
 
 # --- Helpers -------------------------------------------------------------------------------
 
+## True while level + 1 is being built (`upgrade_progress` > 0, or the sim's optional
+## `upgrading` flag, which is already set before the first progress tick).
+static func _is_upgrading(b) -> bool:
+	return b.upgrade_progress > 0.0 or b.get(&"upgrading") == true
+
+
 ## Highest ground elevation under a rect (footprints are level, this is just robust).
 func _rect_elevation(rect: Rect2i) -> int:
 	var best := 0
@@ -905,7 +912,7 @@ func _model_footprint_voxels(type: StringName) -> Vector2i:
 func _make_smoke(type: StringName) -> CPUParticles3D:
 	if _smoke_mesh == null:
 		_smoke_mesh = BoxMesh.new()
-		_smoke_mesh.size = Vector3(0.11, 0.11, 0.11)
+		_smoke_mesh.size = Vector3(0.14, 0.14, 0.14)
 		_smoke_material = StandardMaterial3D.new()
 		_smoke_material.vertex_color_use_as_albedo = true
 		_smoke_material.roughness = 1.0
@@ -938,8 +945,8 @@ func _make_smoke(type: StringName) -> CPUParticles3D:
 		ramp.set_color(0, Color("#D9D2C4"))
 		ramp.set_color(1, Color("#F2EEE6"))
 	else:
-		ramp.set_color(0, Color("#4A423B"))
-		ramp.set_color(1, Color("#B5AA9C"))
+		ramp.set_color(0, Color("#544A42"))
+		ramp.set_color(1, Color("#CFC6B8"))
 	p.color_ramp = ramp
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p

@@ -42,7 +42,9 @@ const SALINITY_BALANCED_PER_YEAR := 0.010
 const SALINITY_FALLOW_PER_YEAR := -0.080
 ## Land that is not farmed slowly leaches its salt.
 const SALINITY_IDLE_PER_YEAR := -0.005
-## A Balanced field with a wet canal within DRAINAGE_REACH salinizes at this share of the rate.
+## With drainage (Deep Drainage Channels), a Balanced field with a wet canal within
+## DRAINAGE_REACH salinizes at this share of the rate. Irrigated farms always sit next to a wet
+## canal, so drainage is off by default (factor 1.0) and enabled through `drainage_factor`.
 const DRAINAGE_FACTOR := 0.1
 const DRAINAGE_REACH := 2
 ## A Fallow field with no water at all only flushes at this share of the rate.
@@ -362,14 +364,15 @@ static func has_drainage(grid: BasinGrid, x: int, y: int) -> bool:
 
 
 ## Salinity change per year of one tile, before clamping: the rule `advance_salinity` applies.
-## `mode` is a BasinGrid.FarmMode, `moisture` 0..100, `drained` see `has_drainage`.
-static func salinity_rate(mode: int, moisture: float, drained: bool = false, rate_mult: float = 1.0) -> float:
+## `mode` is a BasinGrid.FarmMode, `moisture` 0..100, `drained` see `has_drainage`;
+## `drainage_factor` is what a drained Balanced field keeps of its rate (1.0 = no drainage).
+static func salinity_rate(mode: int, moisture: float, drained: bool = false, rate_mult: float = 1.0, drainage_factor: float = 1.0) -> float:
 	var wet := SALINITY_MOISTURE_BASE + (1.0 - SALINITY_MOISTURE_BASE) * clampf(moisture, 0.0, 100.0) / 100.0
 	match mode:
 		BasinGrid.FarmMode.INTENSIVE:
 			return SALINITY_INTENSIVE_PER_YEAR * wet * rate_mult
 		BasinGrid.FarmMode.BALANCED:
-			return SALINITY_BALANCED_PER_YEAR * wet * rate_mult * (DRAINAGE_FACTOR if drained else 1.0)
+			return SALINITY_BALANCED_PER_YEAR * wet * rate_mult * (drainage_factor if drained else 1.0)
 		BasinGrid.FarmMode.FALLOW:
 			return SALINITY_FALLOW_PER_YEAR * (1.0 if moisture > 0.0 else DRY_FALLOW_FACTOR)
 	return SALINITY_IDLE_PER_YEAR
@@ -378,10 +381,11 @@ static func salinity_rate(mode: int, moisture: float, drained: bool = false, rat
 ## Advances soil salinity by `dt_years` using grid.farm_mode and the current grid.moisture /
 ## grid.water_flow (call `recompute` first when canals changed). Per year:
 ## Intensive +0.025 and Balanced +0.010, both scaled by (0.5 + 0.5 * moisture / 100) and by
-## `rate_mult`; Balanced drops to 10 % next to a wet canal (drainage); Fallow Flush -0.080 with
-## water, a quarter of that when bone dry; unfarmed land -0.005. Result clamped to 0..1.
+## `rate_mult`; Balanced is further multiplied by `drainage_factor` next to a wet canal (1.0 =
+## no drainage, DRAINAGE_FACTOR once drains are dug deep); Fallow Flush -0.080 with water, a
+## quarter of that when bone dry; unfarmed land -0.005. Result clamped to 0..1.
 ## Does not emit grid.changed.
-static func advance_salinity(grid: BasinGrid, dt_years: float, rate_mult: float = 1.0) -> void:
+static func advance_salinity(grid: BasinGrid, dt_years: float, rate_mult: float = 1.0, drainage_factor: float = 1.0) -> void:
 	if dt_years == 0.0:
 		return
 	if _spread.is_empty():
@@ -405,8 +409,8 @@ static func advance_salinity(grid: BasinGrid, dt_years: float, rate_mult: float 
 			delta = SALINITY_INTENSIVE_PER_YEAR * gain * (SALINITY_MOISTURE_BASE + (1.0 - SALINITY_MOISTURE_BASE) * moist[i] / 100.0)
 		elif mode == BasinGrid.FarmMode.BALANCED:
 			delta = SALINITY_BALANCED_PER_YEAR * gain * (SALINITY_MOISTURE_BASE + (1.0 - SALINITY_MOISTURE_BASE) * moist[i] / 100.0)
-			if _drained(canal, flow, i):
-				delta *= DRAINAGE_FACTOR
+			if drainage_factor != 1.0 and _drained(canal, flow, i):
+				delta *= drainage_factor
 		elif mode == BasinGrid.FarmMode.FALLOW:
 			delta = SALINITY_FALLOW_PER_YEAR * dt_years
 			if moist[i] == 0:

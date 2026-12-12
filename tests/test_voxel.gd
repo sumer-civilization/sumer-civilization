@@ -9,6 +9,45 @@ const Models := preload("res://scripts/voxel/models.gd")
 const Palette := preload("res://scripts/voxel/palette.gd")
 const Defense := preload("res://scripts/voxel/models/defense.gd")
 const ContentDB := preload("res://scripts/sim/content_db.gd")
+const BasinGrid := preload("res://scripts/sim/basin_grid.gd")
+const BuildingInstance := preload("res://scripts/sim/building_instance.gd")
+const BuildingView := preload("res://scripts/world/building_view.gd")
+const SceneryView := preload("res://scripts/world/scenery_view.gd")
+
+
+## The slice of GameSim the views rely on.
+class MockSim:
+	extends RefCounted
+	signal building_added(b)
+	signal building_changed(b)
+	signal building_removed(b)
+	var grid: BasinGrid = BasinGrid.new()
+	var buildings: Dictionary = {}
+	var next_id := 1
+
+	func place(type: StringName, x: int, y: int, rot: int = 0) -> BuildingInstance:
+		var b := BuildingInstance.new()
+		b.id = next_id
+		next_id += 1
+		b.type = type
+		b.x = x
+		b.y = y
+		b.rot = rot
+		buildings[b.id] = b
+		var r := b.rect(ContentDB.building(type))
+		for ty in range(r.position.y, r.end.y):
+			for tx in range(r.position.x, r.end.x):
+				grid.building[BasinGrid.idx(tx, ty)] = b.id
+		building_added.emit(b)
+		return b
+
+	func remove(b: BuildingInstance) -> void:
+		var r := b.rect(ContentDB.building(b.type))
+		for ty in range(r.position.y, r.end.y):
+			for tx in range(r.position.x, r.end.x):
+				grid.building[BasinGrid.idx(tx, ty)] = 0
+		buildings.erase(b.id)
+		building_removed.emit(b)
 
 
 func _solid_box(size: int) -> VoxelModel:
@@ -290,3 +329,97 @@ func test_rampart_variant_by_neighbour_mask() -> void:
 		check_eq(reach, mask, "wall reaches the edges of mask %d" % mask)
 	check_eq(Defense.gate_rotation(e | w, 1), 0, "gate passage crosses an east-west wall")
 	check_eq(Defense.gate_rotation(n | s, 0), 1, "gate passage crosses a north-south wall")
+
+
+func _model_mesh(view: BuildingView, id: int) -> Mesh:
+	return (view.node_for(id).get_node("Model") as MeshInstance3D).mesh
+
+
+func test_building_view_follows_the_sim() -> void:
+	var sim := MockSim.new()
+	for i in BasinGrid.TILE_COUNT:
+		sim.grid.elevation[i] = 2
+	var view := BuildingView.new()
+	var first := sim.place(&"rampart", 10, 10)
+	view.setup(sim)
+	check(view.node_for(first.id) != null, "existing buildings get a node on setup")
+	check(_model_mesh(view, first.id) == VoxelLibrary.mesh(&"rampart", 1, Defense.Variant.PILLAR), "lone rampart is a pillar")
+	# a neighbour to the east turns both into wall ends
+	var second := sim.place(&"rampart", 11, 10)
+	check(_model_mesh(view, first.id) == VoxelLibrary.mesh(&"rampart", 1, Defense.Variant.END), "neighbour re-evaluated on add")
+	var third := sim.place(&"rampart", 12, 10)
+	check(_model_mesh(view, second.id) == VoxelLibrary.mesh(&"rampart", 1, Defense.Variant.STRAIGHT), "middle segment is straight")
+	var spur := sim.place(&"lapis_gate", 11, 11)
+	check(_model_mesh(view, second.id) == VoxelLibrary.mesh(&"rampart", 1, Defense.Variant.TEE), "gates connect like ramparts")
+	sim.remove(spur)
+	sim.remove(third)
+	check(view.node_for(third.id) == null, "removed buildings lose their node")
+	check(_model_mesh(view, second.id) == VoxelLibrary.mesh(&"rampart", 1, Defense.Variant.END), "neighbour re-evaluated on removal")
+	# placement: centre of the rotated footprint on the ground of the tile's elevation
+	var quay := sim.place(&"quay", 20, 20, 1)
+	var node := view.node_for(quay.id)
+	check(node.position.is_equal_approx(Vector3(21.0, 1.0 + BuildingView.LIFT, 21.5)), "3x2 quay rotated once covers 2x3 tiles: %s" % node.position)
+	check_near((node.get_node("Model") as Node3D).rotation.y, -PI * 0.5, 0.0001, "rot is clockwise quarter turns")
+	# construction and upgrade states
+	var house := sim.place(&"house", 30, 30)
+	house.progress = 0.5
+	sim.building_changed.emit(house)
+	check(view.node_for(house.id).get_node_or_null("Scaffold") != null, "building sites get a scaffold")
+	house.progress = 1.0
+	house.upgrade_progress = 0.4
+	sim.building_changed.emit(house)
+	check(view.node_for(house.id).get_node_or_null("NextLevel") != null, "upgrades show the next level rising")
+	house.upgrade_progress = 0.0
+	house.level = 2
+	sim.building_changed.emit(house)
+	var leftover := view.node_for(house.id).get_node_or_null("NextLevel")
+	check(leftover == null or leftover.is_queued_for_deletion(), "finished upgrade drops the construction nodes")
+	check(_model_mesh(view, house.id) == VoxelLibrary.mesh(&"house", 2, view._entries[house.id].variant), "and shows the new level")
+	view.show_ghost(&"house", 40, 40, 0, true)
+	view.hide_ghost()
+	view.set_light_boost(0.0)
+	view.free()
+
+
+func test_scenery_scatter_is_deterministic_and_avoids_water_and_buildings() -> void:
+	var sim := MockSim.new()
+	var grid := sim.grid
+	for y in BasinGrid.SIZE:
+		for x in BasinGrid.SIZE:
+			var i := BasinGrid.idx(x, y)
+			grid.elevation[i] = clampi(absi(y - 32) / 4, 0, 5)
+			if y >= 31 and y <= 33:
+				grid.river[i] = 1
+	var a := SceneryView.new()
+	a.setup(sim)
+	var b := SceneryView.new()
+	b.setup(sim)
+	check(a.instance_count() > 20, "scenery is placed (%d)" % a.instance_count())
+	check_eq(a.instance_count(), b.instance_count(), "same grid, same scatter")
+	var same := true
+	for key: String in a._layers:
+		var la: MultiMeshInstance3D = a._layers[key]
+		var lb: MultiMeshInstance3D = b._layers[key]
+		if la.multimesh.buffer != lb.multimesh.buffer:
+			same = false
+		# nothing stands on a river tile
+		for n in la.multimesh.instance_count:
+			var origin := la.multimesh.get_instance_transform(n).origin
+			if grid.is_river(int(origin.x), int(origin.z)):
+				check(false, "%s placed on the river at %s" % [key, origin])
+	check(same, "transforms are identical across rebuilds")
+	# covering the land with buildings removes the props there
+	var before := a.instance_count()
+	for y in range(20, 30, 3):
+		for x in range(2, 60, 3):
+			sim.place(&"barley_terrace", x, y)
+	a.rebuild()
+	check(a.instance_count() < before, "props never share a tile with a building")
+	for key: String in a._layers:
+		var layer: MultiMeshInstance3D = a._layers[key]
+		for n in layer.multimesh.instance_count:
+			var origin := layer.multimesh.get_instance_transform(n).origin
+			if grid.building_at(int(origin.x), int(origin.z)) != 0:
+				check(false, "%s placed on a building tile" % key)
+	a.free()
+	b.free()

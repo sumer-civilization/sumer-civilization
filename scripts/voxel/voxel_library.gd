@@ -33,7 +33,8 @@ static func mesh(type: StringName, level: int = 1, variant: int = 0, state: Stri
 	var model := Models.build(type, level, variant, state)
 	var foliage := type == &"palm" or type == &"reed_clump" or type == &"crop_tuft"
 	var prop := Models.is_prop(type)
-	var built := build_mesh(model, not prop or type == &"barge", foliage)
+	var tiny := type == &"crop_tuft" or type == &"reed_clump"
+	var built := build_mesh(model, not prop or type == &"barge", foliage, not tiny)
 	_meshes[key] = built
 	_info[key] = {
 		"height": model.height() * VOXEL_SIZE,
@@ -44,8 +45,8 @@ static func mesh(type: StringName, level: int = 1, variant: int = 0, state: Stri
 
 
 ## Meshes an arbitrary model with the shared materials (not cached).
-static func build_mesh(model: VoxelModel, underside: bool = true, foliage: bool = false) -> ArrayMesh:
-	var built := VoxelMesher.build(model, {"underside": underside})
+static func build_mesh(model: VoxelModel, underside: bool = true, foliage: bool = false, ground_ao: bool = true) -> ArrayMesh:
+	var built := VoxelMesher.build(model, {"underside": underside, "ground_ao": ground_ao})
 	if built == null:
 		return ArrayMesh.new()
 	for s in built.get_surface_count():
