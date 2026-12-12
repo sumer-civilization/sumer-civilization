@@ -1,0 +1,271 @@
+[
+	{
+		"id": "harvest_tally", "title": "The Harvest Tally", "speaker": "scribe",
+		"body": "The threshing is done, Ensi, and the tally-sticks are cut. It falls to you, as it does every few years, to set the palace's share. The stewards say the heaps are larger than the farmers admit; the farmers say the stewards measure with a generous basket. Both are right. Press hard and the granary fills, and so do the beer-houses, with grumbling. Go lightly and the people will bless you through a winter in which the palace eats thin.",
+		"conditions": {}, "priority": -1, "once": false, "cooldown_days": 1440,
+		"options": [
+			{
+				"label": "A heavy measure: the works must be fed",
+				"hint": "+90 Barley, +6 Unrest",
+				"effects": { "resources": { "barley": 90 }, "unrest": 6 },
+				"outcome": "The collectors used the large basket. The granary took in ninety measures above the custom, and the farmers took to burying jars under their floors."
+			},
+			{
+				"label": "The customary tenth",
+				"hint": "+40 Barley",
+				"default": true,
+				"effects": { "resources": { "barley": 40 } },
+				"outcome": "The share was taken by the old measure, as in the Ensi's father's day, and nobody found anything to say about it."
+			},
+			{
+				"label": "A light measure: let them keep their seed",
+				"hint": "−5 Unrest, +2 Devotion",
+				"effects": { "unrest": -5, "devotion": 2 },
+				"outcome": "The collectors were told to shake the basket level and no more. In the villages they drank the Ensi's health in the first beer of the season."
+			}
+		]
+	},
+	{
+		"id": "feast_of_the_city_god", "title": "A Feast for the City God", "speaker": "priest",
+		"body": "The god's statue is to be carried out of the sanctuary and round the walls, Ensi, as custom requires, and I come to ask how it is to be done. With oxen, drums, three days of beer and bread for every street, as befits a great city? With a procession, a hymn and a single ox, as befits a careful one? The god will notice. So will the people, who have had little enough to sing about lately.",
+		"conditions": {}, "priority": -1, "once": false, "cooldown_days": 1440,
+		"options": [
+			{
+				"label": "Three days, with drums and beer for every street",
+				"hint": "−80 Barley, +8 Devotion, −6 Unrest",
+				"requires": { "min_resources": { "barley": 80 } },
+				"effects": { "resources": { "barley": -80 }, "devotion": 8, "unrest": -6 },
+				"outcome": "The god went round the walls on the shoulders of forty men, and the city followed him singing for three days. The granary scribes did not sing."
+			},
+			{
+				"label": "A procession, a hymn and one ox",
+				"hint": "−25 Barley, +3 Devotion",
+				"requires": { "min_resources": { "barley": 25 } },
+				"effects": { "resources": { "barley": -25 }, "devotion": 3 },
+				"outcome": "The god was carried round the walls with decent ceremony and was back in his sanctuary by nightfall."
+			},
+			{
+				"label": "The god will understand a lean year",
+				"hint": "−4 Devotion",
+				"default": true,
+				"effects": { "devotion": -4 },
+				"outcome": "The statue stayed in the sanctuary that year. The priests swept the processional way all the same, and made sure they were seen doing it."
+			}
+		]
+	},
+	{
+		"id": "silt_in_the_main_canal", "title": "Silt in the Main Canal", "speaker": "engineer",
+		"body": "The main canal has silted again, Ensi; a child can wade it at the third sluice. It happens every few years, and every few years I come to you with the same three choices. Dredge it properly, with baskets and a brick revetment where the bank has slumped, and the fields below drink as they should. Scrape the worst of it with the corvée and hope. Or leave it another season, and watch the tail-end farmers come to your gate instead of me.",
+		"conditions": {}, "priority": -1, "once": false, "cooldown_days": 1440,
+		"options": [
+			{
+				"label": "Dredge it and face the banks with brick",
+				"hint": "−35 Mudbrick, +70 Barley from the fields below",
+				"requires": { "min_resources": { "mudbrick": 35 } },
+				"effects": { "resources": { "mudbrick": -35, "barley": 70 } },
+				"outcome": "The canal was dredged to its old depth and the slumped bank faced with brick. Water reached the tail-end fields for the first time in three seasons, and the harvest there showed it."
+			},
+			{
+				"label": "Turn out the corvée with baskets",
+				"hint": "+35 Barley, +4 Unrest",
+				"effects": { "resources": { "barley": 35 }, "unrest": 4 },
+				"outcome": "Every household on the canal sent a man with a basket. The worst of the silt was carried out in a fortnight, and so was most of the goodwill."
+			},
+			{
+				"label": "Leave it another season",
+				"hint": "−30 Barley as the lower fields go thirsty",
+				"default": true,
+				"effects": { "resources": { "barley": -30 } },
+				"outcome": "The silt stayed where it lay. The fields at the tail of the canal gave a poor crop, and their farmers knew exactly why."
+			}
+		]
+	},
+	{
+		"id": "lenders_at_the_gate", "title": "The Lenders at the Gate", "speaker": "merchant",
+		"body": "We are honest men of business, Ensi, and we come as a body. A third of the lower town owes us barley from the spring loans, and the harvest has not been kind to them. Custom allows us one measure in three as interest. We ask only that the palace's officers enforce what custom allows. In return the lenders' guild will, as always, remember the palace generously at the year's end. The alternative, we hear, is that you fix the interest by decree. We would regret that. So, in time, would the treasury.",
+		"conditions": {}, "priority": -1, "once": false, "cooldown_days": 1440,
+		"options": [
+			{
+				"label": "The palace's officers will collect what custom allows",
+				"hint": "+45 Silver, +6 Unrest",
+				"effects": { "resources": { "silver": 45 }, "unrest": 6 },
+				"outcome": "Palace officers went round the lower town with the lenders' tablets. The debts were paid in grain, in tools, and in two cases in daughters. The guild's year-end gift was handsome."
+			},
+			{
+				"label": "This year the interest is one measure in five",
+				"hint": "−5 Unrest, +3 Devotion, −20 Silver in gifts that do not come",
+				"default": true,
+				"effects": { "resources": { "silver": -20 }, "unrest": -5, "devotion": 3 },
+				"outcome": "The Ensi fixed the year's interest at one in five and had it cried in the market. The lenders bowed, withdrew, and forgot the palace entirely at the year's end."
+			}
+		]
+	},
+	{
+		"id": "caravan_at_the_gate", "title": "A Caravan at the Gate", "speaker": "merchant",
+		"body": "Donkeys at the east gate, Ensi, forty of them, and a caravan-master who has plainly sold to kings before. He carries copper from the south and tin from the mountains, a little of each, and he will take silver or grain for either, but not both metals to one buyer: 'I have other cities to keep friendly.' The smiths are already at the gate, weighing his ingots in their hands and trying to look uninterested.",
+		"conditions": { "min_year": 4 }, "priority": -1, "once": false, "cooldown_days": 1080,
+		"options": [
+			{
+				"label": "Buy his copper",
+				"hint": "−35 Silver, +25 Copper",
+				"requires": { "min_resources": { "silver": 35 } },
+				"effects": { "resources": { "silver": -35, "copper": 25 } },
+				"outcome": "The copper was weighed on the palace scale and carried to the foundry. The caravan-master went on to the next city with his tin."
+			},
+			{
+				"label": "Buy his tin",
+				"hint": "−45 Silver, +20 Tin",
+				"requires": { "min_resources": { "silver": 45 } },
+				"effects": { "resources": { "silver": -45, "tin": 20 } },
+				"outcome": "The tin was bought, grey ingot by grey ingot, and locked in the treasury beside the copper it would one day be married to."
+			},
+			{
+				"label": "Sell him barley for the road instead",
+				"hint": "−60 Barley, +30 Silver",
+				"default": true,
+				"requires": { "min_resources": { "barley": 60 } },
+				"effects": { "resources": { "barley": -60, "silver": 30 } },
+				"outcome": "The caravan-master kept his metal and bought barley for his donkeys and his men, paying in good silver. He said he would call again."
+			}
+		]
+	},
+	{
+		"id": "night_watch_pay", "title": "The Night Watch", "speaker": "soldier",
+		"body": "The men of the wall have not had their barley-and-oil since the last new moon but two, Ensi. They are not mutinous. They are standing their watches. But they have sent me, their own captain, to say it to you plainly, which is a thing soldiers do only once before they stop saying things and start doing them. They ask for their arrears and a jar of beer a week. Some of them have also noticed that the treasury they guard is fuller than their bowls.",
+		"conditions": { "min_year": 3 }, "priority": -1, "once": false, "cooldown_days": 1440,
+		"options": [
+			{
+				"label": "Pay the arrears in silver, today",
+				"hint": "−30 Silver, −4 Unrest",
+				"requires": { "min_resources": { "silver": 30 } },
+				"effects": { "resources": { "silver": -30 }, "unrest": -4 },
+				"outcome": "The watch was paid in weighed silver on the wall itself, in front of the city. The men stood their posts that night like statues."
+			},
+			{
+				"label": "Pay them in barley and beer",
+				"hint": "−50 Barley, −2 Unrest",
+				"requires": { "min_resources": { "barley": 50 } },
+				"effects": { "resources": { "barley": -50 }, "unrest": -2 },
+				"outcome": "Barley and beer went up to the guard-houses. It was not what they were owed, but it was something in the bowl."
+			},
+			{
+				"label": "A soldier's pay is the city's safety",
+				"hint": "+7 Unrest, −2 citizens as men slip away from the wall",
+				"default": true,
+				"effects": { "unrest": 7, "population": -2 },
+				"outcome": "The captain carried the answer back to the wall. Two of the watch were gone by morning, with their spears, and the rest took to dicing on duty."
+			}
+		]
+	},
+	{
+		"id": "liver_of_the_sheep", "title": "The Liver of the Sheep", "speaker": "priest",
+		"body": "The diviner has opened the sheep, Ensi, and the liver is not as it should be. There is a mark on the lobe called 'the palace gate', and the gall bladder leans to the left. It need not mean disaster. It may mean only that the gods wish to be asked again, properly, with a full offering. Or you may let the tablet house have the liver: the Ummia has been begging to model one in clay, with every mark labelled, so that his pupils may learn the art. The diviner regards this as something close to theft.",
+		"conditions": {}, "priority": -1, "once": false, "cooldown_days": 1440,
+		"options": [
+			{
+				"label": "Ask again, with a full offering",
+				"hint": "−45 Barley, +5 Devotion",
+				"requires": { "min_resources": { "barley": 45 } },
+				"effects": { "resources": { "barley": -45 }, "devotion": 5 },
+				"outcome": "A second sheep was offered with barley, oil and incense, and its liver was fair in every part. The city breathed out."
+			},
+			{
+				"label": "Give the liver to the tablet house",
+				"hint": "+35 Insight, −3 Devotion",
+				"effects": { "resources": { "insight": 35 }, "devotion": -3 },
+				"outcome": "The Ummia modelled the ill-omened liver in clay and wrote the meaning of each mark upon it. His pupils learned more from it in a month than from a year of hymns; the diviner did not speak to him for two."
+			},
+			{
+				"label": "A sheep is a sheep",
+				"hint": "+3 Unrest as the rumour spreads",
+				"default": true,
+				"effects": { "unrest": 3 },
+				"outcome": "The omen was left unanswered. By evening every street knew that the palace gate was marked, and each street knew a different reason why."
+			}
+		]
+	},
+	{
+		"id": "strangers_at_the_gate", "title": "Strangers Seeking the Gate", "speaker": "sukkal",
+		"body": "There are families at the gate again, Ensi. Herders whose wells failed, a potter from a village the river moved away from, two brothers who will not say what they are running from. They come because a city with a wall and a granary is a rumour that travels. They ask what such people always ask: a place to build, a ration until the first harvest, and to be counted among your people. The gate-captain asks what he always asks: how many more mouths the granary is meant to feed.",
+		"conditions": { "max_year": 34 }, "priority": -1, "once": false, "cooldown_days": 1440,
+		"options": [
+			{
+				"label": "Count them among the people",
+				"hint": "−45 Barley, +9 citizens",
+				"requires": { "min_resources": { "barley": 45 } },
+				"effects": { "resources": { "barley": -45 }, "population": 9 },
+				"outcome": "The strangers were given plots, a ration and a place on the tally. Within a year no one could have told you which houses were theirs."
+			},
+			{
+				"label": "Take those with a craft",
+				"hint": "−15 Barley, +3 citizens",
+				"requires": { "min_resources": { "barley": 15 } },
+				"effects": { "resources": { "barley": -15 }, "population": 3 },
+				"outcome": "The potter and one herder who could doctor sheep were let in. The rest were given a day's bread and pointed towards Kish."
+			},
+			{
+				"label": "The gate is shut",
+				"hint": "−3 Devotion",
+				"default": true,
+				"effects": { "devotion": -3 },
+				"outcome": "The gate stayed shut. The strangers camped under the wall for three nights and were gone on the fourth morning."
+			}
+		]
+	},
+	{
+		"id": "clay_for_the_tablet_house", "title": "Clay for the Tablet House", "speaker": "scribe",
+		"body": "I am ashamed to bring so small a thing before you, Ensi, but the steward will not release it without your seal. The tablet house needs fine river clay, well levigated, and reeds for styluses, and oil for lamps so that the older pupils may copy after dark. With them, I can set the whole school to recopying the mathematical tablets and the lists of plants and stones, which are crumbling. Without them, we shall go on teaching boys to write 'a scribe is a great man' five hundred times a day, which they already believe.",
+		"conditions": { "has_building": "edubba" }, "priority": -1, "once": false, "cooldown_days": 1080,
+		"options": [
+			{
+				"label": "Clay, reeds and lamp oil, as much as he asks",
+				"hint": "−25 Silver, −20 Mudbrick, +70 Insight",
+				"requires": { "min_resources": { "silver": 25, "mudbrick": 20 } },
+				"effects": { "resources": { "silver": -25, "mudbrick": -20, "insight": 70 } },
+				"outcome": "The tablet house burned lamps half the night for a season. The old lists were recopied in a fair hand, and two pupils found errors in them that had been faithfully copied for a hundred years."
+			},
+			{
+				"label": "Clay, yes. Lamp oil is for temples.",
+				"hint": "−20 Mudbrick, +30 Insight",
+				"requires": { "min_resources": { "mudbrick": 20 } },
+				"effects": { "resources": { "mudbrick": -20, "insight": 30 } },
+				"outcome": "A cartload of fine clay went to the tablet house. The copying was done by daylight, slowly, and well."
+			},
+			{
+				"label": "The steward was right to refuse",
+				"hint": "No cost.",
+				"default": true,
+				"effects": {},
+				"outcome": "The Ummia bowed and went back to his courtyard. The pupils wrote 'a scribe is a great man' on old clay, wetted and smoothed for the hundredth time."
+			}
+		]
+	},
+	{
+		"id": "two_brothers_one_field", "title": "Two Brothers, One Field", "speaker": "elder",
+		"body": "The elders of the lower town could not settle it, Ensi, so it has come up to you. A father has died and left one good field and two sons. The elder son has farmed it beside his father for twenty years. The younger went to the wall as a spearman, and has come home with a scar and a claim. Custom gives the elder the larger share. The younger says custom was made by elder brothers. Each has brought kinsmen; the kinsmen have brought sticks. Half the quarter is waiting to see which way the Ensi's justice leans: towards the plough, or towards the spear.",
+		"conditions": {}, "priority": -1, "once": false, "cooldown_days": 1440,
+		"options": [
+			{
+				"label": "Custom stands: the elder holds the field",
+				"hint": "+3 Devotion, +2 Unrest",
+				"default": true,
+				"effects": { "devotion": 3, "unrest": 2 },
+				"outcome": "The field went to the elder brother, as custom has it. The younger was given the ox, and took it and his scar to another quarter of the city."
+			},
+			{
+				"label": "Divide it equally, and the palace pays for the survey",
+				"hint": "−15 Silver, −4 Unrest",
+				"requires": { "min_resources": { "silver": 15 } },
+				"effects": { "resources": { "silver": -15 }, "unrest": -4 },
+				"outcome": "A surveyor split the field with his cord to the finger's breadth, and a boundary stone was set with both names on it. The brothers did not speak, but neither did their kinsmen's sticks."
+			},
+			{
+				"label": "The palace takes the field and pays each a price",
+				"hint": "−30 Silver, +50 Barley from the field",
+				"requires": { "min_resources": { "silver": 30 } },
+				"effects": { "resources": { "silver": -30, "barley": 50 } },
+				"outcome": "The palace bought the field from both brothers and put a tenant on it. The quarter agreed that it was a judgement worthy of a lender, and paid its dues a little more carefully."
+			}
+		]
+	}
+]
