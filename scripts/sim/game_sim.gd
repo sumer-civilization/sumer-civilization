@@ -13,6 +13,8 @@ const NarrativeDirector := preload("res://scripts/sim/narrative_director.gd")
 const Decrees := preload("res://scripts/sim/decrees.gd")
 const Techs := preload("res://scripts/sim/techs.gd")
 const CampaignTimeline := preload("res://scripts/sim/campaign_timeline.gd")
+const Military := preload("res://scripts/sim/military.gd")
+const Region := preload("res://scripts/sim/region.gd")
 const Workforce := preload("res://scripts/sim/workforce.gd")
 const Construction := preload("res://scripts/sim/construction.gd")
 const Economy := preload("res://scripts/sim/economy.gd")
@@ -80,6 +82,8 @@ var narrative: NarrativeDirector
 var decrees: Decrees
 var techs: Techs
 var timeline: CampaignTimeline
+var military: Military
+var region: Region
 ## When false, step_day() skips the story subsystems' on_day hooks (sandbox / unit tests).
 var story_enabled: bool = true
 
@@ -175,10 +179,12 @@ func _create_subsystems() -> void:
 	decrees = Decrees.new()
 	techs = Techs.new()
 	timeline = CampaignTimeline.new()
+	military = Military.new()
+	region = Region.new()
 
 
 func _subsystems() -> Array:
-	return [timeline, decrees, techs, narrative]
+	return [timeline, decrees, techs, region, military, narrative]
 
 
 ## Advances the simulation by exactly one day.
@@ -845,6 +851,7 @@ func to_dict() -> Dictionary:
 		"notice_days": notice_days.duplicate(),
 		"narrative": narrative.to_dict(), "decrees": decrees.to_dict(),
 		"techs": techs.to_dict(), "timeline": timeline.to_dict(),
+		"military": military.to_dict(), "region": region.to_dict(),
 	}
 
 
@@ -889,6 +896,8 @@ func from_dict(data: Dictionary) -> void:
 	decrees.from_dict(data.get("decrees", {}))
 	techs.from_dict(data.get("techs", {}))
 	timeline.from_dict(data.get("timeline", {}))
+	military.from_dict(data.get("military", {}))
+	region.from_dict(data.get("region", {}))
 	story_enabled = bool(data.get("story_enabled", true))
 	var work: Dictionary = data.get("workforce", {})
 	job_priority = {}
