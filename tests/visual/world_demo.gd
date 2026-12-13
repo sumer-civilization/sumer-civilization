@@ -17,6 +17,8 @@ extends Node3D
 ##   --bench=1                   print rebuild timings and triangle counts
 ##   --edit=1                    dig a canal a few frames in (exercises incremental rebuilds)
 ##   --sweep=1                   slowly raise the flood level (smooth water animation)
+##   --blendto=<mood>            start a 3 s blend to this mood a few frames in (run with
+##                               `godot --fixed-fps 30` and --frames=50 to capture it half way)
 ##   --event=<id>                bind Atmosphere to a stub sim with this active timeline event
 ##                               (great_deluge, gu_edin_drought) to exercise the automatic mood
 ##   --selftest=1                drive the camera with synthetic input and the stub sim, print
@@ -126,6 +128,8 @@ func _process(delta: float) -> void:
 	_frame += 1
 	if _sweep:
 		grid.set_flood_level(minf(grid.flood_level + delta * 0.25, 3.0))
+	if _args.has("blendto") and _frame == 4:
+		atmosphere.set_mood(StringName(_args["blendto"]), 3.0)
 	if _args.has("edit") and _frame == 4:
 		_edit_canal()
 	if _args.has("edit") and _frame == 8:

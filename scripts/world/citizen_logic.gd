@@ -595,19 +595,32 @@ static func _goal_loiter(town: Town, grid: BasinGrid, site: Site, from: Vector2i
 	_goal_edge(town, grid, site, from, h, 0.0, leg)
 
 
-## Stand in a knot around a tile (protests, refugees): up to ~1.6 tiles from its centre.
+## Stand in a knot around a tile (protests, refugees): up to ~2.5 tiles from its centre, on
+## free ground.
 static func _goal_knot(town: Town, grid: BasinGrid, tile: Vector2i, h: int, leg: Leg) -> void:
-	var angle := float(h & 0xFFF) / 4096.0 * TAU
-	var radius := 0.25 + float((h >> 12) & 0xFF) / 255.0 * 1.45
-	var p := Vector2(tile.x + 0.5 + cos(angle) * radius, tile.y + 0.5 + sin(angle) * radius)
-	var t := Vector2i(int(floor(p.x)), int(floor(p.y)))
-	if not is_free(town, grid, t.x, t.y):
-		t = tile
-		p = Vector2(tile.x + 0.5 + cos(angle) * 0.3, tile.y + 0.5 + sin(angle) * 0.3)
+	var centre := Vector2(tile.x + 0.5, tile.y + 0.5)
+	var p := centre
+	var t := tile
+	var found := false
+	for attempt in 4:
+		var hh := h if attempt == 0 else _hash(h, attempt, 31)
+		var angle := float(hh & 0xFFF) / 4096.0 * TAU
+		# square root: even density over the disc instead of a clump in the middle
+		var radius := 0.3 + sqrt(float((hh >> 12) & 0xFF) / 255.0) * 2.2
+		var q := centre + Vector2(cos(angle), sin(angle)) * radius
+		var qt := Vector2i(int(floor(q.x)), int(floor(q.y)))
+		if is_free(town, grid, qt.x, qt.y):
+			p = q
+			t = qt
+			found = true
+			break
+	if not found:
+		var angle := float(h & 0xFFF) / 4096.0 * TAU
+		p = centre + Vector2(cos(angle), sin(angle)) * 0.38
 	leg.access = Vector2i(clampi(t.x, 0, BasinGrid.SIZE - 1), clampi(t.y, 0, BasinGrid.SIZE - 1))
 	leg.goal = Vector3(p.x, walk_height(town, grid, leg.access.x, leg.access.y), p.y)
 	# face the middle of the knot
-	leg.face = atan2(tile.x + 0.5 - p.x, tile.y + 0.5 - p.y)
+	leg.face = atan2(centre.x - p.x, centre.y - p.y)
 
 
 ## A point inside a building's footprint (fields, plaza), reached from its edge.

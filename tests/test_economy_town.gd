@@ -21,6 +21,8 @@ var canal_tiles: int = 0
 var dry_tiles: Dictionary = {}
 ## Extra buildings (brewery, reed yard, house upgrades) once the basics stand.
 var ambitious: bool = true
+## Farm until the terraces grow this many times what the town eats.
+var harvest_margin: float = 1.25
 
 
 func _init(p_sim: GameSim = null) -> void:
@@ -46,7 +48,7 @@ func decide() -> void:
 		extend_canal(5 - canal_tiles)
 
 	# Farm until the terraces grow a quarter more than the town eats.
-	if _harvest() < sim.ration_need() * 1.25 + 0.3 and _sites() < 2:
+	if _harvest() < sim.ration_need() * harvest_margin + 0.3 and _sites() < 2:
 		if not _build_farm(0.6):
 			if not (extend_canal(3) and _build_farm(0.6)):
 				_build_farm(0.25)

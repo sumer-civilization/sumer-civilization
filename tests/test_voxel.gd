@@ -8,8 +8,12 @@ const VoxelLibrary := preload("res://scripts/voxel/voxel_library.gd")
 const Models := preload("res://scripts/voxel/models.gd")
 const Palette := preload("res://scripts/voxel/palette.gd")
 const Defense := preload("res://scripts/voxel/models/defense.gd")
+const GreatBarge := preload("res://scripts/voxel/models/great_barge.gd")
+const Citizens := preload("res://scripts/voxel/models/citizens.gd")
+const CitizenMesh := preload("res://scripts/voxel/citizen_mesh.gd")
 const ContentDB := preload("res://scripts/sim/content_db.gd")
 const BasinGrid := preload("res://scripts/sim/basin_grid.gd")
+const WorldSpace := preload("res://scripts/world/world_space.gd")
 const BuildingInstance := preload("res://scripts/sim/building_instance.gd")
 const BuildingView := preload("res://scripts/world/building_view.gd")
 const SceneryView := preload("res://scripts/world/scenery_view.gd")
@@ -264,6 +268,96 @@ func test_every_building_has_models_that_fit_the_footprint() -> void:
 			previous_height = h
 
 
+## The storage and Deluge models exist in the registry whether or not data/buildings.json
+## lists them yet; the registry's own footprint table matches the data when it does.
+func test_granary_and_great_barge_models() -> void:
+	for id: StringName in [&"granary", &"great_barge"]:
+		check(Models.BUILDING_IDS.has(id) and Models.has_model(id) and not Models.is_prop(id), "%s is a registered building model" % id)
+		var tiles := Models.footprint_tiles(id)
+		var def := ContentDB.building(id)
+		if not def.is_empty():
+			check_eq(tiles, Vector2i(int(def["footprint"][0]), int(def["footprint"][1])), "%s registry footprint matches buildings.json" % id)
+		var m: VoxelModel = Models.build(id)
+		check_eq(Vector2i(m.sx, m.sz), tiles * Models.VOXELS_PER_TILE, "%s volume = footprint x 8" % id)
+		var b := m.bounds()
+		check(m.count() > 500 and b[0].y == 0 and b[0].x >= 0 and b[0].z >= 0 and b[1].x < m.sx and b[1].z < m.sz, "%s stands on the ground inside its footprint" % id)
+		check(VoxelLibrary.mesh(id) != null and VoxelLibrary.triangle_count(id) > 100)
+	check_eq(Models.footprint_tiles(&"granary"), Vector2i(2, 2))
+	check_eq(Models.footprint_tiles(&"great_barge"), Vector2i(6, 3))
+	for id: StringName in Models.BUILDING_IDS:
+		var def := ContentDB.building(id)
+		if not def.is_empty():
+			check_eq(Models.footprint_tiles(id), Vector2i(int(def["footprint"][0]), int(def["footprint"][1])), "%s footprint" % id)
+	# the Great Barge: slipway and hull halves, the most imposing silhouette after the ziggurat
+	var full: VoxelModel = Models.build(&"great_barge")
+	var slip: VoxelModel = Models.build(&"great_barge", 1, 0, &"slipway")
+	var hull: VoxelModel = Models.build(&"great_barge", 1, 0, &"hull")
+	check(slip.count() > 300 and hull.count() > slip.count() * 3, "the hull dwarfs its slipway: %d / %d" % [hull.count(), slip.count()])
+	check(full.count() > hull.count() and absi(slip.count() + hull.count() - full.count()) * 50 < full.count(), "the full model is slipway plus hull: %d + %d vs %d" % [slip.count(), hull.count(), full.count()])
+	check(slip.height() < full.height() and hull.height() == full.height(), "the ship towers over the slip")
+	check(hull.bounds()[0].y >= GreatBarge.KEEL_Y, "the hull rests on the cradle, keel %d voxels up" % GreatBarge.KEEL_Y)
+	check(GreatBarge.DRAFT > 0 and GreatBarge.KEEL_Y + GreatBarge.DRAFT < GreatBarge.DECK_Y, "the waterline is below the deck")
+	check(VoxelLibrary.mesh(&"great_barge", 1, 0, &"hull") != VoxelLibrary.mesh(&"great_barge"), "states are distinct cached meshes")
+	check(not VoxelLibrary.anchors(&"great_barge", 1, 0, &"light").is_empty(), "the shrine brazier carries a light anchor")
+	for id: StringName in Models.BUILDING_IDS:
+		if id == &"ziggurat" or id == &"great_barge":
+			continue
+		var other: VoxelModel = Models.build(id, Models.max_level(id))
+		check(full.count() > other.count() and full.height() >= other.height(), "the Great Barge is bigger than the %s" % id)
+	check(Models.build(&"ziggurat", 7).height() > full.height(), "only the ziggurat stands taller")
+
+
+func test_citizen_spearman_and_cart_models() -> void:
+	for id: StringName in [&"citizen", &"spearman", &"battle_cart"]:
+		check(Models.PROP_IDS.has(id) and Models.is_prop(id), "%s is a registered prop" % id)
+	check_eq(Models.variant_count(&"citizen"), Citizens.BODY_VARIANTS)
+	check_eq(Models.variant_count(&"barge"), 4, "plain and crewed barges")
+	var bare: VoxelModel = Models.build(&"citizen", Citizens.Carry.NONE, 0)
+	var bounds := bare.bounds()
+	check(bare.height() >= 6 and bare.height() <= 8, "a villager is 6-8 voxels tall: %d" % bare.height())
+	check(bounds[1].x - bounds[0].x + 1 <= 5, "and chunky: %d wide with the arms" % (bounds[1].x - bounds[0].x + 1))
+	for variant in Citizens.BODY_VARIANTS:
+		var plain: VoxelModel = Models.build(&"citizen", Citizens.Carry.NONE, variant)
+		check(plain.count() > 20 and plain.bounds()[0].y == 0, "body %d stands on the ground" % variant)
+		for carry in range(1, Citizens.CARRY_COUNT):
+			var loaded: VoxelModel = Models.build(&"citizen", carry, variant)
+			check(loaded.count() > plain.count(), "body %d carrying item %d has more voxels" % [variant, carry])
+	for variant in Models.variant_count(&"spearman"):
+		var soldier: VoxelModel = Models.build(&"spearman", 1, variant)
+		check(soldier.height() > bare.height(), "the spear tops the spearman %d" % variant)
+	var cart: VoxelModel = Models.build(&"battle_cart")
+	check(cart.count() > 200 and cart.sx > cart.sz, "a battle-cart with its team, longer than wide")
+	check(Models.build(&"barge", 1, 2).count() > Models.build(&"barge", 1, 0).count(), "crewed barges carry a punter")
+	check_eq(Models.build(&"barge", 1, 2).height() >= Models.build(&"barge", 1, 0).height(), true)
+	# the animated mesh: every part tagged for the shader, light enough for 400 instances
+	var parts := Citizens.citizen_parts()
+	var groups := {}
+	var carries := {}
+	for part: Dictionary in parts:
+		groups[int(part["group"])] = true
+		carries[int(part["carry"])] = true
+		check((part["model"] as VoxelModel).count() > 0, "no empty parts")
+	check_eq(groups.size(), 4, "body, two legs and carried items")
+	check_eq(carries.size(), Citizens.CARRY_COUNT, "a part for every carried item (and the always-on parts)")
+	var mesh := CitizenMesh.citizen_mesh()
+	var arrays := mesh.surface_get_arrays(0)
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var uv2s: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	check_eq(uvs.size(), (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), "one tag per vertex")
+	var legs := 0
+	for uv in uvs:
+		check(uv.x >= 0.0 and uv.x <= 3.0 and uv.y >= 0.0 and uv.y < Citizens.CARRY_COUNT, "tags in range")
+		if uv.x == 1.0 or uv.x == 2.0:
+			legs += 1
+	check(legs > 16, "leg vertices are tagged for the walk swing")
+	var tinted := 0
+	for uv2 in uv2s:
+		if uv2.x > 0.0:
+			tinted += 1
+	check(tinted > 8, "tunics take the per-villager tint")
+	check(CitizenMesh.triangle_count(mesh) <= 700, "%d triangles per villager" % CitizenMesh.triangle_count(mesh))
+
+
 func test_ziggurat_tiers_stack() -> void:
 	var lower: VoxelModel = Models.build(&"ziggurat", 3)
 	var upper: VoxelModel = Models.build(&"ziggurat", 4)
@@ -378,6 +472,26 @@ func test_building_view_follows_the_sim() -> void:
 	view.show_ghost(&"house", 40, 40, 0, true)
 	view.hide_ghost()
 	view.set_light_boost(0.0)
+	# the finished Great Barge leaves its slipway when the flood is deep enough to carry it
+	var ark := sim.place(&"great_barge", 40, 10)
+	var ark_node := view.node_for(ark.id)
+	check(_model_mesh(view, ark.id) == VoxelLibrary.mesh(&"great_barge"), "on the slip: one model")
+	check(ark_node.get_node_or_null("Hull") == null)
+	sim.grid.flood_level = 2.5
+	sim.grid.notify_changed(&"flood")
+	check(_model_mesh(view, ark.id) == VoxelLibrary.mesh(&"great_barge"), "shallow water does not lift it yet")
+	check_near(float(VoxelLibrary.opaque_material().get_shader_parameter("flood_y")), WorldSpace.water_y(2.5), 0.0001, "flooded models are drawn wet below the waterline")
+	sim.grid.flood_level = 4.5
+	sim.grid.notify_changed(&"flood")
+	var hull := ark_node.get_node_or_null("Hull") as MeshInstance3D
+	check(hull != null and hull.visible and hull.mesh == VoxelLibrary.mesh(&"great_barge", 1, 0, &"hull"), "deep water floats the hull")
+	check(_model_mesh(view, ark.id) == VoxelLibrary.mesh(&"great_barge", 1, 0, &"slipway"), "the slipway stays on the ground")
+	var waterline := ark_node.position.y + hull.position.y + (GreatBarge.KEEL_Y + GreatBarge.DRAFT) * 0.125
+	check_near(waterline, WorldSpace.water_y(4.5), 0.03, "the hull rides at its draft")
+	sim.grid.flood_level = -0.25
+	sim.grid.notify_changed(&"flood")
+	check(not hull.visible and _model_mesh(view, ark.id) == VoxelLibrary.mesh(&"great_barge"), "and settles back when the water falls")
+	check(float(VoxelLibrary.opaque_material().get_shader_parameter("flood_y")) < -100.0, "no wet tint without a flood")
 	view.free()
 
 

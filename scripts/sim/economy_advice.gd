@@ -15,9 +15,9 @@ const DAYS_PER_YEAR := 360
 
 # --- The Deluge ----------------------------------------------------------------------------
 
-## Campaign year in which the Deluge first stands above `level` (elevation units); 0 when it
+## Campaign day on which the Deluge first stands above `level` (elevation units); 0 when it
 ## never climbs that high. Read from the flood curve in data/events.json.
-static func deluge_year(level: float) -> int:
+static func deluge_day(level: float) -> int:
 	var def := CampaignTimeline.event_def(DELUGE)
 	var points: Array = def.get("flood_curve", [])
 	if points.is_empty():
@@ -29,16 +29,22 @@ static func deluge_year(level: float) -> int:
 			+ int(first_doy[0] if first_doy is Array else first_doy)
 	var previous: Dictionary = points[0]
 	if float(previous["level"]) > level:
-		return (start_day + int(previous["day"])) / DAYS_PER_YEAR + 1
+		return maxi(1, start_day + int(previous["day"]))
 	for i in range(1, points.size()):
 		var point: Dictionary = points[i]
 		if float(point["level"]) > level:
 			var span := float(point["level"]) - float(previous["level"])
 			var t := 1.0 if span <= 0.0 else (level - float(previous["level"])) / span
 			var day := lerpf(float(previous["day"]), float(point["day"]), t)
-			return (start_day + int(ceilf(day))) / DAYS_PER_YEAR + 1
+			return maxi(1, start_day + int(ceilf(day)))
 		previous = point
 	return 0
+
+
+## Campaign year (1-based) of deluge_day(); 0 when the water never climbs above `level`.
+static func deluge_year(level: float) -> int:
+	var day := deluge_day(level)
+	return 0 if day <= 0 else day / DAYS_PER_YEAR + 1
 
 
 # --- Placement cautions --------------------------------------------------------------------
@@ -69,7 +75,10 @@ static func placement_warning(sim, type: StringName, x: int, y: int, rot: int = 
 		var ark: Dictionary = sim.balance.get("ark", {})
 		var floats := deluge_year(float(lowest) - float(ark.get("float_freeboard", 0.0)) - 0.0001)
 		var last := CampaignTimeline.campaign_years()
-		if drowns > 0 and floats > 0 and drowns <= floats:
+		# A slip the water covers within a year of the first rise leaves no time to finish.
+		var begins := deluge_day(-1000.0)
+		var covered := deluge_day(float(lowest))
+		if covered > 0 and begins > 0 and covered - begins < DAYS_PER_YEAR:
 			return "The water takes this low slip as soon as the Deluge begins (year %d): the hull must be finished before then. A slip one terrace higher gives the shipwrights more time." % drowns
 		if floats >= last:
 			return "A high slip: the water only lifts the barge in the last months of the Deluge (year %d). A slip one terrace lower can be launched sooner." % floats
@@ -79,7 +88,7 @@ static func placement_warning(sim, type: StringName, x: int, y: int, rot: int = 
 	if def.has("farm"):
 		var mean := salt / float(size.x * size.y)
 		if mean >= float(sim.balance["farming"]["salt_ruined"]):
-			return "This soil is ruined by salt: it grows half a harvest until it is rested with Fallow Flush."
+			return "This soil is ruined by salt: it grows less than half a harvest until it is rested with Fallow Flush."
 		if mean >= float(sim.balance["farming"]["salt_warning"]):
 			return "This soil is already salty: expect a thinner harvest."
 	if def.get("category", "") == "defense":
@@ -89,6 +98,11 @@ static func placement_warning(sim, type: StringName, x: int, y: int, rot: int = 
 		if lowest <= 0:
 			return "Marsh ground floods first: the Deluge drowns this %s in year %d." % [what, drowns]
 		return "Low ground: the Deluge drowns this %s in year %d. The high terraces last longer." % [what, drowns]
+	# Once the Deluge is foretold every site it will reach gets a caution (stores, homes and
+	# workshops belong on the high mounds by then).
+	if drowns > 0 and sim.flags.get("deluge_warned", false):
+		var safe := int(limits.get("ziggurat_min_elevation", 3))
+		return "The Deluge reaches this terrace in year %d. Only the high mounds (elevation %d+) stay dry." % [drowns, safe]
 	return ""
 
 

@@ -50,6 +50,7 @@ const IDS: Array[StringName] = [
 	&"ziggurat", &"barley_terrace", &"house", &"kiln", &"reed_yard", &"foundry", &"quay",
 	&"edubba", &"rampart", &"lapis_gate", &"infirmary", &"brewery", &"granary", &"great_barge",
 	&"decree", &"chronicle", &"menu", &"act", &"event", &"omen", &"ending", &"petition", &"battle",
+	&"diplomacy", &"expedition",
 	&"lock", &"check", &"seal", &"drought", &"deluge", &"storm", &"crown",
 	&"deity_enki", &"deity_inanna", &"deity_enlil", &"deity_utu", &"deity_nanna", &"deity_ningirsu",
 ]
@@ -176,6 +177,10 @@ static func _dispatch(ci: CanvasItem, id: StringName, color: Color) -> void:
 			_petition(ci)
 		&"battle":
 			_battle(ci)
+		&"diplomacy":
+			_diplomacy(ci)
+		&"expedition":
+			_expedition(ci)
 		&"lock":
 			_lock(ci, color)
 		&"check":
@@ -685,15 +690,27 @@ static func _omen(ci: CanvasItem) -> void:
 
 
 static func _moon(ci: CanvasItem, center: Vector2, radius: float, color: Color) -> void:
-	var pts: Array = []
+	ci.draw_colored_polygon(moon_points(center, radius), color)
+
+
+## Outline of a crescent opening to the right: the disc of `radius` with a smaller disc bitten
+## out of it. The two arcs meet exactly at the horns, so the outline never crosses itself.
+static func moon_points(center: Vector2, radius: float) -> PackedVector2Array:
+	var bite_offset := radius * 0.42
+	var bite_radius := radius * 0.78
+	var horn_x := (radius * radius - bite_radius * bite_radius + bite_offset * bite_offset) / (2.0 * bite_offset)
+	var horn_y := sqrt(maxf(radius * radius - horn_x * horn_x, 0.0))
+	var outer := atan2(horn_y, horn_x)
+	var inner := atan2(horn_y, horn_x - bite_offset)
+	var pts := PackedVector2Array()
 	var steps := 18
 	for i in steps + 1:
-		var a := deg_to_rad(40.0 + 280.0 * float(i) / steps)
+		var a := lerpf(outer, TAU - outer, float(i) / steps)
 		pts.append(center + Vector2(cos(a), sin(a)) * radius)
-	for i in steps + 1:
-		var a := deg_to_rad(320.0 - 280.0 * float(i) / steps)
-		pts.append(center + Vector2(radius * 0.42, 0.0) + Vector2(cos(a), sin(a)) * radius * 0.78)
-	ci.draw_colored_polygon(PackedVector2Array(pts), color)
+	for i in range(1, steps):   # the horns themselves are already in the outer arc
+		var a := lerpf(TAU - inner, inner, float(i) / steps)
+		pts.append(center + Vector2(bite_offset, 0.0) + Vector2(cos(a), sin(a)) * bite_radius)
+	return pts
 
 
 ## The ending: a round-topped stele.
@@ -730,6 +747,39 @@ static func _battle(ci: CanvasItem) -> void:
 	_poly(ci, [Vector2(3.5, 2.5), Vector2(5.2, 8.2), Vector2(8.6, 4.9)], C_BRONZE)
 	_dot(ci, Vector2(12, 13.6), 3.2, C_BRONZE_DARK)
 	_dot(ci, Vector2(12, 13.6), 1.4, UITheme.GOLD_BRIGHT)
+
+
+## Diplomacy: a treaty tablet sealed by both cities (a lapis seal and a bronze one).
+static func _diplomacy(ci: CanvasItem) -> void:
+	_poly(ci, [
+		Vector2(3.5, 3), Vector2(20.5, 3), Vector2(21.5, 4), Vector2(21.5, 15), Vector2(20.5, 16),
+		Vector2(3.5, 16), Vector2(2.5, 15), Vector2(2.5, 4),
+	], C_TABLET)
+	for row in 2:
+		var y := 6.6 + row * 3.6
+		for col in 4:
+			var x := 4.6 + col * 4.1 + (1.1 if row == 1 else 0.0)
+			_line(ci, Vector2(x, y), Vector2(x + 2.2, y), C_INK, 0.9)
+			_line(ci, Vector2(x, y - 1.1), Vector2(x, y + 1.1), C_INK, 0.9)
+	_line(ci, Vector2(8, 14), Vector2(8, 17), C_LAPIS_DARK, 1.4)
+	_line(ci, Vector2(16, 14), Vector2(16, 17), C_BRONZE_DARK, 1.4)
+	_dot(ci, Vector2(8, 18.2), 3.8, C_LAPIS_DARK)
+	_dot(ci, Vector2(8, 18.2), 2.6, C_LAPIS)
+	_dot(ci, Vector2(8, 18.2), 0.9, UITheme.GOLD_BRIGHT)
+	_dot(ci, Vector2(16, 18.2), 3.8, C_BRONZE_DARK)
+	_dot(ci, Vector2(16, 18.2), 2.6, C_BRONZE)
+	_dot(ci, Vector2(16, 18.2), 0.9, UITheme.GOLD_BRIGHT)
+
+
+## Expedition: a marching standard with a lapis pennant, leaving the mound for the far hills.
+static func _expedition(ci: CanvasItem) -> void:
+	_poly(ci, [Vector2(11, 21.5), Vector2(15.5, 14), Vector2(18, 16.5), Vector2(20, 13.5), Vector2(22, 21.5)], C_STONE.darkened(0.25))
+	_poly(ci, [Vector2(2, 21.5), Vector2(6.5, 17.5), Vector2(13.5, 21.5)], C_BRICK_DARK)
+	_line(ci, Vector2(7.5, 21.5), Vector2(7.5, 3.5), C_WOOD, 1.6)
+	_poly(ci, [Vector2(8.3, 4.5), Vector2(18.5, 7.2), Vector2(8.3, 10.6)], C_LAPIS)
+	_poly(ci, [Vector2(8.3, 4.5), Vector2(13, 5.8), Vector2(8.3, 7.6)], C_LAPIS_DARK)
+	_dot(ci, Vector2(7.5, 3.2), 1.7, UITheme.GOLD_BRIGHT)
+	_line(ci, Vector2(5.3, 11.8), Vector2(9.7, 11.8), C_BRONZE, 1.4)
 
 
 static func _lock(ci: CanvasItem, color: Color) -> void:

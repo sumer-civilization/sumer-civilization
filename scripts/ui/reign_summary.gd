@@ -22,7 +22,10 @@ const CampaignTimeline := preload("res://scripts/sim/campaign_timeline.gd")
 const MAX_NOTABLE := 7
 const DAYS_PER_YEAR := 360
 ## Chronicle kinds worth quoting on the stele, by weight.
-const KIND_WEIGHT := {"ark": 3, "battle": 3, "event": 2, "petition": 2, "decree": 1, "omen": 1, "tech": 0, "act": 0, "ending": -1}
+const KIND_WEIGHT := {
+	"ark": 3, "battle": 3, "monument": 3, "famine": 3, "expedition": 2, "event": 2, "petition": 2,
+	"diplomacy": 1, "army": 1, "decree": 1, "omen": 1, "tech": 0, "act": 0, "ending": -1, "defeat": -1,
+}
 
 
 ## `peak_population` < 0 means "unknown": the current population (or sim.peak_population when

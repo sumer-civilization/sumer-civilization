@@ -4,7 +4,8 @@ extends Node3D
 ## moor beside an operational River Quay and leave again.
 ##
 ## Trade barges follow real voyages when the regional layer reports them
-## (`sim.region.active_expeditions(sim)`, `expedition_departed` / `expedition_returned`);
+## (`sim.region.active_expeditions(sim)`, `expedition_departed` / `expedition_returned`;
+## only records whose `route` is "water", leaving up- or downstream by their `river_side`);
 ## without voyages there is occasional ambient traffic. Boats float at the current water
 ## height (`grid.flood_level`). Purely cosmetic; never touches the sim.
 ##
@@ -89,7 +90,8 @@ func setup(p_sim) -> void:
 		if region.has_signal(&"expedition_returned"):
 			region.expedition_returned.connect(_on_returned)
 	for expedition in _expeditions():
-		_known[_id_of(expedition)] = true
+		if _by_water(expedition):
+			_known[_id_of(expedition)] = true
 	_water_y = WorldSpace.water_y(sim.grid.flood_level)
 	_course_dirty = true
 	_ensure_course()
@@ -384,7 +386,17 @@ func _today() -> int:
 	return int(day) if day != null else 0
 
 
+## Only voyages by water put a barge on the river; overland caravans and envoys (route
+## "land" / "envoy") are not shown here. Records without a route count as voyages.
+static func _by_water(expedition) -> bool:
+	if expedition is Dictionary:
+		return String(expedition.get("route", "water")) == "water"
+	return false
+
+
 func _on_departed(expedition) -> void:
+	if not _by_water(expedition):
+		return
 	_signal_day = _today()
 	var id := _id_of(expedition)
 	if id != 0:
@@ -393,6 +405,8 @@ func _on_departed(expedition) -> void:
 
 
 func _on_returned(report) -> void:
+	if not _by_water(report):
+		return
 	_signal_day = _today()
 	var id := _id_of(report)
 	if id != 0:
@@ -412,7 +426,7 @@ func _on_day(_day: int) -> void:
 	var started: Array = []
 	for expedition in _expeditions():
 		var id := _id_of(expedition)
-		if id == 0:
+		if id == 0 or not _by_water(expedition):
 			continue
 		seen[id] = true
 		if not _known.has(id):

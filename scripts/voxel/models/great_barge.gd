@@ -17,8 +17,8 @@ const WIDTH := 24
 const HEIGHT := 32
 const KEEL_Y := 2          ## the hull rests on the cradle this high above the ground
 const DECK_Y := 12         ## main deck (top of the hull)
-## Height of the floating waterline above the keel, in voxels.
-const DRAFT := 5
+## Height of the floating waterline above the keel, in voxels (a flat, shallow hull).
+const DRAFT := 3
 
 
 static func build(_level: int = 1, _variant: int = 0, state: StringName = &"") -> VoxelModel:

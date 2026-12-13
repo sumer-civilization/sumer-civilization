@@ -158,6 +158,14 @@ static func new_ghost_material() -> ShaderMaterial:
 	return mat
 
 
+## World height of the flood surface for the wet tint of every opaque voxel model (walls
+## standing in the water darken below the waterline). Pass a height far below the map
+## (the default, -1000) while nothing is flooded.
+static func set_flood_height(world_y: float = -1000.0) -> void:
+	opaque_material().set_shader_parameter("flood_y", world_y)
+	build_material().set_shader_parameter("flood_y", world_y)
+
+
 ## Night / storm amount 0..1 for every emissive voxel (windows light up, flames flare).
 static func set_glow_boost(amount: float) -> void:
 	emissive_material().set_shader_parameter("boost", clampf(amount, 0.0, 1.0))

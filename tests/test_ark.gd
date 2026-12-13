@@ -76,7 +76,7 @@ func _provision(sim: GameSim) -> void:
 func test_definition() -> void:
 	var def := _def()
 	check(not def.is_empty(), "great_barge is a building")
-	check_eq(def["footprint"], [6.0, 3.0] if def["footprint"][0] is float else [6, 3], "footprint 6 x 3")
+	check_eq(BuildingInstance.rotated_footprint(def, 0), Vector2i(6, 3), "footprint 6 x 3")
 	check(def.get("unique", false), "unique")
 	check(def.get("floats", false), "floats")
 	var placement: Dictionary = def["placement"]

@@ -5,7 +5,7 @@
 		"placement": { "min_elevation": 0, "max_elevation": 5 },
 		"cost": { "mudbrick": 100 }, "workers": 10, "build_days": 30, "build_crew": 12,
 		"cost_mod": "ziggurat_cost_mult",
-		"storage_per_level": { "barley": 100, "mudbrick": 500, "bitumen": 40 },
+		"storage_per_level": { "barley": 250, "mudbrick": 500, "bitumen": 40 },
 		"levels": [
 			{ "name": "Foundation Terrace", "devotion_grant": 5 },
 			{ "name": "Second Tier", "cost": { "mudbrick": 250 }, "build_days": 40, "min_devotion": 0, "devotion_grant": 6 },
@@ -112,8 +112,8 @@
 		"id": "granary", "name": "Granary", "sumerian": "Guru", "category": "food",
 		"footprint": [2, 2], "max_level": 1,
 		"placement": { "min_elevation": 0, "max_elevation": 5 },
-		"cost": { "mudbrick": 50, "bitumen": 8 }, "workers": 2, "build_days": 12, "build_crew": 4,
-		"storage": { "barley": 600 }, "granary": { "protects": 600 },
+		"cost": { "mudbrick": 60, "bitumen": 10 }, "workers": 2, "build_days": 12, "build_crew": 4,
+		"storage": { "barley": 800 }, "granary": { "protects": 800 },
 		"description": "Raised brick silos. Stores Barley and keeps the damp and the mice from it. Build on high ground before the Deluge."
 	},
 	{

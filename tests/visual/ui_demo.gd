@@ -10,7 +10,7 @@ extends Node
 ##   inspector_granary | confirm
 ##   toasts | banner | banner_event | petition
 ##   decrees | decrees_confirm | decrees_enacted               Book of Royal Decrees
-##   edubba | edubba_studying | chronicle                      (use --days=N --ruler for content)
+##   edubba | edubba_studying | chronicle | chronicle_kinds    (use --days=N --ruler for content)
 ##   menu | menu_save | menu_load | menu_leave                 system menu pages
 ##   events | hover_event | hover_research | hover_court       omens strip and court keys
 ##   victory | defeat | stele_aside                            end-of-campaign stele
@@ -162,6 +162,16 @@ func _apply(state: String) -> void:
 				ui._on_modal_dismissed()   # a real petition arrived meanwhile: let the court wait
 			ui.open_screen(CourtPanel.EDUBBA)
 		"chronicle":
+			ui.open_screen(CourtPanel.CHRONICLE)
+		"chronicle_kinds":
+			# One line of every kind the region, expedition, economy and military code writes.
+			sim.add_chronicle(&"diplomacy", "A water-sharing pact was sealed in clay with Ur-Zababa of Kish and sworn before Utu.")
+			sim.add_chronicle(&"expedition", "The Cedar Forest: forty men went up the Euphrates with axes and came home with nine great logs.")
+			sim.add_chronicle(&"battle", "Raiders of Umma were thrown back from the rampart. Six of the levy fell.")
+			sim.add_chronicle(&"monument", "Year %d: tier 2 of the Great Ziggurat rose above the city." % sim.year())
+			sim.add_chronicle(&"famine", "Year %d: famine came to the city; the granaries stood empty." % sim.year())
+			sim.add_chronicle(&"army", "Year %d: unpaid and unfed, soldiers slipped away from the wall by night." % sim.year())
+			sim.add_chronicle(&"ark", "Year %d: the keel of the Great Barge was laid on the slip." % sim.year())
 			ui.open_screen(CourtPanel.CHRONICLE)
 		"menu":
 			ui.open_screen(CourtPanel.MENU)

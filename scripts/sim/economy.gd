@@ -109,7 +109,7 @@ static func produce(sim) -> void:
 			_gain(sim, "barley", farm_yield(sim, b) * staffing)
 			if check_salt and mean_salinity(sim, b) >= salt_warning:
 				if mean_salinity(sim, b) >= float(sim.balance["farming"]["salt_ruined"]):
-					sim.notify_throttled("salt_ruin", &"crisis", "A barley terrace is ruined by salt and grows half of what it did. Rest it with Fallow Flush.", 360)
+					sim.notify_throttled("salt_ruin", &"crisis", "A barley terrace is ruined by salt and grows less than half of what it did. Rest it with Fallow Flush.", 360)
 				else:
 					sim.notify_throttled("salt_damage", &"warning", "A barley terrace is turning white with salt. Switch it to Balanced or Fallow Flush.", 360)
 		elif def.has("produces"):

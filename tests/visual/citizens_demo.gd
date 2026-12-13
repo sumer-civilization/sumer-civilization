@@ -112,8 +112,11 @@ func _dress_town() -> void:
 			if b.builders == 0:
 				b.builders = 3
 	if _args.has("ark"):
-		var bank := 41 + int(round(sin(44 * 0.21) * 1.6))
-		var ark := _demo.place(&"great_barge", 49, bank - 4, 0, 1, clampf(float(_args["ark"]), 0.02, 1.0))
+		# on the bank east of the fields, long side to the river
+		var bank := 99
+		for x in range(55, 61):
+			bank = mini(bank, 41 + int(round(sin(x * 0.21) * 1.6)))
+		var ark := _demo.place(&"great_barge", 55, bank - 3, 0, 1, clampf(float(_args["ark"]), 0.02, 1.0))
 		ark.workers = 0
 		ark.builders = 12 if ark.progress < 1.0 else 0
 		_demo.building_changed.emit(ark)

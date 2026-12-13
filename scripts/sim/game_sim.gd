@@ -520,6 +520,13 @@ func ark_status() -> Dictionary:
 	return Ark.status(self)
 
 
+## Number of sites (position x rotation) where the Great Barge could be laid down now, cost
+## aside; 0 once it exists or before it is unlocked. A full map scan: call it on demand (when
+## the barge is selected in the build menu), not every frame.
+func ark_free_slips() -> int:
+	return Ark.free_slips(self)
+
+
 ## Places a building (charging its cost). It starts as a construction site (progress 0) that
 ## idle workers raise over `build_days`. Returns the new instance id, or 0 on failure.
 func place_building(type: StringName, x: int, y: int, rot: int = 0) -> int:

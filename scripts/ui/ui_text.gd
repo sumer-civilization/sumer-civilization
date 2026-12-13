@@ -84,6 +84,12 @@ const CHRONICLE_KINDS := {
 	"petition": ["Court", &"petition"],
 	"battle": ["Battle", &"battle"],
 	"ark": ["The Great Barge", &"great_barge"],
+	"diplomacy": ["Envoys and treaties", &"diplomacy"],
+	"expedition": ["Expedition", &"expedition"],
+	"monument": ["The Great Ziggurat", &"ziggurat"],
+	"famine": ["Famine", &"crisis"],
+	"army": ["The army", &"rampart"],
+	"defeat": ["The fall", &"ending"],
 }
 
 ## world event id -> icon id (anything else uses the generic event horn)

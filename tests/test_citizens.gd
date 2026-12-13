@@ -23,6 +23,16 @@ class Military:
 	var roster: Dictionary = {}
 
 
+class Region:
+	extends RefCounted
+	signal expedition_departed(expedition)
+	signal expedition_returned(report)
+	var active: Array = []
+
+	func active_expeditions(_sim) -> Array:
+		return active
+
+
 ## The slice of GameSim the citizens read.
 class TownSim:
 	extends RefCounted
@@ -41,6 +51,7 @@ class TownSim:
 	var striking := false
 	var day := 0
 	var military := Military.new()
+	var region := Region.new()
 
 	func is_striking() -> bool:
 		return striking
@@ -730,6 +741,24 @@ func test_river_traffic_follows_the_river() -> void:
 			moored = true
 	check(moored, "the trader moors beside the quay")
 	check_eq(traffic.trader_count(), 0, "and sails away again")
+	# voyages reported by the regional layer: barges only for those that go by water
+	traffic.max_traders = 3
+	sim.region.expedition_departed.emit({"id": 1, "route": "land", "river_side": ""})
+	sim.region.expedition_departed.emit({"id": 2, "route": "envoy", "river_side": "upstream"})
+	check_eq(traffic.trader_count(), 0, "caravans and envoys do not take a barge")
+	sim.region.expedition_departed.emit({"id": 3, "route": "water", "river_side": "downstream"})
+	check_eq(traffic.trader_count(), 1, "a voyage by water casts off from the quay")
+	sim.region.expedition_returned.emit({"id": 1, "route": "land", "river_side": ""})
+	check_eq(traffic.trader_count(), 1)
+	sim.region.expedition_returned.emit({"id": 3, "route": "water", "river_side": "downstream"})
+	check_eq(traffic.trader_count(), 2, "and a barge comes home when it returns")
+	# a voyage that started without a signal (loaded save) is noticed on the next day
+	sim.region.active = [{"id": 7, "route": "water", "river_side": "upstream"}, {"id": 8, "route": "land"}]
+	sim.day = 5
+	sim.day_advanced.emit(5)
+	check_eq(traffic.trader_count(), 3, "only the voyage by water is picked up")
+	sim.day_advanced.emit(5)
+	check_eq(traffic.trader_count(), 3, "once")
 	# the water rises: boats rise with it
 	sim.grid.flood_level = 1.0
 	sim.grid.notify_changed(&"flood")

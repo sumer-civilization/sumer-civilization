@@ -109,9 +109,21 @@ func test_maps_kinds_and_events_have_words_and_icons() -> void:
 		check(UIText.MAPS.has(map_id), "map %s has a card text" % map_id)
 		check(UIText.map_name(map_id) != String(map_id).capitalize() or UIText.MAPS.has(map_id), "map %s has a name" % map_id)
 	check_eq(UIText.map_name(&"lost_valley"), "Lost Valley")
-	for kind in ["act", "event", "omen", "ending", "decree", "tech", "petition", "battle", "something_new"]:
+	# Every kind the sim writes into the chronicle (grep add_chronicle in scripts/sim).
+	for kind in ["act", "event", "omen", "ending", "decree", "tech", "petition", "battle", "ark",
+			"diplomacy", "expedition", "monument", "famine", "army", "defeat"]:
+		check(UIText.CHRONICLE_KINDS.has(kind), "chronicle kind %s has its own entry" % kind)
 		check(UIIcons.has_icon(UIText.chronicle_icon(kind)), "chronicle kind %s has an icon" % kind)
 		check(UIText.chronicle_label(kind) != "", "chronicle kind %s has a label" % kind)
+		check(ReignSummary.KIND_WEIGHT.has(kind), "chronicle kind %s is weighed for the stele" % kind)
+	check_eq(UIText.chronicle_icon("diplomacy"), &"diplomacy")
+	check_eq(UIText.chronicle_icon("expedition"), &"expedition")
+	check_eq(UIText.chronicle_label("diplomacy"), "Envoys and treaties")
+	check_eq(UIText.chronicle_label("expedition"), "Expedition")
+	check_eq(UIText.chronicle_icon("something_new"), &"event", "unknown kinds fall back to the horn")
+	check_eq(UIText.chronicle_label("something_new"), "Something New")
+	var crescent := UIIcons.moon_points(Vector2(10.5, 13), 8.0)
+	check(not Geometry2D.triangulate_polygon(crescent).is_empty(), "the omen crescent is a drawable outline")
 	var sim := _sim()
 	for def: Dictionary in sim.timeline.all_events():
 		var id := String(def.get("id", ""))

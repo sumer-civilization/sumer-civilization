@@ -22,6 +22,7 @@ const VoxelLibrary := preload("res://scripts/voxel/voxel_library.gd")
 const VoxelModel := preload("res://scripts/voxel/voxel_model.gd")
 const Models := preload("res://scripts/voxel/models.gd")
 const Defense := preload("res://scripts/voxel/models/defense.gd")
+const GreatBarge := preload("res://scripts/voxel/models/great_barge.gd")
 const Palette := preload("res://scripts/voxel/palette.gd")
 
 ## Hard cap on OmniLight3D count.
@@ -46,8 +47,10 @@ const LIGHT_SPECS := {
 	&"brewery": {"priority": 3, "range": 4.5, "energy": 1.2, "color": Color("#FFB45A")},
 	&"kiln": {"priority": 4, "range": 3.5, "energy": 1.1, "color": Color("#FF8E3C")},
 	&"infirmary": {"priority": 5, "range": 3.5, "energy": 0.9, "color": Color("#FFD9A0")},
+	&"great_barge": {"priority": 1, "range": 7.0, "energy": 1.8, "color": Color("#FFC56B")},
 }
 const SMOKE_TYPES: Array[StringName] = [&"kiln", &"foundry", &"brewery"]
+const GREAT_BARGE := &"great_barge"
 
 
 class Entry:
@@ -62,6 +65,8 @@ class Entry:
 	var smoke: CPUParticles3D
 	var barge: MeshInstance3D
 	var barge_base := Vector3.ZERO
+	var hull: MeshInstance3D           ## Great Barge: the hull once the flood lifts it
+	var hull_lift := 0.0
 	var level := 0
 	var variant := -1
 	var turns := -1
@@ -123,6 +128,7 @@ func setup(p_sim) -> void:
 	_lights_dirty = true
 	_crops_dirty = true
 	_crop_cooldown = 0.0
+	_update_flood_tint()
 
 
 ## Shows a translucent preview of `type` at tile (x, y); tinted red when `valid` is false.
@@ -243,6 +249,10 @@ func _on_grid_changed(kind: StringName) -> void:
 			_crops_dirty = true
 		&"flood":
 			_update_barges()
+			_update_flood_tint()
+			for e: Entry in _entries.values():
+				if e.type == GREAT_BARGE:
+					_float_hull(e)
 		&"terrain":
 			# ground heights or channels may have moved under the buildings
 			for e: Entry in _entries.values():
@@ -338,6 +348,8 @@ func _refresh_entry(e: Entry) -> void:
 	_update_working(e)
 	if e.type == &"quay":
 		_place_barge(e)
+	elif e.type == GREAT_BARGE:
+		_float_hull(e)
 
 
 func _place_root(e: Entry) -> void:
@@ -611,6 +623,8 @@ func _rebuild_lights() -> void:
 		var spec: Dictionary = LIGHT_SPECS[e.type]
 		light.visible = true
 		light.position = e.root.position + e.mesh_node.basis * (candidates[i][2] as Vector3)
+		if e.hull != null and e.hull.visible:
+			light.position.y += e.hull_lift
 		light.omni_range = spec["range"]
 		light.light_color = spec["color"]
 		_light_data[i] = {"base": float(spec["energy"]), "phase": float(e.b.id) * 1.71}
@@ -829,6 +843,43 @@ func _bob_barges() -> void:
 			var ph := float(e.b.id) * 1.3
 			e.barge.position.y = e.barge_base.y + sin(_time * 1.1 + ph) * 0.012
 			e.barge.rotation.z = sin(_time * 0.8 + ph) * 0.015
+		if e.hull != null and e.hull.visible:
+			e.hull.position.y = e.hull_lift + sin(_time * 0.7) * 0.02
+			e.hull.rotation.x = sin(_time * 0.5) * 0.006
+
+
+# --- Flood -----------------------------------------------------------------------------------
+
+## Models standing in flood water are drawn wet below the waterline (shared materials).
+func _update_flood_tint() -> void:
+	var level: float = sim.grid.flood_level
+	VoxelLibrary.set_flood_height(WorldSpace.water_y(level) if level > 0.0 else -1000.0)
+
+
+## The finished Great Barge leaves its slipway when the water is deep enough to carry it:
+## the slip stays on the ground, the hull rides at its draft on the flood surface.
+func _float_hull(e: Entry) -> void:
+	var lift := 0.0
+	if e.mode == Mode.DONE:
+		var draft := float(GreatBarge.KEEL_Y + GreatBarge.DRAFT) * VOXEL
+		lift = WorldSpace.water_y(sim.grid.flood_level) - e.root.position.y - draft
+	var afloat := lift > 0.005
+	e.hull_lift = lift
+	if afloat and e.hull == null:
+		e.hull = MeshInstance3D.new()
+		e.hull.name = "Hull"
+		e.hull.mesh = VoxelLibrary.mesh(e.type, e.level, e.variant, &"hull")
+		e.root.add_child(e.hull)
+	if e.hull != null:
+		e.hull.visible = afloat
+		e.hull.rotation.y = e.mesh_node.rotation.y
+		e.hull.position.y = lift
+	if e.mode == Mode.DONE:
+		var mesh := VoxelLibrary.mesh(e.type, e.level, e.variant, &"slipway" if afloat else &"")
+		if e.mesh_node.mesh != mesh:
+			e.mesh_node.mesh = mesh
+	if afloat:
+		_lights_dirty = true
 
 
 # --- Ghost ---------------------------------------------------------------------------------

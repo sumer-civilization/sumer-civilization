@@ -8,11 +8,15 @@ render_mode cull_disabled, diffuse_burley;
 uniform float grain_strength : hint_range(0.0, 0.4) = 0.06;
 uniform float roughness : hint_range(0.0, 1.0) = 0.94;
 uniform float voxel_size = 0.125;
+// World height of the flood surface: geometry below it is drawn wet (dark, glossy).
+// Far below the map while nothing is flooded (VoxelLibrary.set_flood_height).
+uniform float flood_y = -1000.0;
 instance uniform float clip_min = -1000.0;
 instance uniform float clip_max = 1000.0;
 
 varying vec3 v_cell;
 varying flat vec3 v_seed;
+varying float v_world_y;
 varying float v_height;
 varying vec3 v_up;
 
@@ -25,6 +29,7 @@ float hash13(vec3 p) {
 void vertex() {
 	v_cell = VERTEX / voxel_size - NORMAL * 0.5;
 	v_seed = floor(MODEL_MATRIX[3].xyz * 2.0 + 0.5);
+	v_world_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	v_height = VERTEX.y;
 	v_up = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 }
@@ -44,7 +49,9 @@ void fragment() {
 		albedo = mix(COLOR.rgb, vec3(0.43, 0.25, 0.12), 0.65) * 0.8;
 		NORMAL = v_up;
 	}
-	ALBEDO = albedo;
-	ROUGHNESS = roughness;
+	// soaked below the waterline, with a damp fringe one voxel above it
+	float wet = 1.0 - smoothstep(flood_y, flood_y + 0.125, v_world_y);
+	ALBEDO = mix(albedo, albedo * vec3(0.50, 0.60, 0.62), wet);
+	ROUGHNESS = mix(roughness, 0.4, wet);
 	SPECULAR = 0.15;
 }

@@ -7,6 +7,7 @@ const Atmosphere := preload("res://scripts/world/atmosphere.gd")
 const IsoCamera := preload("res://scripts/world/iso_camera.gd")
 const BuildingView := preload("res://scripts/world/building_view.gd")
 const SceneryView := preload("res://scripts/world/scenery_view.gd")
+const CitizenView := preload("res://scripts/world/citizen_view.gd")
 const GameUI := preload("res://scripts/ui/game_ui.gd")
 const MapGenerator := preload("res://scripts/sim/map_generator.gd")
 const WorldSpace := preload("res://scripts/world/world_space.gd")
@@ -17,6 +18,7 @@ var atmosphere: Atmosphere
 var camera_rig: IsoCamera
 var building_view: BuildingView
 var scenery_view: SceneryView
+var citizen_view: CitizenView
 var ui: GameUI
 
 
@@ -44,6 +46,11 @@ func _ready() -> void:
 	scenery_view.name = "SceneryView"
 	add_child(scenery_view)
 	scenery_view.setup(sim)
+
+	citizen_view = CitizenView.new()
+	citizen_view.name = "CitizenView"
+	add_child(citizen_view)
+	citizen_view.setup(sim)
 
 	# Storm darkness lights the braziers and windows.
 	atmosphere.storm_changed.connect(building_view.set_light_boost)

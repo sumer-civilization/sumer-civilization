@@ -189,6 +189,21 @@ static func on_day(sim) -> void:
 		sim.notify_throttled("ark_awash", &"crisis", "The unfinished hull of the Great Barge is awash. Work has stopped.", 360)
 
 
+## Number of places (position x rotation) where the Great Barge could be laid down right now,
+## ignoring its cost. 0 means every level 6 x 3 bank is built over, canalled or flooded: the
+## player has to clear one. Scans the whole map: call it on demand, not every frame.
+static func free_slips(sim) -> int:
+	if barge(sim) != null or is_launched(sim) or not bool(sim.flags.get("ark_unlocked", false)):
+		return 0
+	var count := 0
+	for rot in 2:
+		for y in sim.grid.SIZE:
+			for x in sim.grid.SIZE:
+				if sim.check_placement(TYPE, x, y, rot, false)["ok"]:
+					count += 1
+	return count
+
+
 ## Stopgap guard for the old Court Petition that launched the Ark by itself: once a hull has
 ## been laid down the barge is launched from its slip, so the petition's shortcut (its cost,
 ## its Devotion and the ark_launched flag) is dropped. Returns the effects block to apply.
