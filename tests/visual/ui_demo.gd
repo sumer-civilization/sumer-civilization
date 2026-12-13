@@ -19,6 +19,13 @@ extends Node
 ##   hover_building | hover_tool | hover_barley | hover_devotion | hover_people | hover_date
 ##   petition_wait                                              petition put aside: reminder chip
 ##   icons                                                      icon + portrait sheet
+##   muster | muster_empty | muster_raid | hover_muster         the Muster (army, defence, battles)
+##   battle | battle_lost | battle_phase2 | battle_telling      Stele Battle Chronicle
+##   battle_hud | raid_hud | report_hud | court_war             banners, chips and attention in the HUD
+##   region | region_quiet | region_hover | hover_region        regional map, overview
+##   region_city | region_hostile | region_break | region_release | region_disfavor   diplomacy
+##   region_dilmun | region_elam | region_cedar | region_ekur | region_envoy | region_closed
+##   region_report                                              a homecoming report
 ##   selftest          drives every tool, panel and modal, steps the sim, rebinds to a new
 ##                     campaign, prints "ui_demo selftest: OK" and quits (run it headless:
 ##                     godot --headless --path . res://tests/visual/ui_demo.tscn -- --state=selftest)
@@ -38,6 +45,15 @@ const SystemMenu := preload("res://scripts/ui/system_menu.gd")
 const SteleScreen := preload("res://scripts/ui/stele_screen.gd")
 const EdubbaScreen := preload("res://scripts/ui/edubba_screen.gd")
 const PauseLock := preload("res://scripts/ui/pause_lock.gd")
+const RegionMap := preload("res://scripts/ui/region_map.gd")
+const Expeditions := preload("res://scripts/sim/expedition_rules.gd")
+
+const WAR_TECHS: Array[StringName] = [
+	&"copper_spearheads", &"close_order_phalanx_drill", &"tin_bronze_alloying", &"kunga_hybrid_breeding",
+	&"votive_battle_steles", &"clay_contract_law",
+]
+const DEMO_STOCK := {"barley": 2400, "bronze": 160, "silver": 420, "cedar": 120, "bitumen": 140, "mudbrick": 400}
+const DEMO_RELATIONS := {"kish": -62.0, "umma": -24.0, "lagash": 14.0, "nippur": 46.0, "uruk": 78.0, "ur": 33.0, "eridu": 4.0}
 
 ## The demo never writes into the player's King List.
 const DEMO_KING_LIST := "user://king_list_demo.json"
@@ -236,6 +252,117 @@ func _apply(state: String) -> void:
 			ui._on_modal_dismissed()
 		"icons":
 			_icon_sheet()
+		"muster_empty":
+			ui.open_screen(CourtPanel.MUSTER)
+		"muster":
+			_arm_city()
+			ui.open_screen(CourtPanel.MUSTER)
+		"muster_raid":
+			_arm_city()
+			_fight(0.7, "The spearmen of Umma", "plain")
+			_fight(2.4, "The war-barges of Ur", "river")
+			_foretell_raid("kish", 18)
+			ui.banner.hide()
+			ui.open_screen(CourtPanel.MUSTER)
+		"hover_muster":
+			_arm_city()
+			_foretell_raid("kish", 18)
+			ui.banner.hide()
+			ui.court.show_card_for(CourtPanel.MUSTER)
+		"hover_region":
+			_stir_region()
+			ui.court.show_card_for(CourtPanel.REGION)
+		"battle":
+			_arm_city()
+			ui.show_battle(_fight(0.8, "The battle-carts of Kish", "plain"), false)
+		"battle_lost":
+			_arm_city(0.35)
+			ui.show_battle(_fight(2.6, "The war-barges of Ur", "river"), false)
+		"battle_phase2":
+			_arm_city()
+			ui.show_battle(_fight(0.8, "The battle-carts of Kish", "plain"), false)
+			ui.battle_stele.reveal_to(2)
+		"battle_telling":
+			_arm_city()
+			ui.show_battle(_fight(0.8, "The battle-carts of Kish", "plain"))
+		"battle_hud":
+			_arm_city()
+			_fight(0.8, "The battle-carts of Kish", "plain")
+		"raid_hud":
+			_arm_city()
+			_foretell_raid("kish", 18)
+			ui.events_strip.refresh()
+		"court_war":
+			_stir_region()
+			_foretell_raid("kish", 18)
+			ui.banner.hide()
+			ui.events_strip.refresh()
+		"report_hud":
+			_stir_region()
+		"region_quiet":
+			ui.open_screen(CourtPanel.REGION)
+		"region":
+			_stir_region()
+			ui.open_screen(CourtPanel.REGION)
+		"region_hover":
+			_stir_region()
+			ui.open_screen(CourtPanel.REGION)
+			ui.region_screen.map.hover(RegionMap.KIND_CITY, "kish")
+		"region_city":
+			_stir_region()
+			ui.open_screen(CourtPanel.REGION)
+			ui.region_screen.select_city("uruk")
+		"region_hostile":
+			_stir_region()
+			ui.open_screen(CourtPanel.REGION)
+			ui.region_screen.select_city("kish")
+		"region_break":
+			_stir_region()
+			ui.open_screen(CourtPanel.REGION)
+			ui.region_screen.select_city("uruk")
+			ui.region_screen.diplomacy.ask_break("trade_charter")
+		"region_release":
+			_stir_region()
+			ui.open_screen(CourtPanel.REGION)
+			ui.region_screen.select_city("lagash")
+			ui.region_screen.diplomacy.ask_break("tribute_demand")
+		"region_disfavor":
+			_stir_region()
+			sim.region.break_contract(sim, &"uruk", &"trade_charter")
+			ui.banner.hide()
+			ui.events_strip.refresh()
+			ui.open_screen(CourtPanel.REGION)
+		"region_dilmun":
+			_stir_region()
+			ui.open_screen(CourtPanel.REGION)
+			ui.region_screen.select_destination("dilmun")
+		"region_elam":
+			_stir_region()
+			ui.open_screen(CourtPanel.REGION)
+			ui.region_screen.select_destination("elam")
+			ui.region_screen.dispatch.set_escort("phalanx", 4)
+			ui.region_screen.dispatch.set_escort("archer", 3)
+		"region_cedar":
+			_stir_region()
+			ui.open_screen(CourtPanel.REGION)
+			ui.region_screen.select_destination("cedar_forest")
+			ui.region_screen.dispatch.set_escort("phalanx", 6)
+			ui.region_screen.dispatch.set_escort("sapper", 2)
+		"region_ekur":
+			_stir_region()
+			sim.region.offerings = 64.0
+			ui.open_screen(CourtPanel.REGION)
+			ui.region_screen.select_destination("nippur_ekur")
+		"region_envoy":
+			_stir_region()
+			ui.open_screen(CourtPanel.REGION)
+			ui.region_screen.open_envoy("umma")
+		"region_closed":
+			ui.open_screen(CourtPanel.REGION)
+			ui.region_screen.select_destination("dilmun")
+		"region_report":
+			_stir_region()
+			ui.show_expedition_report(0)
 		"selftest":
 			_selftest()
 		_:
@@ -267,6 +394,95 @@ func _study_first() -> String:
 		if sim.techs.can_research(sim, id) and sim.techs.start_research(sim, id):
 			return String(id)
 	return ""
+
+
+# --- War and the region (the demo reaches into the sim; the UI never does) --------------------
+
+func _ensure_building(type: StringName, count: int = 1) -> void:
+	var have := 0
+	for b in sim.buildings.values():
+		if b.type == type:
+			have += 1
+	for i in maxi(0, count - have):
+		var spot := _find_spot(type)
+		if spot.x >= 0:
+			sim.spawn_building(type, spot.x, spot.y, 0, true)
+
+
+## A city that can muster everything, with a garrison, wounded and recruits in the yard.
+## `scale` shrinks the garrison (a weak city for the lost battle).
+func _arm_city(scale: float = 1.0) -> void:
+	if not sim.military.roster.is_empty():
+		return
+	for tech: StringName in WAR_TECHS:
+		sim.techs.grant(sim, tech, true)
+	sim.population = maxi(int(sim.population), 460)
+	sim.devotion = 72.0
+	for id: String in DEMO_STOCK:
+		sim.resources[StringName(id)] = maxf(float(sim.resources.get(StringName(id), 0.0)), float(DEMO_STOCK[id]))
+	_ensure_building(&"lapis_gate")
+	_ensure_building(&"rampart", 3 if scale >= 1.0 else 0)
+	_ensure_building(&"quay")
+	_ensure_building(&"infirmary")
+	var roster := {"levy": 24, "phalanx": 12, "archer": 10, "battle_cart": 3, "war_barge": 2, "sapper": 2, "retinue": 1}
+	for id: String in roster:
+		var count := int(roundf(float(roster[id]) * scale))
+		if count > 0:
+			sim.military.roster[id] = count
+	sim.military.wounded = {"phalanx": 3, "levy": 4}
+	sim.military.training = [{"unit": "archer", "count": 5, "days_left": 12}, {"unit": "battle_cart", "count": 1, "days_left": 31}]
+	sim.military.roster_changed.emit()
+	sim.resources_changed.emit()
+
+
+## Fights a raid of `ratio` times the city's defence. Returns the battle report.
+func _fight(ratio: float, raid_name: String, terrain: String) -> Dictionary:
+	var strength := maxf(12.0, float(sim.military.defense_strength(sim)) * ratio)
+	return sim.military.defend_raid(sim, {
+		"id": "demo_raid_%d" % sim.military.battle_log.size(), "name": raid_name, "strength": strength, "terrain": terrain,
+	})
+
+
+func _foretell_raid(city_id: String, days: int) -> void:
+	sim.region.relations[city_id] = minf(float(sim.region.relations.get(city_id, 0.0)), -62.0)
+	sim.region.raids[city_id] = {"due_day": int(sim.day) + days, "warned": true}
+	sim.region.raid_foretold.emit(sim.region.foretold_raids(sim)[0])
+
+
+## Year 5 of a busy reign: every stance on the map, contracts, a weir, a foretold raid,
+## journeys on the road and one just home.
+func _stir_region() -> void:
+	if not sim.region.contracts.is_empty():
+		return
+	_arm_city()
+	if int(sim.year()) < 5:
+		sim.day = 4 * 360 + 100
+	sim.flags["dilmun_contact"] = true
+	var region = sim.region
+	for id: String in DEMO_RELATIONS:
+		region.relations[id] = float(DEMO_RELATIONS[id])
+	region.trust["uruk"] = 12.0
+	region.trust["kish"] = -9.0
+	region.grant_contract(sim, &"uruk", &"trade_charter")
+	region.grant_contract(sim, &"uruk", &"non_aggression", 150)
+	region.grant_contract(sim, &"ur", &"water_sharing")
+	region.grant_contract(sim, &"lagash", &"tribute_demand")
+	region.weirs["kish"] = true
+	region.raids["kish"] = {"due_day": int(sim.day) + 18, "warned": true}
+	# A caravan that is home today, a voyage half-way out, an envoy on the road.
+	region.send_expedition(sim, &"elam", {"cargo": {"silver": 60.0}, "escort": {"phalanx": 2, "archer": 2}})
+	if not region.expeditions.is_empty():
+		region.expeditions[-1]["day_due"] = int(sim.day)
+		Expeditions.on_day(region, sim)
+	if region.send_expedition(sim, &"dilmun", {"cargo": {"silver": 60.0, "barley": 100.0}, "escort": {"war_barge": 1}}) > 0:
+		region.expeditions[-1]["day_departed"] = int(sim.day) - 17
+		region.expeditions[-1]["day_due"] = int(sim.day) + 31
+	if region.send_expedition(sim, &"nippur", {"cargo": {"silver": 30.0}}) > 0:
+		region.expeditions[-1]["day_departed"] = int(sim.day) - 6
+		region.expeditions[-1]["day_due"] = int(sim.day) + 9
+	region.relation_changed.emit(&"kish")
+	sim.resources_changed.emit()
+	ui.toasts.clear()
 
 
 func _event_public(event_id: StringName) -> Dictionary:
@@ -503,6 +719,7 @@ func _selftest() -> void:
 	await _frames()
 	_expect(ui.toasts.get_child_count() > 0, "notices arrive from the new campaign")
 
+	await _selftest_strategy()
 	await _selftest_screens()
 
 	if _failures.is_empty():
@@ -512,6 +729,164 @@ func _selftest() -> void:
 		for failure in _failures:
 			print("  ", failure)
 	get_tree().quit(0 if _failures.is_empty() else 1)
+
+
+## The Muster, the battle stele, the regional map with diplomacy and dispatch, and what
+## war and the region raise in the HUD. Ends on a fresh campaign with nothing open.
+func _selftest_strategy() -> void:
+	ui.tools.set_tool(ToolController.INSPECT)
+	ui.inspector.close()
+	SimClock.set_speed(2)
+
+	# The Muster: opens paused, recruits and disbands through the sim, replaces other screens.
+	ui.open_screen(CourtPanel.MUSTER)
+	await _frames()
+	_expect(ui.muster.is_open() and SimClock.paused, "the Muster opens and pauses the clock")
+	_arm_city()
+	await _frames()
+	var drilling: int = sim.military.in_training(&"levy")
+	_expect(ui.muster.recruit("levy", 5) and sim.military.in_training(&"levy") == drilling + 5, "the Muster recruits five levy")
+	_expect(ui.muster.disband("levy", 1), "the Muster disbands one")
+	_expect(not ui.muster.recruit("no_such_unit", 1), "an unknown unit is refused")
+	await _frames()
+	ui.open_screen(CourtPanel.REGION)
+	_expect(ui.region_screen.is_open() and not ui.muster.is_open(), "the Region replaces the Muster")
+	_expect(ui.handle_cancel() and not ui.region_screen.is_open() and not SimClock.paused, "Esc closes the Region and time resumes")
+
+	# A foretold raid: banner, chip in the strip, the Muster key asks for attention.
+	_expect(not ui.court.has_attention(CourtPanel.MUSTER), "the Muster key is quiet in peace")
+	_foretell_raid("kish", 18)
+	ui.events_strip.refresh()
+	_expect(ui.court.has_attention(CourtPanel.MUSTER), "a foretold raid lights the Muster key")
+	_expect(ui.events_strip._keys.has("raid:kish"), "the raid shows in the omens strip")
+	_expect(ui.banner.visible, "the warning raises the banner")
+	ui.events_strip.show_card_for("raid:kish")
+	ui.court.show_card_for(CourtPanel.MUSTER)
+	await _frames()
+	ui.hover.hide_card()
+	ui.events_strip.raid_pressed.emit()
+	_expect(ui.muster.is_open(), "the raid chip opens the Muster")
+	ui.muster.close()
+
+	# A battle: banner and chip; the stele tells it phase by phase and Esc skips, then closes.
+	var report := _fight(0.8, "The battle-carts of Kish", "plain")
+	_expect(ui._battle_chip.visible and ui.banner.visible, "a battle raises the banner and offers the stele")
+	ui._on_battle_chip_pressed()
+	await _frames()
+	_expect(ui.battle_stele.is_open() and SimClock.paused and ui.battle_stele.is_telling(), "the chip opens the stele, which starts telling")
+	_expect(not ui._battle_chip.visible, "the chip goes once the stele is read")
+	_expect(ui.handle_cancel() and ui.battle_stele.is_open() and ui.battle_stele.revealed == 4, "the first Esc skips to the end of the tale")
+	ui.battle_stele.replay()
+	await _frames(3)
+	ui.battle_stele.reveal_to(2)
+	ui.battle_stele.reveal_all()
+	_expect(ui.handle_cancel() and not ui.battle_stele.is_open() and not SimClock.paused, "the second Esc puts the stele aside")
+	# From the Muster, and after a save: the last battle reads the same.
+	ui.open_screen(CourtPanel.MUSTER)
+	ui.muster._on_read_stele()
+	await _frames()
+	_expect(ui.battle_stele.is_open() and ui.muster.is_open(), "the Muster shows the stele of the last battle over itself")
+	_expect(ui.top_screen() == ui.battle_stele, "the stele is the top-most layer")
+	ui.open_screen(CourtPanel.MUSTER)
+	_expect(not ui.battle_stele.is_open() and ui.muster.is_open(), "the Muster key puts the stele aside first")
+	ui.show_battle(JSON.parse_string(JSON.stringify(report)), false)
+	await _frames()
+	_expect(ui.battle_stele.is_open() and ui.battle_stele.revealed == 4, "a report from a save file opens fully told")
+	ui.open_screen(CourtPanel.REGION)
+	_expect(not ui.battle_stele.is_open() and ui.region_screen.is_open() and not ui.muster.is_open(), "the Region key puts the stele aside and replaces the Muster")
+	ui.region_screen.close()
+	_fight(3.0, "The war-barges of Ur", "river")
+	ui.show_battle(sim.military.last_battle, false)
+	await _frames()
+	ui.battle_stele.close()
+
+	# The Region: every city, every road, contracts, envoys and reports.
+	_stir_region()
+	_expect(ui._report_chip.visible and ui.court.has_attention(CourtPanel.REGION), "a homecoming offers its report and lights the Region key")
+	ui.court.show_card_for(CourtPanel.REGION)
+	await _frames()
+	ui.hover.hide_card()
+	ui.open_screen(CourtPanel.REGION)
+	await _frames()
+	_expect(ui.region_screen.is_open() and SimClock.paused, "the Region opens and pauses")
+	for city: Dictionary in sim.region.all_cities():
+		ui.region_screen.select_city(String(city["id"]))
+		ui.region_screen.map.hover(RegionMap.KIND_CITY, String(city["id"]))
+		await _frames(1)
+		_expect(ui.region_screen.mode == &"city" and ui.region_screen.diplomacy.city_id == String(city["id"]), "diplomacy opens on %s" % city["id"])
+	for dest: Dictionary in sim.region.all_destinations(sim):
+		ui.region_screen.select_destination(String(dest["id"]))
+		ui.region_screen.map.hover(RegionMap.KIND_DESTINATION, String(dest["id"]))
+		await _frames(1)
+		_expect(ui.region_screen.mode == &"dispatch", "dispatch opens on %s" % dest["id"])
+	ui.region_screen.map.hover(RegionMap.KIND_HOME, "home")
+	var picked: Dictionary = ui.region_screen.map.click_at(ui.region_screen.map.to_px(sim.region.city(&"ur")["map_pos"]))
+	_expect(String(picked.get("id", "")) == "ur" and ui.region_screen.city_id == "ur", "a click on the map selects the city under it")
+	ui.region_screen.select_city("eridu")
+	var sealed: int = sim.region.active_contracts(sim).size()
+	_expect(ui.region_screen.diplomacy.propose("non_aggression") and sim.region.active_contracts(sim).size() == sealed + 1, "a pact is sealed from the diplomacy panel")
+	await _frames()
+	ui.region_screen.diplomacy.ask_break("non_aggression")
+	await _frames(1)
+	_expect(ui.handle_cancel() and ui.region_screen.is_open() and ui.region_screen.diplomacy.confirming == "", "Esc withdraws the question, not the screen")
+	_expect(sim.region.has_contract(&"eridu", &"non_aggression"), "nothing was broken")
+	ui.region_screen.diplomacy.ask_break("non_aggression")
+	_expect(ui.region_screen.diplomacy.confirm_break() and sim.region.disfavor_days_left(sim) > 0, "confirming breaks the tablet: Utu's Disfavor")
+	ui.events_strip.refresh()
+	_expect(ui.events_strip._keys.has("disfavor"), "the Disfavor shows in the omens strip")
+	_expect(ui.banner.visible, "the broken oath raises the banner")
+	await _frames()
+	ui.region_screen.open_envoy("umma")
+	_expect(ui.region_screen.mode == &"dispatch" and ui.region_screen.city_id == "umma", "the envoy panel opens for the city")
+	ui.region_screen.dispatch.set_cargo("silver", 20.0)
+	ui.region_screen._on_back()
+	_expect(ui.region_screen.mode == &"city", "back from an envoy returns to the city")
+	ui.region_screen.select_destination("elam")
+	ui.region_screen.dispatch.set_cargo("silver", 40.0)
+	ui.region_screen.dispatch.set_escort("phalanx", 2)
+	var away: int = sim.region.active_expeditions(sim).size()
+	_expect(ui.region_screen.dispatch.send() > 0 and sim.region.active_expeditions(sim).size() == away + 1, "a caravan is sent from the dispatch panel")
+	await _frames()
+	ui.region_screen.show_overview()
+	await _frames()
+	ui.region_screen.close()
+	_expect(not SimClock.paused, "closing the Region resumes the clock")
+	ui._on_report_chip_pressed()
+	await _frames()
+	_expect(ui.region_screen.is_open() and ui.region_screen.mode == &"report", "the chip opens the homecoming report")
+	_expect(not ui._report_chip.visible and not ui.court.has_attention(CourtPanel.REGION), "reading it clears the chip and the key")
+	ui.region_screen._on_back()
+
+	# Let time pass under the open HUD: the caravan comes home, the raid arrives.
+	ui.region_screen.close()
+	for i in 80:
+		sim.step_day()
+		if ui.modal.is_open():
+			ui._on_modal_option(0)
+			if ui.modal.is_open():
+				ui._on_modal_dismissed()
+		if i % 20 == 0:
+			await _frames(1)
+	await _frames()
+
+	# A new campaign while the Region and a stele are open: everything closes and rebinds.
+	ui.open_screen(CourtPanel.REGION)
+	ui.show_battle(sim.military.last_battle, false)
+	SimClock.set_paused(true)
+	var fresh = CampaignState.new_campaign(13)
+	await _frames()
+	sim = fresh
+	_expect(not ui.overlay_open() and ui.muster.sim == fresh and ui.region_screen.sim == fresh and ui.region_screen.map.sim == fresh, "the war screens rebind to the new campaign")
+	_expect(not ui._battle_chip.visible and not ui._report_chip.visible and not ui.court.has_attention(CourtPanel.MUSTER), "no chip or alarm is carried into the new reign")
+	_expect(not PauseLock.is_held(), "no pause lock is left behind")
+	ui.open_screen(CourtPanel.MUSTER)
+	await _frames()
+	_expect(ui.muster.is_open(), "the Muster opens on the new campaign")
+	ui.open_screen(CourtPanel.REGION)
+	await _frames()
+	ui.region_screen.select_destination("dilmun")
+	await _frames()
+	_expect(ui.handle_cancel() and not ui.overlay_open(), "Esc closes the Region on the new campaign")
 
 
 ## Strategy screens, the system menu, stacking with the tablet, and the stele.

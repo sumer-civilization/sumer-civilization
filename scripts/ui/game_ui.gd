@@ -7,7 +7,8 @@ extends CanvasLayer
 ##     HUD (Control, full rect, ignores the mouse)        theme = ui_theme.gd
 ##       TileTip, Left (EventsStrip + Toasts), Banner, Status (pause pill, chips), LensPanel,
 ##       Dock, CourtPanel, Inspector, TopBar
-##       DecreeBook, Edubba, Chronicle (z 40), Modal (z 50), SystemMenu (z 60), Stele (z 70)
+##       DecreeBook, Edubba, Chronicle, Muster, Region (z 40), BattleStele (z 45),
+##       Modal (z 50), SystemMenu (z 60), Stele (z 70)
 ##       HoverCard (z 90)
 ##     Tools (Node, scripts/ui/tool_controller.gd)         world input via _unhandled_input
 ##
@@ -15,8 +16,14 @@ extends CanvasLayer
 ## receiving input through `_unhandled_input` wherever no panel is drawn.
 ##
 ## Overlays (screens and the tablet) share one pause lock (pause_lock.gd), so they may stack
-## in any order. Esc always goes to the top-most one: stele, system menu, tablet, strategy
-## screen, then the active tool / inspector, and with nothing left it opens the system menu.
+## in any order. Esc always goes to the top-most one: stele, system menu, tablet, battle
+## stele, strategy screen, then the active tool / inspector, and with nothing left it opens
+## the system menu.
+##
+## War and the region speak through the HUD as well: a banner when a raid is foretold, a
+## battle is fought, a host turns back or an oath is broken; a chip under the top bar offers
+## the stele of the last battle and the report of the last homecoming. Everything else
+## (stances, contracts, expeditions setting out) already arrives as the sim's own notices.
 
 const UITheme := preload("res://scripts/ui/ui_theme.gd")
 const UIText := preload("res://scripts/ui/ui_text.gd")
@@ -42,6 +49,10 @@ const EventsStrip := preload("res://scripts/ui/events_strip.gd")
 const CourtPanel := preload("res://scripts/ui/court_panel.gd")
 const ReignSummary := preload("res://scripts/ui/reign_summary.gd")
 const UISession := preload("res://scripts/ui/ui_session.gd")
+const MusterScreen := preload("res://scripts/ui/muster_screen.gd")
+const BattleStele := preload("res://scripts/ui/battle_stele.gd")
+const RegionScreen := preload("res://scripts/ui/region_screen.gd")
+const StrategyText := preload("res://scripts/ui/strategy_text.gd")
 
 const EDGE := 12.0
 const MODAL_NONE := &""
@@ -49,6 +60,8 @@ const MODAL_PETITION := &"petition"
 ## z order inside the HUD (screens set their own: 40 strategy, 60 system menu, 70 stele).
 const Z_HOVER := 90
 const Z_TOASTS := 95
+## Days a "read the stele" / "read the report" chip stays under the top bar.
+const CHIP_DAYS := 60
 
 var world                      ## WorldRoot (scripts/world/world_root.gd)
 var sim                        ## GameSim currently bound
@@ -71,11 +84,22 @@ var edubba: EdubbaScreen
 var chronicle: ChronicleScreen
 var system_menu: SystemMenu
 var stele: SteleScreen
+var muster: MusterScreen
+var region_screen: RegionScreen
+var battle_stele: BattleStele
 var lens: StringName = &"none"
 
 var _pause_pill: PanelContainer
 var _petition_chip: Button
 var _stele_chip: Button
+var _battle_chip: Button
+var _report_chip: Button
+var _battle_report: Dictionary = {}   ## the battle the chip offers
+var _battle_chip_day := 0
+var _unread_report := 0               ## expedition id of the homecoming the chip offers
+var _report_chip_day := 0
+var _army: Object
+var _region: Object
 var _narrative: Object
 var _timeline: Object
 var _open_screens: Array[ScreenPanel] = []   ## in the order they were opened
@@ -138,6 +162,8 @@ func _build() -> void:
 	events_strip.name = "EventsStrip"
 	events_strip.setup(hover)
 	events_strip.research_pressed.connect(open_screen.bind(CourtPanel.EDUBBA))
+	events_strip.raid_pressed.connect(open_screen.bind(CourtPanel.MUSTER))
+	events_strip.disfavor_pressed.connect(open_screen.bind(CourtPanel.REGION))
 	left.add_child(events_strip)
 	toasts = ToastStack.new()
 	toasts.name = "Toasts"
@@ -162,6 +188,10 @@ func _build() -> void:
 	status.add_child(_petition_chip)
 	_stele_chip = _make_stele_chip()
 	status.add_child(_stele_chip)
+	_battle_chip = _make_chip("BattleChip", _on_battle_chip_pressed)
+	status.add_child(_battle_chip)
+	_report_chip = _make_chip("ReportChip", _on_report_chip_pressed)
+	status.add_child(_report_chip)
 
 	lens_panel = LensPanel.new()
 	lens_panel.name = "LensPanel"
@@ -205,6 +235,19 @@ func _build() -> void:
 	chronicle = ChronicleScreen.new()
 	chronicle.name = "Chronicle"
 	_add_screen(chronicle)
+	muster = MusterScreen.new()
+	muster.name = "Muster"
+	muster.battle_requested.connect(show_battle)
+	_add_screen(muster)
+	region_screen = RegionScreen.new()
+	region_screen.name = "Region"
+	region_screen.muster_requested.connect(open_screen.bind(CourtPanel.MUSTER))
+	region_screen.report_read.connect(_on_report_read)
+	region_screen.diplomacy.notice.connect(_on_notice)
+	_add_screen(region_screen)
+	battle_stele = BattleStele.new()
+	battle_stele.name = "BattleStele"
+	_add_screen(battle_stele)
 
 	modal = ClayModal.new()
 	modal.name = "Modal"
@@ -278,6 +321,19 @@ func _make_stele_chip() -> Button:
 	return chip
 
 
+## A lapis chip under the top bar that offers something to read (hidden until needed).
+func _make_chip(chip_name: String, handler: Callable) -> Button:
+	var chip := Button.new()
+	chip.name = chip_name
+	chip.theme_type_variation = &"LapisButton"
+	chip.focus_mode = Control.FOCUS_NONE
+	chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	chip.add_theme_font_size_override(&"font_size", UITheme.FONT_SMALL)
+	chip.visible = false
+	chip.pressed.connect(handler)
+	return chip
+
+
 ## Reminder that a petition still waits at court; click to hear it again.
 func _make_petition_chip() -> Button:
 	var chip := Button.new()
@@ -325,6 +381,18 @@ func _bind(new_sim) -> void:
 		&"petition_resolved": _on_petition_resolved,
 	})
 	_narrative = new_narrative
+	var new_army: Object = new_sim.military if new_sim != null and new_sim.get("military") != null else null
+	UIUtil.swap_signals(_army, new_army, {&"battle_fought": _on_battle_fought})
+	_army = new_army
+	var new_region: Object = new_sim.region if new_sim != null and new_sim.get("region") != null else null
+	UIUtil.swap_signals(_region, new_region, {
+		&"expedition_returned": _on_expedition_returned,
+		&"raid_foretold": _on_raid_foretold,
+		&"raid_resolved": _on_raid_resolved,
+		&"contract_changed": _on_contract_changed,
+		&"disfavor_changed": _on_disfavor_changed,
+	})
+	_region = new_region
 	sim = new_sim
 
 	if modal.is_open():
@@ -342,10 +410,16 @@ func _bind(new_sim) -> void:
 	decree_book.bind(sim)
 	edubba.bind(sim)
 	chronicle.bind(sim)
+	muster.bind(sim)
+	region_screen.bind(sim)
 	set_lens(&"none")
 	_petition = {}
 	_petition_chip.visible = false
 	_stele_chip.visible = false
+	_battle_report = {}
+	_battle_chip.visible = false
+	_unread_report = 0
+	_report_chip.visible = false
 	if sim == null:
 		return
 	top_bar.refresh()
@@ -464,12 +538,16 @@ func _strategy_screen(id: StringName) -> ScreenPanel:
 			return edubba
 		CourtPanel.CHRONICLE:
 			return chronicle
+		CourtPanel.MUSTER:
+			return muster
+		CourtPanel.REGION:
+			return region_screen
 	return null
 
 
 ## Opens (or, when it is already on top, closes) one of the court screens: CourtPanel.DECREES,
-## EDUBBA, CHRONICLE or MENU. The three strategy screens replace one another; the system
-## menu opens over anything but the stele.
+## EDUBBA, CHRONICLE, MUSTER, REGION or MENU. The strategy screens replace one another (and
+## put a battle stele aside); the system menu opens over anything but the stele.
 func open_screen(id: StringName) -> void:
 	if stele.is_open():
 		return
@@ -479,10 +557,15 @@ func open_screen(id: StringName) -> void:
 	var screen := _strategy_screen(id)
 	if screen == null or system_menu.is_open() or modal.is_open():
 		return
+	if battle_stele.is_open():
+		var was_under := screen.is_open()
+		battle_stele.close()
+		if was_under:
+			return
 	if screen.is_open():
 		screen.close()
 		return
-	for other: ScreenPanel in [decree_book, edubba, chronicle]:
+	for other: ScreenPanel in [decree_book, edubba, chronicle, muster, region_screen]:
 		if other != screen and other.is_open():
 			other.close()
 	if screen == decree_book:
@@ -617,9 +700,13 @@ func _on_petition_chip_pressed() -> void:
 	show_petition(pending)
 
 
-func _on_day_advanced(_day: int) -> void:
+func _on_day_advanced(day: int) -> void:
 	if _petition_chip.visible:
 		_refresh_petition_chip()
+	if _battle_chip.visible and day - _battle_chip_day > CHIP_DAYS:
+		_battle_chip.visible = false
+	if _report_chip.visible and day - _report_chip_day > CHIP_DAYS:
+		_dismiss_report_chip()
 
 
 ## Shows the reminder chip while a petition waits unanswered and no tablet is open.
@@ -649,6 +736,8 @@ func show_campaign_end(_outcome: StringName) -> void:
 		if screen != stele:
 			screen.close(false)
 	_petition_chip.visible = false
+	_battle_chip.visible = false
+	_dismiss_report_chip()
 	var summary := ReignSummary.build(sim, KingList.peak_population(sim))
 	var engraved: bool = KingList.add_entry(summary)
 	stele.show_summary(summary, engraved)
@@ -701,6 +790,95 @@ func _on_modal_option(index: int) -> void:
 				show_petition(_pending_petition())
 		_:
 			modal.close()
+
+
+# --- War and the region --------------------------------------------------------------------
+
+## Opens the stele of a battle (a report of sim.military.battle_fought / last_battle).
+## `animate` = false shows it fully told.
+func show_battle(report: Dictionary, animate: bool = true) -> void:
+	if report.is_empty() or stele.is_open() or system_menu.is_open() or modal.is_open():
+		return
+	_battle_chip.visible = false
+	battle_stele.show_report(report, animate)
+
+
+## Opens the regional map on a homecoming report (0 = the latest).
+func show_expedition_report(report_id: int = 0) -> void:
+	if stele.is_open() or system_menu.is_open() or modal.is_open():
+		return
+	if not region_screen.is_open():
+		open_screen(CourtPanel.REGION)
+	if region_screen.is_open():
+		region_screen.open_report(report_id)
+
+
+func _on_battle_fought(report: Dictionary) -> void:
+	var won := bool(report.get("won", false))
+	banner.announce("The walls held" if won else "The city is plundered", StrategyText.battle_title(report), 5.0,
+		StrategyText.battle_summary(report), &"gold" if won else &"crisis")
+	_battle_report = report
+	_battle_chip_day = int(sim.day) if sim != null else 0
+	_battle_chip.text = "%s%sread the stele" % [String(report.get("name", "The battle")), UIText.DOT]
+	_battle_chip.visible = sim != null and sim.outcome == &""
+
+
+func _on_battle_chip_pressed() -> void:
+	show_battle(_battle_report)
+
+
+func _on_expedition_returned(report: Dictionary) -> void:
+	_unread_report = int(report.get("id", 0))
+	_report_chip_day = int(sim.day) if sim != null else 0
+	_report_chip.text = "%s%sread the report" % [StrategyText.report_summary(report), UIText.DOT]
+	_report_chip.visible = sim != null and sim.outcome == &""
+	court.set_report_waiting(_report_chip.visible)
+
+
+func _on_report_chip_pressed() -> void:
+	show_expedition_report(_unread_report)
+
+
+func _on_report_read(_report_id: int) -> void:
+	_dismiss_report_chip()
+
+
+func _dismiss_report_chip() -> void:
+	_unread_report = 0
+	_report_chip.visible = false
+	court.set_report_waiting(false)
+
+
+## The sim's own notice already names the raid; the banner makes sure it is not missed.
+func _on_raid_foretold(raid: Dictionary) -> void:
+	var key := court.key_text(CourtPanel.MUSTER)
+	banner.announce("The star-readers warn", String(raid.get("name", "A raid")), 5.0,
+		"A host will come against the city within %s. See to the Muster%s." % [UIText.span_text(int(raid.get("days_until", 0))), (" (%s)" % key) if key != "" else ""], &"crisis")
+
+
+## A raid that was fought raises its own banner (battle_fought); one that turned back
+## without a fight is announced here.
+func _on_raid_resolved(raid: Dictionary) -> void:
+	court.refresh()
+	if bool(raid.get("deterred", false)):
+		banner.announce("The host turned back", String(raid.get("name", "The raid")), 4.0, "They counted the spears on your walls and went home.", &"gold")
+
+
+## Contracts the player seals, renews or breaks are announced by the sim; one sealed by the
+## story (a petition's outcome) is not, so it gets its notice here.
+func _on_contract_changed(city_id: StringName, kind: StringName) -> void:
+	if _region == null or sim == null:
+		return
+	for rec: Dictionary in _region.active_contracts(sim):
+		if String(rec.get("city", "")) == String(city_id) and String(rec.get("kind", "")) == String(kind) \
+				and String(rec.get("source", "")) == "story" and int(rec.get("day_signed", -1)) == int(sim.day):
+			toasts.push(&"good", "%s sealed with %s." % [String(rec.get("name", "A contract")), String(_region.city(city_id).get("name", String(city_id).capitalize()))])
+
+
+func _on_disfavor_changed(active: bool) -> void:
+	if active and _region != null and sim != null:
+		banner.announce("An oath is broken", "Utu's Disfavor", 5.0,
+			"The Sun Judge turns his face from the city's scales for %s." % UIText.span_text(int(_region.disfavor_days_left(sim))), &"crisis")
 
 
 # --- Keyboard ------------------------------------------------------------------------------

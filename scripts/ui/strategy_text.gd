@@ -210,7 +210,7 @@ static func upkeep_line(upkeep: Dictionary) -> String:
 ## Counts of a unit_status() entry: [[text, tone]], tone &"fit" | &"wounded" | &"training".
 static func count_badges(status: Dictionary) -> Array:
 	var out: Array = []
-	out.append(["%d fit" % int(status.get("fit", 0)), &"fit"])
+	out.append(["%d ready" % int(status.get("fit", 0)), &"fit"])
 	if int(status.get("wounded", 0)) > 0:
 		out.append(["%d wounded" % int(status["wounded"]), &"wounded"])
 	if int(status.get("training", 0)) > 0:
@@ -239,7 +239,7 @@ static func defence_rows(breakdown: Dictionary) -> Array:
 	var out: Array = []
 	out.append({
 		"icon": &"muster", "label": "Garrison",
-		"detail": plural(int(breakdown.get("garrison_men", 0)), "soldier") + " fit for the wall",
+		"detail": plural(int(breakdown.get("garrison_men", 0)), "soldier") + " ready for the wall",
 		"value": str(int(roundf(float(breakdown.get("garrison_power", 0.0))))),
 	})
 	out.append({
@@ -368,13 +368,25 @@ static func side_rows(side: Dictionary, units: Array, names: Dictionary = {}) ->
 	return out
 
 
-## "212 men · 64 fell, 30 of them carried off alive"
+## "212 men · 34 dead, 30 wounded"
 static func side_total(side: Dictionary) -> String:
 	var men := int(side.get("men", 0))
 	var lost := int(side.get("men_lost", 0))
 	if lost <= 0:
 		return "%s, none fell" % plural(men, "man", "men")
-	return "%s%s%d fell, %d of them alive" % [plural(men, "man", "men"), UIText.DOT, lost, int(side.get("men_wounded", 0))]
+	var hurt := int(side.get("men_wounded", 0))
+	var dead := int(side.get("men_dead", maxi(0, lost - hurt)))
+	return "%s%s%s" % [plural(men, "man", "men"), UIText.DOT, fate_text(dead, hurt)]
+
+
+## "3 dead, 2 wounded" / "2 wounded" / "unhurt".
+static func fate_text(dead: int, hurt: int) -> String:
+	var parts := PackedStringArray()
+	if dead > 0:
+		parts.append("%d dead" % dead)
+	if hurt > 0:
+		parts.append("%d wounded" % hurt)
+	return ", ".join(parts) if not parts.is_empty() else "unhurt"
 
 
 ## What a phase panel shows: { id, name, attacker, defender (rounded powers), share (the
@@ -572,7 +584,10 @@ static func slot_text(route: String, slot: Dictionary) -> String:
 	return "%s %d of %d away" % [route_name(route), int(slot.get("used", 0)), most]
 
 
-static func send_label(kind: String) -> String:
+## The order key: "Send the voyage" by water, "Send the caravan" overland ...
+static func send_label(kind: String, route: String = "") -> String:
+	if kind == "trade" and route == "land":
+		return "Send the caravan"
 	return String(SEND_LABELS.get(kind, "Send"))
 
 
@@ -697,7 +712,7 @@ static func cargo_step(most: float) -> float:
 static func snap_cargo(value: float, spec: Dictionary, step: float, rising: bool) -> float:
 	var most := float(spec.get("max", value))
 	var least := float(spec.get("min", 0.0))
-	var snapped := clampf(roundf(value / maxf(1.0, step)) * maxf(1.0, step), 0.0, most)
-	if snapped > 0.0 and snapped < least:
-		snapped = least if rising else 0.0
-	return snapped
+	var on_grid := clampf(roundf(value / maxf(1.0, step)) * maxf(1.0, step), 0.0, most)
+	if on_grid > 0.0 and on_grid < least:
+		on_grid = least if rising else 0.0
+	return on_grid

@@ -129,6 +129,33 @@ func test_unclamped_targets_let_misery_pile_up() -> void:
 	check(float(shown["devotion"]) >= 0.0)
 
 
+func test_no_crowd_gathers_once_the_deluge_covers_the_terraces() -> void:
+	var limit := int(_bal("civic")["ultimatum_days"])
+	var crest := float(_bal("warnings")["ziggurat_min_elevation"]) - 1.0
+	var flag := "event_" + String(_bal("ark")["launch_event"])
+	# An ordinary flood, or the Deluge still below the terraces, does not stay the mob.
+	for case: Array in [[crest, false], [crest - 0.5, true]]:
+		var sim := _sim()
+		sim.grid.flood_level = float(case[0])
+		if case[1]:
+			sim.flags[flag] = true
+		sim.unrest = 100.0
+		sim.unrest_ultimatum_days = limit - 1
+		sim.Civic.check_defeat(sim)
+		check_eq(sim.outcome, &"defeat_unrest", "deposed (level %.1f, deluge %s)" % [case[0], case[1]])
+	var last := _sim()
+	last.flags[flag] = true
+	last.grid.flood_level = crest
+	last.unrest = 100.0
+	last.unrest_ultimatum_days = limit - 1
+	last.Civic.check_defeat(last)
+	check_eq(last.outcome, &"", "the flood decides the ending in its last phase")
+	check_eq(last.unrest_ultimatum_days, 0)
+	last.population = 0
+	last.Civic.check_defeat(last)
+	check_eq(last.outcome, &"defeat_famine", "an empty city is still lost")
+
+
 # --- Salt ------------------------------------------------------------------------------------
 
 func test_a_field_that_is_never_rested_is_ruined_in_time() -> void:

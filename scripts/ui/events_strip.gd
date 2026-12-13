@@ -1,8 +1,10 @@
 extends HFlowContainer
 ## Omens & events strip under the top bar: one pill per active world event
 ## (`sim.timeline.active_events()`, with the time it has left), one per omen the star-readers
-## can see (`sim.timeline.forecast(sim)`), and a chip for the tablet being studied in the
-## Edubba. Every pill has a hover card; the research chip opens the tech tree.
+## can see (`sim.timeline.forecast(sim)`), one per raid they have announced
+## (`sim.region.foretold_raids(sim)`), one while Utu's Disfavor lasts, and a chip for the
+## tablet being studied in the Edubba. Every pill has a hover card; the research chip opens
+## the tech tree, a raid chip the Muster and the Disfavor chip the regional map.
 
 const UITheme := preload("res://scripts/ui/ui_theme.gd")
 const UIText := preload("res://scripts/ui/ui_text.gd")
@@ -14,12 +16,18 @@ const MAX_WIDTH := 560.0
 const REFRESH_INTERVAL := 0.25
 
 signal research_pressed
+signal raid_pressed
+signal disfavor_pressed
+
+## Chip kinds that are buttons.
+const CLICKABLE := ["research", "raid", "disfavor"]
 
 var sim
 var hover                       ## scripts/ui/hover_card.gd
 
 var _timeline: Object
 var _techs: Object
+var _region: Object
 var _dirty := true
 var _cooldown := 0.0
 var _keys: Array = []           ## chip keys currently built, in order
@@ -43,9 +51,12 @@ func bind(new_sim) -> void:
 	})
 	var new_techs: Object = new_sim.techs if new_sim != null and new_sim.get("techs") != null else null
 	UIUtil.swap_signals(_techs, new_techs, {&"research_started": _on_changed, &"tech_researched": _on_changed})
+	var new_region: Object = new_sim.region if new_sim != null and new_sim.get("region") != null else null
+	UIUtil.swap_signals(_region, new_region, {&"raid_foretold": _on_changed, &"raid_resolved": _on_changed, &"disfavor_changed": _on_changed})
 	sim = new_sim
 	_timeline = new_timeline
 	_techs = new_techs
+	_region = new_region
 	_keys = [null]
 	_dirty = true
 	_cooldown = 0.0
@@ -67,8 +78,9 @@ func _process(delta: float) -> void:
 
 # --- Content (pure, unit-tested) -------------------------------------------------------------
 
-## What the strip should show for a sim, in order: research first, then active events, then
-## omens. [{ key, kind: "research" | "event" | "omen", icon, title, detail, tone, ... }]
+## What the strip should show for a sim, in order: research first, then active events,
+## foretold raids, Utu's Disfavor, then omens.
+## [{ key, kind: "research" | "event" | "raid" | "disfavor" | "omen", icon, title, detail, tone, ... }]
 static func entries_for(p_sim) -> Array:
 	var out: Array = []
 	if p_sim == null:
@@ -81,6 +93,7 @@ static func entries_for(p_sim) -> Array:
 			out.append(research)
 	var timeline: Variant = p_sim.get("timeline")
 	if timeline == null:
+		out.append_array(region_entries(p_sim))
 		return out
 	for event: Dictionary in timeline.active_events():
 		var id := String(event.get("id", ""))
@@ -92,6 +105,7 @@ static func entries_for(p_sim) -> Array:
 			"description": String(event.get("description", "")), "days_left": days_left,
 			"start_day": int(event.get("start_day", day)), "act": int(event.get("act", 0)),
 		})
+	out.append_array(region_entries(p_sim))
 	if timeline.has_method(&"forecast"):
 		for omen: Dictionary in timeline.forecast(p_sim):
 			var id := String(omen.get("id", ""))
@@ -101,6 +115,32 @@ static func entries_for(p_sim) -> Array:
 				"tone": &"lapis", "description": String(omen.get("description", "")),
 				"days_until": int(omen.get("days_until", 0)), "year": int(omen.get("year", 0)),
 			})
+	return out
+
+
+## Raids the star-readers have announced and Utu's Disfavor, from sim.region.
+static func region_entries(p_sim) -> Array:
+	var out: Array = []
+	var region: Variant = p_sim.get("region")
+	if region == null or p_sim.outcome != &"":
+		return out
+	for raid: Dictionary in region.foretold_raids(p_sim):
+		var city := String(raid.get("city", ""))
+		var days := int(raid.get("days_until", 0))
+		out.append({
+			"key": "raid:" + city, "kind": "raid", "id": city, "icon": &"battle",
+			"title": String(raid.get("name", "A raid")), "detail": UIText.span_text(days), "tone": &"crisis",
+			"description": "The star-readers have seen a host gathering. Raise soldiers and man the walls before it arrives, or buy it off with a contract in clay.",
+			"days_until": days, "terrain": String(raid.get("terrain", "")),
+		})
+	var disfavor := int(region.disfavor_days_left(p_sim))
+	if disfavor > 0:
+		out.append({
+			"key": "disfavor", "kind": "disfavor", "id": "disfavor", "icon": &"deity_utu",
+			"title": "Utu's Disfavor", "detail": UIText.span_text(disfavor), "tone": &"crisis",
+			"description": "An oath sworn before the Sun Judge was broken. Trade returns suffer and no Ensi will seal a new tablet until it lifts.",
+			"days_left": disfavor,
+		})
 	return out
 
 
@@ -178,16 +218,17 @@ func _chip(entry: Dictionary) -> Control:
 			text_color = UITheme.WARNING
 	var style := UITheme.flat(Color(UITheme.BASALT, 0.9), Color(accent, 0.8), 1, 11, 10.0, 3.0)
 	var root: Control
-	if String(entry["kind"]) == "research":
+	var kind := String(entry["kind"])
+	if CLICKABLE.has(kind):
 		var button := Button.new()
 		button.focus_mode = Control.FOCUS_NONE
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var hover_style: StyleBoxFlat = style.duplicate()
-		hover_style.bg_color = UITheme.LAPIS.darkened(0.4)
+		hover_style.bg_color = UITheme.LAPIS.darkened(0.4) if kind == "research" else Color("#3A1712")
 		button.add_theme_stylebox_override(&"normal", style)
 		button.add_theme_stylebox_override(&"hover", hover_style)
 		button.add_theme_stylebox_override(&"pressed", hover_style)
-		button.pressed.connect(func() -> void: research_pressed.emit())
+		button.pressed.connect(_on_chip_pressed.bind(kind))
 		root = button
 	else:
 		var pill := PanelContainer.new()
@@ -223,6 +264,16 @@ func _chip(entry: Dictionary) -> Control:
 	return root
 
 
+func _on_chip_pressed(kind: String) -> void:
+	match kind:
+		"research":
+			research_pressed.emit()
+		"raid":
+			raid_pressed.emit()
+		"disfavor":
+			disfavor_pressed.emit()
+
+
 ## Opens a chip's hover card without the mouse (demo scene).
 func show_card_for(key: String) -> void:
 	var chip: Dictionary = _chips.get(key, {})
@@ -243,6 +294,19 @@ func _card(key: String) -> Dictionary:
 				"body": String(entry["description"]),
 				"rows": [{"icon": &"insight", "text": "Inscribed so far", "value": String(entry["detail"])}],
 				"footer": "Click to open the Edubba",
+			}
+		"raid":
+			return {
+				"title": String(entry["title"]), "tag": "Raid", "subtitle": "Foretold by the star-readers",
+				"body": String(entry["description"]),
+				"rows": [{"icon": &"battle", "text": "Expected within", "value": UIText.span_text(int(entry.get("days_until", 0))), "color": UITheme.CRISIS}],
+				"footer": "Click to open the Muster",
+			}
+		"disfavor":
+			return {
+				"title": String(entry["title"]), "tag": "Oath broken", "body": String(entry["description"]),
+				"rows": [{"icon": &"deity_utu", "text": "Lifts in", "value": UIText.span_text(int(entry.get("days_left", 0))), "color": UITheme.CRISIS}],
+				"footer": "Click to open the regional map",
 			}
 		"omen":
 			return {

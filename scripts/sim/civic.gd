@@ -163,6 +163,13 @@ static func check_defeat(sim) -> void:
 		# The people are aboard the Great Barge: nobody is left to storm the palace.
 		sim.unrest_ultimatum_days = 0
 		return
+	# The last phase of the Deluge: the water stands over the terraces and the people cling to
+	# the high mounds. No crowd gathers; the flood itself decides how the reign ends.
+	var crest := float(sim.balance.get("warnings", {}).get("ziggurat_min_elevation", 3)) - 1.0
+	var deluge := "event_" + String(sim.balance.get("ark", {}).get("launch_event", "great_deluge"))
+	if sim.grid.flood_level >= crest and sim.flags.get(deluge, false):
+		sim.unrest_ultimatum_days = 0
+		return
 	if sim.unrest >= 99.95:
 		sim.unrest_ultimatum_days += 1
 		if sim.unrest_ultimatum_days == 1:

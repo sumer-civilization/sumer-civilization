@@ -15,6 +15,13 @@ func _bare_sim(seed_value: int = 7) -> GameSim:
 	sim.story_enabled = false
 	sim.modifier_sources.clear()
 	sim.refresh_hydrology()
+	# Unlimited stores and no upkeep: these tests are about the civic meters alone.
+	sim.balance = sim.balance.duplicate(true)  # never edit the shared ContentDB table
+	sim.balance["storage"]["base"] = {}
+	sim.balance["storage"]["barley_spoilage_per_year"] = 0.0
+	sim.balance["upkeep"]["building_share_per_year"] = 0.0
+	sim.balance["upkeep"]["canal_bitumen_per_tile_year"] = 0.0
+	sim.balance["upkeep"]["sluice_bitumen_per_year"] = 0.0
 	sim.resources[&"barley"] = 100000.0
 	return sim
 

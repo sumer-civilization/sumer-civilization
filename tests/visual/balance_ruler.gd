@@ -265,6 +265,51 @@ func _raise_walls(limit: int) -> int:
 
 # --- Farms ---------------------------------------------------------------------------------
 
+## From year 30 a tower-builder plans for the Deluge: only terraces on elevation 2 and above
+## count (the marsh and the low fields drown years earlier), and new ones are planted up
+## there. A barge-builder sails before the high terraces matter and keeps farming as before.
+const DELUGE_PLANNING_YEAR := 30
+
+
+func _plans_high_farms() -> bool:
+	return sim.year() >= DELUGE_PLANNING_YEAR and not _wants_ark()
+
+
+func _harvest() -> float:
+	if not _plans_high_farms():
+		return super._harvest()
+	var total := 0.0
+	for b: BuildingInstance in sim.buildings_of_type(&"barley_terrace"):
+		if _elevation_of(b) < 2:
+			continue
+		if b.is_built():
+			total += float(sim.building_report(b.id)["produces"].get("barley", 0.0))
+		else:
+			total += sim.estimate_farm_yield(b.x, b.y)
+	return total
+
+
+func _build_farm(min_yield: float) -> bool:
+	if not _plans_high_farms():
+		return super._build_farm(min_yield)
+	var best := Vector2i(-1, -1)
+	var best_yield := min_yield
+	for y in BasinGrid.SIZE:
+		for x in BasinGrid.SIZE:
+			var info: Dictionary = sim.tile_info(x, y)
+			if int(info["elevation"]) < 2 or int(info["moisture"]) <= 0 or int(info["building_id"]) != 0:
+				continue
+			if absi(x - start.x) + absi(y - start.y) > 40 or not sim.can_place(&"barley_terrace", x, y)["ok"]:
+				continue
+			var grows := sim.estimate_farm_yield(x, y)
+			if grows > best_yield:
+				best_yield = grows
+				best = Vector2i(x, y)
+	if best.x < 0:
+		return false
+	return sim.place_building(&"barley_terrace", best.x, best.y) > 0
+
+
 func _farm_salinity(b: BuildingInstance) -> float:
 	var r := b.rect(b.definition())
 	var total := 0.0

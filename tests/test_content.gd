@@ -176,7 +176,8 @@ func _strings(value: Variant) -> Array:
 
 ## Flags some effect (or a system) can set to a truthy value.
 func _flags_set() -> Dictionary:
-	var out := {Conditions.ME_TABLETS: true}
+	# ark_launched is set by the Great Barge's launch action (scripts/sim/ark.gd).
+	var out := {Conditions.ME_TABLETS: true, "ark_launched": true}
 	for entry: Array in _effects:
 		var effects: Dictionary = entry[1]
 		var flags: Dictionary = effects.get("flags", {})
@@ -569,12 +570,16 @@ func test_ark_victory_is_reachable_through_petitions() -> void:
 	check(sources >= 4, "several petitions grant Me tablets (%d)" % sources)
 	check(sure >= 5, "five Me tablets can be gathered without luck (%d)" % sure)
 	var launch := _petition("great_barge_launch")
-	check(not launch.is_empty(), "the Great Barge petition exists")
+	check(not launch.is_empty(), "the shipwrights' petition exists")
 	var cond: Dictionary = launch["conditions"]
-	check(_strings(cond["acts"]).has(4.0) and _strings(cond["flags_all"]).has("ark_unlocked"), "Act IV, once the Ark tech is known")
-	var opt: Dictionary = launch["options"][0]
-	check(opt["effects"]["flags"].get("ark_launched", false), "launching sets ark_launched")
-	check(opt["requires"]["min_resources"].has("cedar") and opt["requires"]["min_resources"].has("bitumen"), "and needs cedar and bitumen")
+	check(_strings(cond["flags_all"]).has("ark_unlocked"), "raised once the Ark tech is known")
+	for opt: Dictionary in launch["options"]:
+		check(not opt.get("effects", {}).get("flags", {}).get("ark_launched", false), "the petition does not launch the barge by itself")
+	var has_barge := false
+	for b: Dictionary in _table("buildings"):
+		if b["id"] == "great_barge":
+			has_barge = true
+	check(has_barge, "the Great Barge is a building")
 	var unlocked := false
 	for t: Dictionary in _table("techs")["techs"]:
 		if t["id"] == "ark_hull_waterproofing" and t.get("effects", {}).get("flags", {}).get("ark_unlocked", false):

@@ -53,29 +53,6 @@
 		]
 	},
 	{
-		"id": "great_barge_launch", "title": "The Great Barge", "speaker": "sailor",
-		"body": "She lies on the slip above the quay, Ensi: six decks in the Gugal's drawings, and so far a keel and a forest of props. The shipwrights have the reckoning ready. Cedar for the ribs and decks. Bitumen for three coats, inside and out. Barley to provision her. And every Me tablet the city holds, sealed in the lowest hold. 'Give us the timber and the pitch and she will float when nothing else does. But a hull is not built in the last week, and once we begin there is no taking the cedar back for the temple.' They say also that a boat without the Me aboard saves only people; with five tablets or more, she saves what people are for.",
-		"conditions": { "acts": [4], "min_year": 36, "flags_all": ["ark_unlocked"], "flags_none": ["ark_launched"] },
-		"urgent": true, "priority": 6, "once": false, "cooldown_days": 200,
-		"options": [
-			{
-				"label": "Lay her down, pitch her, and load the tablets",
-				"hint": "{costs}, +5 Devotion. The Great Barge is built and manned: with 5 Me tablets aboard, your people will outlive the flood.",
-				"cost_scale": "ark_cost_mult",
-				"requires": { "has_building": "quay", "min_resources": { "cedar": 100, "bitumen": 120, "barley": 150 } },
-				"effects": { "resources": { "cedar": -100, "bitumen": -120, "barley": -150 }, "devotion": 5, "flags": { "ark_launched": true } },
-				"outcome": "Cedar ribs rose on the slip, and the hull was pitched inside and out until it shone black. The tablets of the Me went down into her hold wrapped in wool. On the day the water reached the slip, the Great Barge floated."
-			},
-			{
-				"label": "Not yet",
-				"hint": "No cost. The shipwrights will ask again.",
-				"default": true,
-				"effects": {},
-				"outcome": "The keel stayed on the slip under its reed mats. The shipwrights went back to counting days."
-			}
-		]
-	},
-	{
 		"id": "tablets_in_the_low_temple", "title": "The Tablets in the Low Temple", "speaker": "scribe",
 		"body": "The old shrine by the quay has water in its forecourt, Ensi, and in its back room, on reed shelves, lie the oldest tablets in the city: the founding hymns, the star lists, and one of the Me, the tablet of the scribe's art itself, which I call the mother of all the others. Unbaked clay. A single wet night and they are mud. I beg you for porters, and for the kiln to fire them hard. The kiln-master says his kilns are firing bricks for the works day and night, and asks which the Ensi would rather have above the water: a wall, or a poem.",
 		"conditions": { "acts": [4], "events_active": ["great_deluge"] }, "weight": 1.5, "once": true,

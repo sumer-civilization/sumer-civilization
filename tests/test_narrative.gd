@@ -257,20 +257,13 @@ func test_save_load_mid_campaign_draws_the_same_petitions() -> void:
 	check_eq(restored.chronicle.size(), sim.chronicle.size())
 
 
-func test_great_barge_can_be_launched_in_act_four() -> void:
+func test_shipwrights_announce_the_great_barge_once() -> void:
 	var sim := _new_sim(5)
-	sim.flags["deluge_warned"] = true
-	sim.techs.grant(sim, &"ark_hull_waterproofing")
-	if sim.buildings_of_type(&"quay").is_empty():
-		_add_building(sim, &"quay")
-	check(not sim.narrative.is_eligible(sim, "great_barge_launch"), "not before Act IV")
-	sim.day = 35 * YEAR + 10
+	sim.day = 20 * YEAR + 10
 	sim.narrative.next_draw_day = sim.day + 5000
-	sim.set_modifier_source(&"test_ark", {"ark_cost_mult": 1.5})
-	sim.resources[&"cedar"] = 0.0
-	sim.resources[&"bitumen"] = 500.0
-	sim.resources[&"barley"] = 500.0
-	check(sim.narrative.is_eligible(sim, "great_barge_launch"), "eligible from year 36 with the Ark tech")
+	check(not sim.narrative.is_eligible(sim, "great_barge_launch"), "not before the Ark tech")
+	sim.techs.grant(sim, &"ark_hull_waterproofing")
+	check(sim.narrative.is_eligible(sim, "great_barge_launch"), "eligible once the hull can be sealed")
 	for i in 400:
 		if sim.narrative.has_active() and sim.narrative.active_petition["id"] == "great_barge_launch":
 			break
@@ -280,31 +273,14 @@ func test_great_barge_can_be_launched_in_act_four() -> void:
 	check_eq(String(sim.narrative.active_petition.get("id", "")), "great_barge_launch", "the shipwrights come to court")
 	if String(sim.narrative.active_petition.get("id", "")) != "great_barge_launch":
 		return
-	var launch: Dictionary = sim.narrative.active_petition["options"][0]
-	check(not launch["available"], "no cedar, no barge")
-	check(String(launch["unavailable_reason"]).contains("150 Cedar"), "cost scaled by ark_cost_mult (100 x 1.5)")
-	check(String(launch["hint"]).contains("−150 Cedar") and String(launch["hint"]).contains("−180 Bitumen"), "hint shows the scaled cost")
-	check(not sim.narrative.resolve(sim, 0))
-	check(sim.narrative.resolve(sim, 1), "not yet")
-	check(not Conditions.flag(sim, "ark_launched"))
-	# The shipwrights ask again once the cedar is in.
-	sim.resources[&"cedar"] = 200.0
-	sim.resources[&"bitumen"] = 500.0
-	sim.resources[&"barley"] = 500.0
-	for i in 400:
-		if sim.narrative.has_active() and sim.narrative.active_petition["id"] == "great_barge_launch":
-			break
-		_tick(sim)
-		if sim.narrative.has_active() and sim.narrative.active_petition["id"] != "great_barge_launch":
-			_answer(sim)
-	check_eq(String(sim.narrative.active_petition.get("id", "")), "great_barge_launch", "the petition returns")
 	var cedar := sim.resource(&"cedar")
 	var bitumen := sim.resource(&"bitumen")
-	check(sim.narrative.resolve(sim, 0), "launch")
-	check(Conditions.flag(sim, "ark_launched"), "ark_launched set")
-	check_near(cedar - sim.resource(&"cedar"), 150.0, 0.0001, "scaled cedar paid")
-	check_near(bitumen - sim.resource(&"bitumen"), 180.0, 0.0001, "scaled bitumen paid")
-	check(not sim.narrative.is_eligible(sim, "great_barge_launch"), "launched only once")
+	check(sim.narrative.resolve(sim, 0), "choose a slip")
+	check(Conditions.flag(sim, "shipwrights_heard"))
+	check(not Conditions.flag(sim, "ark_launched"), "the petition no longer launches the barge")
+	check_near(sim.resource(&"cedar"), cedar, 0.0001, "no cedar charged")
+	check_near(sim.resource(&"bitumen"), bitumen, 0.0001, "no bitumen charged")
+	check(not sim.narrative.is_eligible(sim, "great_barge_launch"), "asked only once")
 
 
 func test_deity_petitions_follow_the_patron() -> void:
@@ -347,7 +323,6 @@ func test_full_campaign_tells_a_story_in_every_act() -> void:
 	check(sim.narrative.history.size() >= 60, "a full campaign has 60+ petitions (%d)" % sim.narrative.history.size())
 	check(Conditions.me_tablets(sim) >= 1, "Me tablets were gathered along the way")
 	check(seen.has("great_barge_launch"), "the Great Barge petition appears when the Ark is unlocked")
-	check(Conditions.flag(sim, "ark_launched"), "a rich city can launch the barge")
 	check(Conditions.flag(sim, "cedar_route_open"), "the cedar road was opened")
 
 

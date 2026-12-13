@@ -65,7 +65,7 @@
 		{
 			"id": "granary_ledgers", "name": "Granary Ledgers", "school": "statecraft", "tier": 2, "cost": 140,
 			"description": "Every measure in and every measure out pressed into clay and sealed. The mice still eat; the storekeepers eat much less.",
-			"hint": "−10% barley eaten per citizen.",
+			"hint": "−10% barley eaten per citizen, barley spoilage halved.",
 			"modifiers": { "ration_mult": 0.9 }
 		},
 		{

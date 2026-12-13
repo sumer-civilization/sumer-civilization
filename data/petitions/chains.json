@@ -413,5 +413,26 @@
 				"outcome": "The trader left his sample log on the quay as a courtesy and went to try his luck at Kish."
 			}
 		]
+	},
+	{
+		"id": "great_barge_launch", "title": "The Great Barge", "speaker": "sailor",
+		"body": "The shipwrights have brought the Gugal's drawings to court, Ensi: a hull six decks high, cedar ribs under reed matting, three coats of bitumen inside and out. 'We know how to seal her now. Give us a level bank beside the river, long enough for the keel, and the cedar and pitch as she rises. But a hull is not built in the last week, and the slip must be chosen with care: too high, and the water reaches her only when everything else is already drowned. Too low, and she floats before she is finished.' They say also that a boat without the Me aboard saves only people; with five tablets or more, she saves what people are for.",
+		"conditions": { "min_year": 18, "flags_all": ["ark_unlocked"], "flags_none": ["ark_launched"] },
+		"urgent": true, "priority": 6, "once": true,
+		"options": [
+			{
+				"label": "Walk the bank with them and choose a slip",
+				"hint": "+2 Devotion. The Great Barge can be laid down from the Sacred buildings on a level 6×3 bank beside the river. Built, provisioned with barley and bitumen, and launched from her slip once the flood floats her, she carries your people through the Deluge.",
+				"default": true,
+				"effects": { "devotion": 2, "flags": { "shipwrights_heard": true } },
+				"outcome": "The Ensi walked the bank with the shipwrights and the drawings. Where the keel would lie, they drove four stakes and strung a reed cord between them, and the children of the quarter were told not to play there."
+			},
+			{
+				"label": "The temple needs the cedar more",
+				"hint": "No cost. The drawings stay in the tablet house; the barge can still be laid down later.",
+				"effects": { "flags": { "shipwrights_heard": true } },
+				"outcome": "The drawings went back to the tablet house. The shipwrights returned to mending grain barges, and looked at the river more often than they used to."
+			}
+		]
 	}
 ]
