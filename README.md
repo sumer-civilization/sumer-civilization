@@ -24,7 +24,8 @@ or open `project.godot` in the editor and press F5. The first launch imports the
 | Letter and digit keys shown in the build dock | Select a building |
 | R, Esc | Rotate the ghost, cancel the tool / close the top screen |
 | H, E | Hydrology lens, elevation lens |
-| F1, F2, F3, F10 | Book of Royal Decrees, Edubba (research), Clay Chronicle, system menu |
+| F1, F2, F3 | Book of Royal Decrees, Edubba (research), Clay Chronicle |
+| F4, F6, F10 | Muster (army), Region (diplomacy, trade, expeditions), system menu |
 | F5, F9 | Quick save, quick load |
 
 ### Playing
