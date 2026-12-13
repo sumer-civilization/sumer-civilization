@@ -418,7 +418,7 @@ static func look_of(role: int, agent_seed: int) -> Vector3i:
 	var variant: int = [Citizens.Body.VILLAGER, Citizens.Body.WOMAN, Citizens.Body.LABOURER, Citizens.Body.VILLAGER, Citizens.Body.WOMAN][h % 5]
 	var common: Array[int] = [CitizenMesh.TINT_OCHRE, CitizenMesh.TINT_OCHRE, CitizenMesh.TINT_TAN, CitizenMesh.TINT_WHITE, CitizenMesh.TINT_REED, CitizenMesh.TINT_OCHRE, CitizenMesh.TINT_GREY, CitizenMesh.TINT_RED]
 	var tint := common[(h >> 4) % common.size()]
-	var scale := 86 + (h >> 9) % 14
+	var scale := 68 + (h >> 9) % 13
 	match role:
 		Role.BRICK_HAULER, Role.BUILDER, Role.REED_CARRIER:
 			variant = Citizens.Body.LABOURER if (h & 3) != 0 else Citizens.Body.VILLAGER
@@ -435,7 +435,7 @@ static func look_of(role: int, agent_seed: int) -> Vector3i:
 			tint = CitizenMesh.TINT_WHITE
 		Role.CHILD:
 			variant = Citizens.Body.VILLAGER if (h & 1) == 0 else Citizens.Body.WOMAN
-			scale = 58 + (h >> 9) % 10
+			scale = 46 + (h >> 9) % 9
 	return Vector3i(variant, tint, scale)
 
 

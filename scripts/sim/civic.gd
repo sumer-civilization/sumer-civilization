@@ -62,7 +62,8 @@ static func factors(sim) -> Array:
 
 	var salt := Economy.salt_ruined_share(sim)
 	if salt > 0.0:
-		_add_scaled(out, "Salt-ruined farmland", table["salt"], salt)
+		# The full factor once `salt_full_share` of the farmland is ruined.
+		_add_scaled(out, "Salt-ruined farmland", table["salt"], minf(1.0, salt / maxf(0.01, float(bal.get("salt_full_share", 1.0)))))
 
 	if sim.disrepair > 0.02 and table.has("disrepair"):
 		_add_scaled(out, "Crumbling walls", table["disrepair"], sim.disrepair)

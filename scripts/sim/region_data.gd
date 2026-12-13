@@ -155,6 +155,7 @@ static func _envoy_destination(template: Dictionary, city_def: Dictionary, home_
 	var span := distance(home_pos, city_def["map_pos"])
 	out["id"] = String(city_def["id"])
 	out["city"] = String(city_def["id"])
+	out["river_side"] = String(city_def.get("river_side", ""))
 	out["name"] = values["city"]
 	out["title"] = "Court of %s" % values["ensi"]
 	out["map_pos"] = city_def["map_pos"]

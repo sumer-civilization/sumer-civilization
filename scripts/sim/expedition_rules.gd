@@ -326,9 +326,11 @@ static func send(region, sim, destination_id: String, options: Dictionary) -> in
 	return id
 
 
-## The record plus where it is today: progress 0..1, returning, days_left, map_pos [x, y].
+## The record plus where it is today: progress 0..1, returning, days_left, map_pos [x, y],
+## and river_side ("upstream" | "downstream" | "": which way it leaves the city).
 static func public(record: Dictionary, day: int) -> Dictionary:
 	var out := record.duplicate(true)
+	out["river_side"] = String(RegionData.destination(String(record["destination"])).get("river_side", ""))
 	var span := maxi(1, int(record["day_due"]) - int(record["day_departed"]))
 	var progress := clampf(float(day - int(record["day_departed"])) / float(span), 0.0, 1.0)
 	out["progress"] = progress
@@ -364,7 +366,7 @@ static func on_day(region, sim) -> void:
 
 ## Settles a returning expedition: goods into the stores, escorts back to the roster, a
 ## chronicle line and a notice. Returns the report:
-## { id, destination, name, kind, day, success, gained: { res: n }, lost: { res: n },
+## { id, destination, name, kind, route, river_side, day, success, gained: { res: n }, lost: { res: n },
 ##   events: [text], text, effects: { devotion, me_tablets, relations: { city: delta }, flags: [..] },
 ##   escort: { returned: { unit: n }, wounded: { unit: n }, fallen: { unit: n } } }
 static func resolve(region, sim, record: Dictionary) -> Dictionary:
@@ -391,7 +393,9 @@ static func resolve(region, sim, record: Dictionary) -> Dictionary:
 		text += " Of the escort, %d fell and %d came home wounded." % [fallen, hurt]
 	var report := {
 		"id": int(record["id"]), "destination": String(record["destination"]), "name": String(record["name"]),
-		"kind": String(record.get("kind", "")), "day": int(sim.day), "success": bool(ctx["success"]),
+		"kind": String(record.get("kind", "")), "route": String(record.get("route", "")),
+		"river_side": String(dest.get("river_side", "")),
+		"day": int(sim.day), "success": bool(ctx["success"]),
 		"gained": ctx["gained"], "lost": ctx["lost"], "events": ctx["events"], "text": text,
 		"effects": ctx["effects"],
 		"escort": {"returned": ctx["survivors"], "wounded": ctx["wounded"], "fallen": ctx["fallen"]},

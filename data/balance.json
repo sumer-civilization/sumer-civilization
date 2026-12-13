@@ -22,7 +22,7 @@
 	},
 	"farming": {
 		"mode_mult": { "1": 1.3, "2": 1.0, "3": 0.0 },
-		"salt_warning": 0.25, "salt_ruined": 0.5, "ruined_yield_mult": 0.5
+		"salt_warning": 0.2, "salt_ruined": 0.4, "ruined_yield_mult": 0.4
 	},
 	"population": {
 		"ration": 0.05,
@@ -72,6 +72,7 @@
 		"devotion_rise_rate": 0.012, "devotion_fall_rate": 0.02,
 		"unrest_rise_rate": 0.03, "unrest_fall_rate": 0.015,
 		"min_step": 0.05,
+		"salt_full_share": 0.35,
 		"strike_threshold": 75, "strike_output_mult": 0.5,
 		"ultimatum_days": 15,
 		"food_comfort_days": 120, "food_worry_days": 45,

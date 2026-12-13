@@ -129,7 +129,7 @@ func _build_city() -> void:
 	var fed: bool = sim.food_days() > 45.0
 	# More workshops only while their goods are short (full stores are wasted labour).
 	if _room_left(&"bitumen") > 0.4:
-		_want(&"reed_yard", int(pop >= 50) + int(pop >= 110) + int(pop >= 200) + int(goal == &"ark" and sim.year() >= 18), 40)
+		_want(&"reed_yard", int(pop >= 50) + int(pop >= 110) + int(pop >= 200) + int(_wants_ark() and sim.year() >= 18), 40)
 	if not fed:
 		return
 	if _room_left(&"mudbrick") > 0.4:
@@ -165,7 +165,11 @@ func _saving() -> Dictionary:
 
 
 func _tier_goal() -> int:
-	return 7 if goal == &"ziggurat" else 3
+	return 7 if goal == &"ziggurat" or goal == &"both" else 3
+
+
+func _wants_ark() -> bool:
+	return goal == &"ark" or goal == &"both"
 
 
 func _upgrade_houses() -> void:
@@ -260,7 +264,7 @@ func _manage_farms() -> void:
 # --- The Great Barge -----------------------------------------------------------------------
 
 func _ark() -> void:
-	if goal != &"ark" or use_ark_petition or not sim.has_method(&"building_actions") or not _has_def(&"great_barge"):
+	if not _wants_ark() or use_ark_petition or not sim.has_method(&"building_actions") or not _has_def(&"great_barge"):
 		return
 	if not sim.flags.get("ark_unlocked", false) or sim.flags.get("ark_launched", false):
 		return
@@ -354,7 +358,7 @@ func _evacuate() -> void:
 
 func _needs(id: String) -> float:
 	var need := float(_saving().get(id, 0.0))
-	if goal == &"ark" and sim.flags.get("ark_unlocked", false) and _has_def(&"great_barge") and not sim.flags.get("ark_launched", false):
+	if _wants_ark() and sim.flags.get("ark_unlocked", false) and _has_def(&"great_barge") and not sim.flags.get("ark_launched", false):
 		var def := ContentDB.building(&"great_barge")
 		if _count(&"great_barge") == 0:
 			need += float(def.get("cost", {}).get(id, 0.0)) * sim.mod(&"ark_cost_mult")
@@ -394,7 +398,7 @@ func _voyages() -> void:
 func _research() -> void:
 	if sim.techs.current != &"":
 		return
-	for id: String in (RESEARCH_ARK if goal == &"ark" else RESEARCH_COMMON):
+	for id: String in (RESEARCH_ARK if _wants_ark() else RESEARCH_COMMON):
 		if sim.techs.can_research(sim, StringName(id)):
 			sim.techs.start_research(sim, StringName(id))
 			return
@@ -408,7 +412,7 @@ func _decree() -> void:
 		var option := StringName(decree_overrides.get(pair[0], pair[1]))
 		if option == &"skip":
 			continue
-		if dilemma == &"deluge_preparation" and goal != &"ark" and not decree_overrides.has(pair[0]):
+		if dilemma == &"deluge_preparation" and not _wants_ark() and not decree_overrides.has(pair[0]):
 			continue  # a tower-builder leaves the barge clause uncarved
 		if dilemma == &"water_crisis" and not sim.flags.get("event_gu_edin_drought", false):
 			continue  # kept for the drought
@@ -425,7 +429,7 @@ func _answer_petition() -> void:
 	var def := NarrativeDirector.petition_def(id)
 	var options: Array = petition.get("options", [])
 	var defs: Array = def.get("options", [])
-	if id == "great_barge_launch" and not (goal == &"ark" and use_ark_petition):
+	if id == "great_barge_launch" and not (_wants_ark() and use_ark_petition):
 		for i in defs.size():
 			if defs[i].get("default", false):
 				sim.narrative.resolve(sim, i)
@@ -476,7 +480,7 @@ func _effects_score(effects: Dictionary) -> float:
 	score += float(effects.get("devotion", 0.0)) * 2.0
 	score -= float(effects.get("unrest", 0.0)) * 2.5
 	score += float(effects.get("population", 0.0)) * (0.4 if sim.food_days() > 60.0 else -0.4)
-	score += float(effects.get("me_tablets", 0.0)) * (150.0 if goal == &"ark" else 20.0)
+	score += float(effects.get("me_tablets", 0.0)) * (150.0 if _wants_ark() else 20.0)
 	var flags: Dictionary = effects.get("flags", {})
 	for flag: Variant in flags:
 		if String(flag) in ["cedar_route_open", "dilmun_charter", "defended_nippur", "widow_son_scribe", "kish_alliance", "flank_guarded", "levy_raised", "anzu_slain"]:

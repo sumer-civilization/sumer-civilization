@@ -45,6 +45,7 @@ const STARVING_INDOORS := 50      ## percent of errands replaced by staying home
 const UNREST_KNOTS := 90.0        ## unrest at which the streets fill with knots anyway
 const FLOOD_ALARM := 0.05         ## flood_level above which everyone seeks high ground
 const LIFT := 0.012
+const GUARD_SCALE := 0.78
 
 enum { ST_DWELL, ST_WALK }
 
@@ -726,7 +727,7 @@ func _rebuild_garrison() -> void:
 			# spread the unit colours evenly over the posts
 			var tint := tints[(g * tints.size()) / _guards]
 			var phase := VoxelModel.rand3(g, 5, 0, 4409)
-			CitizenMesh.write_segment(buffer, g, p, Vector3.ZERO, 0.0, 1.0, 0.94, posts[g * 4 + 3], 0.0, phase, 0, 0, CitizenMesh.Pose.NORMAL, tint)
+			CitizenMesh.write_segment(buffer, g, p, Vector3.ZERO, 0.0, 1.0, GUARD_SCALE, posts[g * 4 + 3], 0.0, phase, 0, 0, CitizenMesh.Pose.NORMAL, tint)
 		if _guard_mm.instance_count != _guards:
 			_guard_mm.instance_count = _guards
 		_guard_mm.buffer = buffer

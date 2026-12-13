@@ -26,7 +26,7 @@ uniform float voxel_size = 0.125;
 uniform float hip_height = 0.25;
 uniform float fade_time = 0.3;
 // walk cycles per world unit travelled
-uniform float stride_rate = 2.3;
+uniform float stride_rate = 2.8;
 uniform float leg_swing = 0.75;
 uniform vec3 cell_offset = vec3(0.5, 0.0, 0.0);
 uniform vec4 tints[8];

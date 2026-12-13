@@ -5,7 +5,7 @@ extends SceneTree
 ##
 ## Options (comma-separated lists run every combination):
 ##   --rulers=idle,minimal,ziggurat,ark   idle | minimal | town (the plain test ruler) |
-##                                        ziggurat | ark | ark_petition | none (competent, no goal)
+##                                        ziggurat | ark | both | ark_petition | none (competent, no goal)
 ##   --seeds=1,2,3   --maps=bend_of_uruk   --deities=enki
 ##   --farms=rotate  farm policy of the competent rulers: rotate | intensive | balanced
 ##   --decrees=salinity_policy:double_crop_extraction,...   decree choices that differ from the default
@@ -87,7 +87,7 @@ func _run(ruler_id: String, seed_value: int, map_id: StringName, deity: StringNa
 	if not quiet:
 		print("")
 		print("=== %s ===" % title)
-		print("  yr  pop/cap    barley(net/d)   brick(net/d)  bitu cedar bronz silvr  dev unr farms salt%% ruin%% zig me")
+		print("  yr  pop/cap    barley(net/d)   brick(net/d)  bitu cedar bronz silvr  dev unr farms salt% ruin% zig me")
 	var stats := {
 		"first_famine": -1, "hungry_days": 0, "strike_days": 0, "peak_pop": 0,
 		"produced": {}, "consumed": {}, "lost": {}, "spent": {}, "gifts": {},

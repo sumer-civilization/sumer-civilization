@@ -358,42 +358,118 @@ func test_army_takes_workers_and_upkeep() -> void:
 
 # --- Persistence ---------------------------------------------------------------------------
 
-func test_new_state_survives_save_and_load_byte_for_byte() -> void:
+## Structural comparison of two parsed saves. Godot's JSON number parser is not exact to the
+## last bit for every double, so numbers are compared to a relative 1e-9; keys, order of
+## arrays, strings and booleans must match exactly. Returns the first difference ("" = same).
+func _difference(a: Variant, b: Variant, path: String = "") -> String:
+	if a is Dictionary and b is Dictionary:
+		for key: Variant in a:
+			if not b.has(key):
+				return "%s/%s missing after load" % [path, key]
+			var inner := _difference(a[key], b[key], "%s/%s" % [path, key])
+			if inner != "":
+				return inner
+		for key: Variant in b:
+			if not a.has(key):
+				return "%s/%s appeared after load" % [path, key]
+		return ""
+	if a is Array and b is Array:
+		if a.size() != b.size():
+			return "%s: %d entries became %d" % [path, a.size(), b.size()]
+		for i in a.size():
+			var inner := _difference(a[i], b[i], "%s/%d" % [path, i])
+			if inner != "":
+				return inner
+		return ""
+	if (a is float or a is int) and (b is float or b is int):
+		var scale := maxf(1.0, maxf(absf(float(a)), absf(float(b))))
+		return "" if absf(float(a) - float(b)) <= 1e-9 * scale else "%s: %s became %s" % [path, a, b]
+	if typeof(a) != typeof(b) or a != b:
+		return "%s: %s became %s" % [path, str(a).left(40), str(b).left(40)]
+	return ""
+
+
+func test_new_state_survives_save_and_load() -> void:
 	var sim := GameSim.new()
 	sim.new_campaign(99)
 	var town := Town.new(sim)
 	for i in 500:
 		town.play_day()
-	# Exercise every new piece of state.
-	sim.resources[&"mudbrick"] = 0.0
-	sim.resources[&"bitumen"] = 0.0
-	sim.resources[&"barley"] = 5.0
+	# Exercise every new piece of state: bazaar stock, a half-built barge, arrears, hunger.
 	sim.resources[&"silver"] = 200.0
 	sim.techs.grant(sim, &"ark_hull_waterproofing", true)
 	var quay_spot := sim.find_build_spot(&"quay", MapGenerator.start_tile(sim.grid), 64, 0, true)
 	if quay_spot.x >= 0:
 		sim.spawn_building(&"quay", quay_spot.x, quay_spot.y, 0, true)
-		sim.buy_resource(&"copper", 3.0)
+		check(sim.buy_resource(&"copper", 3.0), "the bazaar sells a little copper")
 	var slip := sim.find_build_spot(&"great_barge", MapGenerator.start_tile(sim.grid), 64, 0, true)
 	if slip.x >= 0:
 		var barge := sim.spawn_building(&"great_barge", slip.x, slip.y, 0, false)
 		barge.progress = 0.4
+	# Forty lean days: no workshops, the fields at rest, empty stores.
+	for type: StringName in [&"kiln", &"reed_yard"]:
+		for b: BuildingInstance in sim.buildings_of_type(type):
+			sim.demolish(b.id)
+	for b: BuildingInstance in sim.buildings_of_type(&"farmland"):
+		sim.set_farm_mode(b.id, BasinGrid.FarmMode.FALLOW)
 	for i in 40:
+		sim.resources[&"mudbrick"] = 0.0
+		sim.resources[&"bitumen"] = 0.0
+		sim.resources[&"barley"] = 0.0
 		sim.step_day()
-	check(sim.disrepair > 0.0 and sim.canal_disrepair > 0.0, "upkeep arrears to save")
-	check(sim.famine_memory > 0.0 or sim.want_memory > 0.0, "hunger to remember")
-	var text := JSON.stringify(sim.to_dict())
+	check(sim.disrepair > 0.0, "building arrears to save")
+	check(sim.canal_disrepair > 0.0 or sim.grid.canal.count(1) == 0, "canal arrears to save")
+	check(sim.famine_memory > 0.0 and sim.want_memory > 0.0, "hunger to remember")
+	check(sim.market_stock(&"copper") < float(_bal("trade")["bazaar_stock_max"]["copper"]) or quay_spot.x < 0, "a depleted bazaar to save")
+
+	var text := JSON.stringify(sim.to_dict(), "", true, true)
 	var restored := GameSim.new()
 	restored.from_dict(JSON.parse_string(text))
-	check(JSON.stringify(restored.to_dict()) == text, "save -> load -> save is byte-identical")
-	check_near(restored.disrepair, sim.disrepair)
-	check_near(restored.canal_disrepair, sim.canal_disrepair)
-	check_near(restored.famine_memory, sim.famine_memory)
-	check_near(restored.want_memory, sim.want_memory)
+	var again := JSON.stringify(restored.to_dict(), "", true, true)
+	check_eq(_difference(JSON.parse_string(text), JSON.parse_string(again)), "", "save -> load -> save keeps every value")
+	check_near(restored.disrepair, sim.disrepair, 1e-9)
+	check_near(restored.canal_disrepair, sim.canal_disrepair, 1e-9)
+	check_near(restored.famine_memory, sim.famine_memory, 1e-9)
+	check_near(restored.want_memory, sim.want_memory, 1e-9)
 	check_eq(restored.army_unpaid_days, sim.army_unpaid_days)
-	check_near(restored.storage_capacity(&"barley"), sim.storage_capacity(&"barley"))
-	# ...and both copies play on identically.
+	check_near(restored.market_stock(&"copper"), sim.market_stock(&"copper"), 1e-9)
+	check_near(restored.storage_capacity(&"barley"), sim.storage_capacity(&"barley"), 1e-9)
+	check_eq(JSON.stringify(restored.upkeep_report()).length() > 0, true)
+	check_eq(JSON.stringify(restored.ark_status().keys()), JSON.stringify(sim.ark_status().keys()), "the barge is restored")
+	# ...and both copies play on the same way.
 	for i in 60:
 		sim.step_day()
 		restored.step_day()
-	check(JSON.stringify(restored.to_dict()) == JSON.stringify(sim.to_dict()), "identical after 60 more days")
+	check_eq(restored.population, sim.population, "same population 60 days later")
+	check_eq(restored.outcome, sim.outcome)
+	for id: StringName in GameSim.RESOURCE_IDS:
+		check_near(restored.resource(id), sim.resource(id), 1e-6, "same %s 60 days later" % id)
+	check_near(restored.unrest, sim.unrest, 1e-6)
+	check_near(restored.disrepair, sim.disrepair, 1e-6)
+
+
+func test_settled_state_saves_byte_for_byte() -> void:
+	# The cheap exact check: a fresh campaign with the new state at round values.
+	var sim := _sim(3)
+	sim.disrepair = 0.25
+	sim.canal_disrepair = 0.5
+	sim.army_unpaid_days = 4
+	sim.famine_memory = 12.0
+	sim.want_memory = 7.5
+	sim.bazaar_stock = {"copper": 2.5}
+	sim.day_lost = {"barley": 1.5}
+	var text := JSON.stringify(sim.to_dict())
+	var restored := GameSim.new()
+	restored.from_dict(JSON.parse_string(text))
+	check_eq(JSON.stringify(restored.to_dict()), text, "save -> load -> save is byte-identical")
+	check_near(restored.disrepair, 0.25)
+	check_near(restored.canal_disrepair, 0.5)
+	check_eq(restored.army_unpaid_days, 4)
+	check_near(restored.famine_memory, 12.0)
+	check_near(restored.want_memory, 7.5)
+	check_near(restored.market_stock(&"copper"), 2.5)
+	sim.new_campaign(3)
+	check_near(sim.disrepair, 0.0)
+	check_near(sim.famine_memory, 0.0)
+	check_eq(sim.army_unpaid_days, 0)
+	check_eq(sim.bazaar_stock, {}, "a new campaign resets the new state")

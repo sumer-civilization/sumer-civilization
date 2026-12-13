@@ -314,7 +314,8 @@ func disfavor_days_left(sim) -> int:
 # --- Voyages and expeditions ---------------------------------------------------------------
 
 ## Places expeditions can go: [{ id, name, title, kind: "trade" | "cedar" | "offering" | "envoy",
-##   route: "water" | "land" | "envoy", city (envoys / offerings), map_pos: [x, y],
+##   route: "water" | "land" | "envoy", river_side: "upstream" | "downstream" | "",
+##   city (envoys / offerings), map_pos: [x, y],
 ##   path: [[x, y], ...], description, days, cargo: { res: { yield, min, max } }, provisions,
 ##   returns: resource id, escort_units: [unit id], available: bool, unavailable_reason: String,
 ##   notes: [String] }]
@@ -347,7 +348,7 @@ func send_expedition(sim, destination_id: StringName, options: Dictionary = {}) 
 
 
 ## [{ id, destination, name, kind, route, day_departed, day_due, cargo, escort,
-##    progress: 0..1, returning: bool, days_left, map_pos: [x, y] }]
+##    progress: 0..1, returning: bool, days_left, map_pos: [x, y], river_side }]
 func active_expeditions(sim) -> Array:
 	var out: Array = []
 	for record: Dictionary in expeditions:

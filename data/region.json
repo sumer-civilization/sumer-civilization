@@ -249,7 +249,7 @@
 	},
 	"destinations": [
 		{
-			"id": "dilmun", "name": "Dilmun", "title": "Gate of the Lower Sea", "kind": "trade", "route": "water",
+			"id": "dilmun", "name": "Dilmun", "title": "Gate of the Lower Sea", "kind": "trade", "route": "water", "river_side": "downstream",
 			"map_pos": [0.90, 0.93],
 			"path": [[0.50, 0.50], [0.53, 0.65], [0.63, 0.77], [0.74, 0.88], [0.90, 0.93]],
 			"description": "The island market of the Gulf, where the copper of Magan is weighed out against the grain and silver of the Two Rivers.",
@@ -322,7 +322,7 @@
 			]
 		},
 		{
-			"id": "cedar_forest", "name": "The Cedar Forest", "title": "Humbaba's Northern Timber", "kind": "cedar", "route": "water",
+			"id": "cedar_forest", "name": "The Cedar Forest", "title": "Humbaba's Northern Timber", "kind": "cedar", "route": "water", "river_side": "upstream",
 			"map_pos": [0.10, 0.08],
 			"path": [[0.50, 0.50], [0.40, 0.33], [0.30, 0.20], [0.20, 0.10], [0.10, 0.08]],
 			"description": "Ten days beyond the last village stand cedars a hundred cubits tall. The trunks come home as rafts on the spring current; the forest has a guardian.",
@@ -366,7 +366,7 @@
 			}
 		},
 		{
-			"id": "nippur_ekur", "name": "The Ekur of Nippur", "title": "Mountain-House of Enlil", "kind": "offering", "route": "envoy", "city": "nippur",
+			"id": "nippur_ekur", "name": "The Ekur of Nippur", "title": "Mountain-House of Enlil", "kind": "offering", "route": "envoy", "city": "nippur", "river_side": "upstream",
 			"map_pos": [0.46, 0.27],
 			"path": [[0.50, 0.50], [0.46, 0.42], [0.42, 0.34], [0.46, 0.27]],
 			"description": "Silver for the lamps of Enlil's house buys what no army can take: the blessing of the Ekur, and in time the keeping of its tablets.",

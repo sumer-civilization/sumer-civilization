@@ -47,6 +47,7 @@ var _previews_dirty := true
 var _card_normal: StyleBoxFlat
 var _card_hover: StyleBoxFlat
 var _card_selected: StyleBoxFlat
+var _seal_style: StyleBoxFlat
 var _sealing := false
 
 
@@ -57,6 +58,7 @@ func _init() -> void:
 	_card_normal = UITheme.flat(Color(UITheme.BASALT, 0.78), UITheme.BASALT_EDGE, 1, 3, 14.0, 12.0)
 	_card_hover = UITheme.flat(UITheme.BASALT_RAISED, UITheme.GOLD_DIM, 1, 3, 14.0, 12.0)
 	_card_selected = UITheme.flat(UITheme.GOLD_WASH, UITheme.GOLD, 2, 3, 13.0, 11.0)
+	_seal_style = UITheme.flat(UITheme.GOLD_WASH, UITheme.GOLD_BRIGHT, 2, 2, 17.0, 8.0)
 
 	var box := build_frame(&"ScreenPanel", Vector2(BODY_SIZE.x + 44.0, 0), "A new reign", STEP_TITLES[0])
 	header.add_child(_step_pips())
@@ -384,6 +386,13 @@ func _refresh() -> void:
 		_seed_edit.text = str(seed_value)
 	_back.text = "Back to the menu" if step == STEP_PATRON else "Back"
 	_next.disabled = _sealing
+	# The seal is the one press that cannot be taken back: give it weight.
+	if step == STEP_SEAL:
+		_next.add_theme_stylebox_override(&"normal", _seal_style)
+		_next.add_theme_color_override(&"font_color", UITheme.GOLD_BRIGHT)
+	else:
+		_next.remove_theme_stylebox_override(&"normal")
+		_next.remove_theme_color_override(&"font_color")
 	match step:
 		STEP_PATRON:
 			_next.text = "To the valley"
