@@ -53,6 +53,9 @@ const IDS: Array[StringName] = [
 	&"diplomacy", &"expedition",
 	&"lock", &"check", &"seal", &"drought", &"deluge", &"storm", &"crown",
 	&"deity_enki", &"deity_inanna", &"deity_enlil", &"deity_utu", &"deity_nanna", &"deity_ningirsu",
+	&"muster", &"region", &"weir",
+	&"unit_levy", &"unit_phalanx", &"unit_archer", &"unit_battle_cart", &"unit_war_barge", &"unit_sapper",
+	&"unit_retinue", &"unit_citizen_levy",
 ]
 
 
@@ -207,6 +210,28 @@ static func _dispatch(ci: CanvasItem, id: StringName, color: Color) -> void:
 			_deity_nanna(ci)
 		&"deity_ningirsu":
 			_deity_ningirsu(ci)
+		&"muster":
+			_muster(ci)
+		&"region":
+			_region(ci)
+		&"weir":
+			_weir(ci)
+		&"unit_levy":
+			_unit_levy(ci)
+		&"unit_phalanx":
+			_unit_phalanx(ci)
+		&"unit_archer":
+			_unit_archer(ci)
+		&"unit_battle_cart":
+			_unit_battle_cart(ci)
+		&"unit_war_barge":
+			_unit_war_barge(ci)
+		&"unit_sapper":
+			_unit_sapper(ci)
+		&"unit_retinue":
+			_unit_retinue(ci)
+		&"unit_citizen_levy":
+			_unit_citizen_levy(ci, color)
 		_:
 			_house(ci)
 
@@ -903,3 +928,150 @@ static func _deity_ningirsu(ci: CanvasItem) -> void:
 	_line(ci, Vector2(8, 22), Vector2(8, 7), C_WOOD, 1.7)
 	_poly(ci, [Vector2(8, 1.5), Vector2(10.6, 8), Vector2(5.4, 8)], C_BRONZE)
 	_poly(ci, [Vector2(17.5, 3), Vector2(12.5, 12.2), Vector2(15.6, 12.2), Vector2(13, 21), Vector2(20.5, 10), Vector2(17.2, 10), Vector2(19.8, 3)], UITheme.GOLD_BRIGHT)
+
+
+# --- Army and the region -------------------------------------------------------------------
+
+## Muster: a bronze helmet with cheek guards beside a planted spear.
+static func _muster(ci: CanvasItem) -> void:
+	_line(ci, Vector2(20, 21.5), Vector2(20, 6.5), C_WOOD, 1.5)
+	_poly(ci, [Vector2(20, 1.5), Vector2(21.8, 6.8), Vector2(18.2, 6.8)], C_BRONZE)
+	var dome: Array = []
+	for i in 13:
+		var a := PI + PI * float(i) / 12.0
+		dome.append(Vector2(9.5, 12.5) + Vector2(cos(a), sin(a)) * 7.0)
+	_poly(ci, dome, C_BRONZE)
+	_poly(ci, [Vector2(3, 15), Vector2(7.2, 15), Vector2(6.4, 20.5), Vector2(4, 19)], C_BRONZE_DARK)
+	_poly(ci, [Vector2(11.8, 15), Vector2(16, 15), Vector2(15, 19), Vector2(12.6, 20.5)], C_BRONZE_DARK)
+	_rect(ci, 2.2, 12.5, 14.6, 2.6, UITheme.GOLD_BRIGHT)
+	_ring(ci, Vector2(9.5, 12.5), 4.6, Color("#F0C987"), 1.0, deg_to_rad(200.0), deg_to_rad(262.0))
+	_dot(ci, Vector2(9.5, 5.2), 1.4, UITheme.GOLD_BRIGHT)
+
+
+## Regional map: a clay tablet with the two rivers, the gulf and the cities pressed into it.
+static func _region(ci: CanvasItem) -> void:
+	_poly(ci, [Vector2(3, 3.5), Vector2(20.5, 2.5), Vector2(22, 20), Vector2(2.5, 21.5)], C_TABLET)
+	_poly(ci, [Vector2(14.5, 20.6), Vector2(22, 20), Vector2(21.7, 15.5), Vector2(17.5, 17.5)], C_WATER)
+	ci.draw_polyline(PackedVector2Array([Vector2(6, 3.4), Vector2(8, 8), Vector2(11, 12), Vector2(12.5, 16.5), Vector2(16.5, 19.2)]), C_WATER, 1.7, true)
+	ci.draw_polyline(PackedVector2Array([Vector2(13, 3), Vector2(15.8, 8), Vector2(18, 13), Vector2(18.6, 17.2)]), C_WATER, 1.5, true)
+	_dot(ci, Vector2(7.2, 7.2), 1.3, C_BRICK_DARK)
+	_dot(ci, Vector2(15.4, 10.4), 1.3, C_BRICK_DARK)
+	_dot(ci, Vector2(8.6, 16.5), 1.3, C_BRICK_DARK)
+	_dot(ci, Vector2(11.2, 12), 2.5, C_INK)
+	_dot(ci, Vector2(11.2, 12), 1.7, UITheme.GOLD_BRIGHT)
+
+
+## A weir of stakes and brick across the river.
+static func _weir(ci: CanvasItem) -> void:
+	_wave(ci, 7, C_WATER, 1.8)
+	_wave(ci, 18.5, C_WATER_LIGHT, 1.2, 6.0, 18.0)
+	_rect(ci, 2.5, 11, 19, 4.2, C_BRICK_DARK)
+	_rect(ci, 2.5, 11, 19, 1.3, C_BRICK)
+	for i in 5:
+		_rect(ci, 3.6 + i * 4.1, 8.6, 1.5, 8.6, C_WOOD_DARK)
+
+
+## Reed-Shield Levy: a round woven shield and a light spear.
+static func _unit_levy(ci: CanvasItem) -> void:
+	_line(ci, Vector2(18.5, 22), Vector2(18.5, 6), C_WOOD, 1.4)
+	_poly(ci, [Vector2(18.5, 1.5), Vector2(20.1, 6.2), Vector2(16.9, 6.2)], C_COPPER)
+	_dot(ci, Vector2(10, 13.5), 7.6, C_WOOD_DARK)
+	_dot(ci, Vector2(10, 13.5), 6.8, C_GRAIN.darkened(0.12))
+	_ring(ci, Vector2(10, 13.5), 4.6, C_WOOD, 0.9)
+	_ring(ci, Vector2(10, 13.5), 2.4, C_WOOD, 0.9)
+	for i in 4:
+		var a := PI * float(i) / 4.0
+		var d := Vector2(cos(a), sin(a)) * 6.6
+		_line(ci, Vector2(10, 13.5) - d, Vector2(10, 13.5) + d, Color(C_WOOD_DARK, 0.55), 0.6)
+	_dot(ci, Vector2(10, 13.5), 1.2, C_WOOD_DARK)
+
+
+## Phalanx Spearman: the great bossed shield of the Stele of the Vultures and a long spear.
+static func _unit_phalanx(ci: CanvasItem) -> void:
+	_line(ci, Vector2(19.5, 22), Vector2(19.5, 5.5), C_WOOD, 1.5)
+	_poly(ci, [Vector2(19.5, 1), Vector2(21.2, 6), Vector2(17.8, 6)], C_BRONZE)
+	_poly(ci, [Vector2(3, 5), Vector2(15.5, 5), Vector2(16.5, 6), Vector2(16.5, 20.5), Vector2(15.5, 21.5), Vector2(3, 21.5), Vector2(2, 20.5), Vector2(2, 6)], C_BRONZE_DARK)
+	_rect(ci, 3.2, 6.2, 12.1, 14.1, C_BRONZE)
+	for row in 3:
+		for col in 2:
+			_dot(ci, Vector2(6.3 + col * 5.9, 8.9 + row * 4.4), 1.5, UITheme.GOLD_BRIGHT)
+			_dot(ci, Vector2(6.3 + col * 5.9, 8.9 + row * 4.4), 0.6, C_BRONZE_DARK)
+
+
+## Slinger & Composite Archer: a strung recurve bow with a nocked arrow.
+static func _unit_archer(ci: CanvasItem) -> void:
+	_ring(ci, Vector2(14.5, 12), 9.2, C_WOOD, 1.9, deg_to_rad(112.0), deg_to_rad(248.0))
+	var top := Vector2(14.5, 12) + Vector2(cos(deg_to_rad(248.0)), sin(deg_to_rad(248.0))) * 9.2
+	var bottom := Vector2(14.5, 12) + Vector2(cos(deg_to_rad(112.0)), sin(deg_to_rad(112.0))) * 9.2
+	_line(ci, top, Vector2(13.5, 12), Color("#D9C9A8"), 0.8)
+	_line(ci, bottom, Vector2(13.5, 12), Color("#D9C9A8"), 0.8)
+	_line(ci, Vector2(2.5, 12), Vector2(19.5, 12), C_WOOD_DARK, 1.2)
+	_poly(ci, [Vector2(22.5, 12), Vector2(18.6, 10), Vector2(18.6, 14)], C_BRONZE)
+	_line(ci, Vector2(2.5, 12), Vector2(4.5, 10), C_SILVER, 0.9)
+	_line(ci, Vector2(2.5, 12), Vector2(4.5, 14), C_SILVER, 0.9)
+
+
+## Kunga Battle-Cart: a solid three-plank wheel under a high-fronted car.
+static func _unit_battle_cart(ci: CanvasItem) -> void:
+	_poly(ci, [Vector2(6, 4), Vector2(9.5, 4), Vector2(9.5, 9.5), Vector2(19.5, 9.5), Vector2(19.5, 13.5), Vector2(6, 13.5)], C_WOOD)
+	_rect(ci, 6, 4, 3.5, 1.4, C_BRONZE)
+	_line(ci, Vector2(6, 12.5), Vector2(1.5, 9), C_WOOD_DARK, 1.4)
+	_dot(ci, Vector2(13, 15.5), 6.4, C_WOOD_DARK)
+	_dot(ci, Vector2(13, 15.5), 5.4, C_BRICK_LIGHT.darkened(0.15))
+	_line(ci, Vector2(10.6, 10.8), Vector2(10.6, 20.2), C_WOOD_DARK, 0.9)
+	_line(ci, Vector2(15.4, 10.8), Vector2(15.4, 20.2), C_WOOD_DARK, 0.9)
+	_dot(ci, Vector2(13, 15.5), 1.6, C_BRONZE)
+	_line(ci, Vector2(17, 4.5), Vector2(17, 9.5), C_WOOD_DARK, 1.0)
+	_poly(ci, [Vector2(17, 1.2), Vector2(18.2, 4.8), Vector2(15.8, 4.8)], C_BRONZE)
+
+
+## River War-Barge: a high-prowed black hull with a row of shields along the rail.
+static func _unit_war_barge(ci: CanvasItem) -> void:
+	_poly(ci, [Vector2(1.5, 8), Vector2(4, 13), Vector2(20, 13), Vector2(22.5, 8), Vector2(21, 16), Vector2(17.5, 19), Vector2(6.5, 19), Vector2(3, 16)], C_PITCH)
+	_line(ci, Vector2(1.5, 8), Vector2(4, 13), C_PITCH_EDGE, 1.0)
+	_line(ci, Vector2(22.5, 8), Vector2(20, 13), C_PITCH_EDGE, 1.0)
+	_line(ci, Vector2(4, 13), Vector2(20, 13), C_PITCH_EDGE, 1.0)
+	for i in 4:
+		_dot(ci, Vector2(6.6 + i * 3.6, 12.6), 1.7, C_BRONZE)
+		_dot(ci, Vector2(6.6 + i * 3.6, 12.6), 0.6, C_BRONZE_DARK)
+	_line(ci, Vector2(8.4, 10.5), Vector2(8.4, 3), C_WOOD, 1.0)
+	_line(ci, Vector2(15.6, 10.5), Vector2(15.6, 3), C_WOOD, 1.0)
+	_poly(ci, [Vector2(8.4, 1), Vector2(9.5, 3.8), Vector2(7.3, 3.8)], C_BRONZE)
+	_poly(ci, [Vector2(15.6, 1), Vector2(16.7, 3.8), Vector2(14.5, 3.8)], C_BRONZE)
+	_wave(ci, 21.6, C_WATER, 1.5, 1.5, 22.5)
+
+
+## Sapper & Siege Ram: a bronze-headed ram slung under a hide roof on wheels.
+static func _unit_sapper(ci: CanvasItem) -> void:
+	_poly(ci, [Vector2(3, 12.5), Vector2(11, 4), Vector2(19, 12.5)], C_WOOD_DARK)
+	_poly(ci, [Vector2(5.2, 12), Vector2(11, 5.8), Vector2(16.8, 12)], C_BRICK_DARK)
+	_line(ci, Vector2(4, 15), Vector2(18, 15), C_WOOD, 2.8)
+	_poly(ci, [Vector2(17.5, 12.6), Vector2(22.5, 15), Vector2(17.5, 17.4)], C_BRONZE)
+	_line(ci, Vector2(7, 12.3), Vector2(7, 15), C_PITCH_EDGE, 0.8)
+	_line(ci, Vector2(15, 12.3), Vector2(15, 15), C_PITCH_EDGE, 0.8)
+	_dot(ci, Vector2(7, 19.5), 2.4, C_WOOD_DARK)
+	_dot(ci, Vector2(15, 19.5), 2.4, C_WOOD_DARK)
+	_dot(ci, Vector2(7, 19.5), 0.9, C_BRONZE)
+	_dot(ci, Vector2(15, 19.5), 0.9, C_BRONZE)
+
+
+## Sacred Temple Retinue: a lapis shield with the star of heaven, and a gilded spear.
+static func _unit_retinue(ci: CanvasItem) -> void:
+	_line(ci, Vector2(19.5, 22), Vector2(19.5, 5.5), UITheme.GOLD_DIM, 1.5)
+	_poly(ci, [Vector2(19.5, 1), Vector2(21.3, 6), Vector2(17.7, 6)], UITheme.GOLD_BRIGHT)
+	_dot(ci, Vector2(9.5, 13), 8.0, UITheme.GOLD)
+	_dot(ci, Vector2(9.5, 13), 6.9, C_LAPIS_DARK)
+	var pts: Array = []
+	for i in 16:
+		var a := -PI / 2.0 + TAU * float(i) / 16.0
+		pts.append(Vector2(9.5, 13) + Vector2(cos(a), sin(a)) * (5.6 if i % 2 == 0 else 2.1))
+	_poly(ci, pts, UITheme.GOLD_BRIGHT)
+	_dot(ci, Vector2(9.5, 13), 1.2, C_LAPIS_DARK)
+
+
+## Citizen Levy: a townsman handed a spear.
+static func _unit_citizen_levy(ci: CanvasItem, color: Color) -> void:
+	_dot(ci, Vector2(9.5, 7.2), 3.8, color)
+	_poly(ci, [Vector2(2.5, 21.5), Vector2(3.3, 16.2), Vector2(6.4, 13.4), Vector2(12.6, 13.4), Vector2(15.7, 16.2), Vector2(16.5, 21.5)], color)
+	_line(ci, Vector2(20, 22), Vector2(20, 6), C_WOOD, 1.4)
+	_poly(ci, [Vector2(20, 1.8), Vector2(21.5, 6.2), Vector2(18.5, 6.2)], C_COPPER)
