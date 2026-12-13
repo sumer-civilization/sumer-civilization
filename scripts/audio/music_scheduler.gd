@@ -32,7 +32,7 @@ const POOLS := {
 ## Degrees a phrase may come to rest on: the tonic and the fifth.
 const REST_DEGREES: Array[int] = [0, 4, 7, 11]
 ## Seconds per beat.
-const BEATS := {&"menu": 0.8, &"calm": 0.62, &"settled": 0.56, &"tense": 0.32, &"dark": 1.2}
+const BEATS := {&"menu": 0.8, &"calm": 0.62, &"settled": 0.56, &"tense": 0.32, &"dark": 1.0}
 ## [shortest, longest] silence after a phrase, seconds.
 const GAPS := {
 	&"menu": [7.0, 12.0], &"calm": [6.0, 11.0], &"settled": [5.0, 9.0], &"tense": [3.0, 6.0], &"dark": [4.0, 8.0],

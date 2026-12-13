@@ -4,7 +4,7 @@ A singleplayer, narrative-driven hydraulic city-builder and survival strategy ga
 
 ## Running the game
 
-Requires [Godot 4.5](https://godotengine.org/download) or newer (standard build, no C#). There are no external art or audio assets: models, terrain, icons and UI are generated in code.
+Requires [Godot 4.5](https://godotengine.org/download) or newer (standard build, no C#). There are no external art or audio assets: models, terrain, icons, UI, sound effects and music are generated in code.
 
 ```bash
 godot --path .

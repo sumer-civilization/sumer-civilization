@@ -69,7 +69,9 @@ static func lyre_hz(rng: RandomNumberGenerator, hz: float, seconds: float, brigh
 	var s := Synth.pluck(hz, seconds, rng, brightness, sustain)
 	Synth.highpass(s, 70.0)
 	Synth.lowpass(s, 5200.0)
+	# Round off the spike of the pluck itself; the ringing string below it stays clean.
 	Synth.normalize_peak(s, 0.0)
+	Synth.soft_clip(s, 1.6)
 	return Synth.fade(s, 0.001, minf(0.3, seconds * 0.3))
 
 
@@ -152,8 +154,11 @@ static func drone(seconds: float, dark: bool) -> PackedFloat32Array:
 ## opened by a crack.
 static func thunder_roll(rng: RandomNumberGenerator, seconds: float, crack: float, cutoff: float) -> PackedFloat32Array:
 	var s := Synth.brown(seconds, rng)
-	Synth.lowpass(s, cutoff, 2)
-	Synth.highpass(s, 28.0)
+	Synth.lowpass(s, cutoff)
+	# Some body above the rumble, so small speakers have something to play.
+	var body := Synth.lowpass(Synth.pink(seconds, rng), cutoff * 2.0, 2)
+	Synth.mix(s, body, 0.0, 1.2)
+	Synth.highpass(s, 35.0)
 	Synth.env_gusts(s, rng, 5.0, 0.2, 1.0)
 	Synth.env_points(s, PackedFloat32Array([0.0, 0.18, 1.1, seconds]), PackedFloat32Array([0.0, 1.0, 0.6, 0.0]))
 	Synth.normalize_peak(s, 0.0)
@@ -388,14 +393,14 @@ static func omen(rng: RandomNumberGenerator) -> PackedFloat32Array:
 	# High partials that do not belong to one harmonic series, each trembling at its own
 	# rate, swelling in and out together.
 	var s := Synth.silence(3.0)
-	var partials: Array[float] = [1865.0, 2217.0, 2637.0, 2794.0, 3520.0, 3729.0]
+	var partials: Array[float] = [1245.0, 1480.0, 1760.0, 1865.0, 2349.0, 2489.0]
 	for hz in partials:
 		var p := Synth.sine(3.0, hz * rng.randf_range(0.997, 1.003), 1.0, rng.randf() * TAU)
 		var rate := rng.randf_range(2.5, 6.5)
 		var phase := rng.randf() * TAU
 		for i in p.size():
 			p[i] *= 0.6 + 0.4 * sin(TAU * rate * i / Synth.SR + phase)
-		Synth.mix(s, p, 0.0, 1100.0 / hz)
+		Synth.mix(s, p, 0.0, 900.0 / hz)
 	Synth.env_swell(s, 0.35)
 	return Synth.reverb(s, 0.4, 1.3, 0.2, 1.0)
 
@@ -469,7 +474,7 @@ static func defeat(rng: RandomNumberGenerator) -> PackedFloat32Array:
 
 
 static func deluge_begin(rng: RandomNumberGenerator) -> PackedFloat32Array:
-	var s := thunder_roll(rng, 5.5, 0.5, 220.0)
+	var s := thunder_roll(rng, 5.5, 0.5, 360.0)
 	var bed := Synth.env_points(drone(6.0, true), PackedFloat32Array([0.0, 2.5, 4.5, 6.0]), PackedFloat32Array([0.0, 1.0, 0.8, 0.0]))
 	Synth.mix(s, bed, 1.4, 0.5)
 	Synth.mix(s, dum(rng, 1.5, 0.7), 2.2, 0.8)
@@ -479,9 +484,9 @@ static func deluge_begin(rng: RandomNumberGenerator) -> PackedFloat32Array:
 ## 1 near (with a crack), 2 rolling, 3 distant.
 static func thunder(rng: RandomNumberGenerator, variant: int) -> PackedFloat32Array:
 	match variant:
-		1: return thunder_roll(rng, 3.6, 0.55, 260.0)
-		2: return thunder_roll(rng, 4.6, 0.2, 200.0)
-	return thunder_roll(rng, 4.2, 0.0, 130.0)
+		1: return thunder_roll(rng, 3.6, 0.55, 420.0)
+		2: return thunder_roll(rng, 4.6, 0.2, 320.0)
+	return thunder_roll(rng, 4.2, 0.0, 220.0)
 
 
 # --- Ambience beds -------------------------------------------------------------------------
@@ -489,29 +494,25 @@ static func thunder(rng: RandomNumberGenerator, variant: int) -> PackedFloat32Ar
 static func amb_river(rng: RandomNumberGenerator) -> PackedFloat32Array:
 	var length := 12.0
 	var total := length + XFADE
-	# Body of the water.
+	# Body of the water: a soft, dull wash.
 	var s := Synth.pink(total, rng)
-	Synth.biquad(s, Synth.Filter.BANDPASS, 850.0, 0.6)
+	Synth.biquad(s, Synth.Filter.BANDPASS, 700.0, 0.6)
+	Synth.lowpass(s, 2400.0)
 	Synth.env_gusts(s, rng, 0.4, 0.65, 1.0)
-	Synth.normalize_peak(s, 0.0)
-	# Brighter ripples that come and go.
-	var ripple := Synth.white(total, rng)
-	Synth.bandpass_sweep(ripple, Synth.wander(9, 1500.0, 2800.0, rng), 1.5)
-	Synth.env_gusts(ripple, rng, 1.2, 0.15, 0.8)
-	Synth.normalize_peak(ripple, 0.0)
-	Synth.mix(s, ripple, 0.0, 0.22)
-	# Babble: small resonant droplets.
-	var babble := Synth.grains(total, rng, 14.0, 0.03, 2600.0)
-	Synth.biquad(babble, Synth.Filter.BANDPASS, 1700.0, 1.2)
-	Synth.normalize_peak(babble, 0.0)
-	Synth.mix(s, babble, 0.0, 0.2)
+	Synth.normalize_level(s, -20.0, 0.0, 0.0)
+	# The babble itself: many small bubbles, with a slow ebb and flow.
+	var babble := Synth.bubbles(total, rng, 70.0, 450.0, 2600.0)
+	Synth.env_gusts(babble, rng, 0.5, 0.5, 1.0)
+	Synth.normalize_level(babble, -20.0, 0.0, 0.0)
+	Synth.mix(s, babble, 0.0, 0.8)
 	# Reeds in a light breeze.
-	var reeds := Synth.highpass(Synth.white(total, rng), 3600.0, 2)
-	Synth.env_gusts(reeds, rng, 0.25, 0.0, 1.0)
-	Synth.normalize_peak(reeds, 0.0)
-	Synth.mix(s, reeds, 0.0, 0.05)
+	var reeds := Synth.highpass(Synth.white(total, rng), 3200.0, 2)
+	Synth.lowpass(reeds, 6000.0)
+	Synth.env_gusts(reeds, rng, 0.25, -0.3, 1.0)
+	Synth.normalize_level(reeds, -20.0, 0.0, 0.0)
+	Synth.mix(s, reeds, 0.0, 0.12)
 	s = Synth.make_loop(s, length, XFADE)
-	Synth.normalize_peak(s, 0.0)
+	Synth.normalize_level(s, -20.0, 0.0, 0.0)
 	# Bird-like chirps: a few short groups of rising or falling sine chirps, well clear of
 	# the loop point.
 	var groups: Array[float] = [1.6, 4.9, 7.3, 10.2]
@@ -523,7 +524,7 @@ static func amb_river(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		for k in notes:
 			var chirp := Synth.sweep(0.07, low if rising else high, high if rising else low)
 			Synth.env_swell(chirp, 0.4)
-			Synth.mix(s, chirp, at + rng.randf_range(-0.3, 0.3) + 0.12 * k, 0.09)
+			Synth.mix(s, chirp, at + rng.randf_range(-0.3, 0.3) + 0.12 * k, 0.05)
 	return s
 
 
@@ -533,12 +534,13 @@ static func amb_drought(rng: RandomNumberGenerator) -> PackedFloat32Array:
 	var s := Synth.pink(total, rng)
 	Synth.bandpass_sweep(s, Synth.wander(8, 280.0, 760.0, rng), 1.2)
 	Synth.env_gusts(s, rng, 0.3, 0.3, 1.0)
-	Synth.normalize_peak(s, 0.0)
+	Synth.normalize_level(s, -20.0, 0.0, 0.0)
 	# Grit carried on the wind.
 	var grit := Synth.highpass(Synth.white(total, rng), 2600.0, 2)
-	Synth.env_gusts(grit, rng, 0.5, 0.0, 1.0)
-	Synth.normalize_peak(grit, 0.0)
-	Synth.mix(s, grit, 0.0, 0.05)
+	Synth.lowpass(grit, 6000.0)
+	Synth.env_gusts(grit, rng, 0.5, -0.4, 1.0)
+	Synth.normalize_level(grit, -20.0, 0.0, 0.0)
+	Synth.mix(s, grit, 0.0, 0.12)
 	# Cicada-like buzz: a narrow band of noise pulsed some fifty times a second, in swells.
 	var buzz := Synth.white(total, rng)
 	Synth.biquad(buzz, Synth.Filter.BANDPASS, 4300.0, 7.0)
@@ -546,28 +548,30 @@ static func amb_drought(rng: RandomNumberGenerator) -> PackedFloat32Array:
 	for i in buzz.size():
 		var p := 0.5 + 0.5 * sin(pulse * i)
 		buzz[i] *= p * p
-	Synth.env_gusts(buzz, rng, 0.22, 0.0, 1.0)
-	Synth.normalize_peak(buzz, 0.0)
-	Synth.mix(s, buzz, 0.0, 0.06)
+	Synth.env_gusts(buzz, rng, 0.22, -0.5, 1.0)
+	Synth.normalize_level(buzz, -20.0, 0.0, 0.0)
+	Synth.mix(s, buzz, 0.0, 0.14)
 	return Synth.make_loop(s, length, XFADE)
 
 
 static func amb_storm(rng: RandomNumberGenerator) -> PackedFloat32Array:
 	var length := 10.0
 	var total := length + XFADE
-	var s := Synth.white(total, rng)
-	Synth.highpass(s, 1200.0)
-	Synth.lowpass(s, 6500.0)
+	# Rain: a soft hiss with the top rolled off, flickering a little, plus single drops.
+	var s := Synth.pink(total, rng)
+	Synth.highpass(s, 700.0)
+	Synth.lowpass(s, 4200.0, 2)
 	Synth.env_gusts(s, rng, 2.0, 0.75, 1.0)
-	Synth.normalize_peak(s, 0.0)
-	var drops := Synth.grains(total, rng, 60.0, 0.008, 5000.0)
-	Synth.normalize_peak(drops, 0.0)
-	Synth.mix(s, drops, 0.0, 0.25)
+	Synth.normalize_level(s, -20.0, 0.0, 0.0)
+	var drops := Synth.grains(total, rng, 60.0, 0.008, 3800.0)
+	Synth.normalize_level(drops, -20.0, 0.0, 0.0)
+	Synth.mix(s, drops, 0.0, 0.3)
+	# Wind: low gusts moving up and down.
 	var wind := Synth.brown(total, rng)
 	Synth.bandpass_sweep(wind, Synth.wander(7, 200.0, 520.0, rng), 1.5)
 	Synth.env_gusts(wind, rng, 0.35, 0.3, 1.0)
-	Synth.normalize_peak(wind, 0.0)
-	Synth.mix(s, wind, 0.0, 0.9)
+	Synth.normalize_level(wind, -20.0, 0.0, 0.0)
+	Synth.mix(s, wind, 0.0, 0.8)
 	return Synth.make_loop(s, length, XFADE)
 
 
@@ -575,27 +579,32 @@ static func amb_city(rng: RandomNumberGenerator) -> PackedFloat32Array:
 	var length := 12.0
 	var total := length + XFADE
 	var s := Synth.silence(total)
-	# A handful of far-off voices: noise shaped by two vowel-like resonances, each talking
-	# in syllables and falling quiet at its own pace.
+	# A handful of far-off voices. Each is a buzzing source with a wandering pitch, shaped by
+	# two vowel-like resonances that wander too, speaking in syllables with pauses between
+	# its sentences. Nothing is intelligible; together they make a murmur.
 	for v in 5:
-		var low := Synth.pink(total, rng)
-		var high := low.duplicate()
-		Synth.biquad(low, Synth.Filter.BANDPASS, rng.randf_range(350.0, 720.0), 3.0)
-		Synth.biquad(high, Synth.Filter.BANDPASS, rng.randf_range(1000.0, 1800.0), 4.0)
-		Synth.mix(low, high, 0.0, 0.4)
-		Synth.env_gusts(low, rng, rng.randf_range(3.5, 5.5), 0.0, 1.0)
-		Synth.env_gusts(low, rng, 0.3, 0.0, 1.0)
-		Synth.normalize_peak(low, 0.0)
-		Synth.mix(s, low, 0.0, rng.randf_range(0.6, 1.0))
-	Synth.lowpass(s, 2200.0)
+		var pitch := rng.randf_range(95.0, 210.0)
+		var source := Synth.saw(total, pitch, 1.0, Synth.wander(int(total * 2.0), 0.85, 1.2, rng))
+		Synth.mix(source, Synth.white(total, rng), 0.0, 0.25)
+		var high := source.duplicate()
+		Synth.bandpass_sweep(source, Synth.wander(int(total * 3.0), 320.0, 800.0, rng), 4.0)
+		Synth.bandpass_sweep(high, Synth.wander(int(total * 3.0), 1000.0, 2000.0, rng), 5.0)
+		Synth.mix(source, high, 0.0, 0.5)
+		Synth.env_gusts(source, rng, rng.randf_range(3.5, 5.5), -0.2, 1.0)
+		Synth.env_gusts(source, rng, 0.35, -0.8, 1.0)
+		Synth.normalize_level(source, -20.0, 0.0, 0.0)
+		Synth.mix(s, source, 0.0, rng.randf_range(0.6, 1.0))
+	Synth.lowpass(s, 1800.0)
+	Synth.highpass(s, 150.0)
+	s = Synth.reverb(s, 0.5, 1.4, 0.5, 0.0)
 	s = Synth.make_loop(s, length, XFADE)
 	Synth.normalize_peak(s, 0.0)
 	# Someone working wood, twice per loop.
 	var knocks: Array[float] = [3.4, 8.7]
 	for at in knocks:
 		var k := Synth.reverb(knock(rng, rng.randf_range(260.0, 330.0)), 0.3, 1.0, 0.6, 0.4)
-		Synth.mix(s, Synth.fade(k, 0.0, 0.1), at, 0.12)
-		Synth.mix(s, k, at + 0.31, 0.09)
+		Synth.mix(s, Synth.fade(k, 0.0, 0.1), at, 0.1)
+		Synth.mix(s, k, at + 0.31, 0.07)
 	return s.slice(0, Synth.count(length))
 
 
@@ -613,7 +622,7 @@ static func amb_menu(rng: RandomNumberGenerator) -> PackedFloat32Array:
 	var voices: Array[Array] = [[0.5, 1.0, 1.0], [0.75, 0.6, 2.0], [1.0, 0.45, 3.0]]
 	for voice in voices:
 		var hz: float = round(SoundTable.TONIC_HZ * float(voice[0]) * length) / length
-		var tone := Synth.harmonics(length, hz, amps)
+		var tone := Synth.harmonics(length, hz, amps, 0.0, 0.0, rng.randf() * TAU)
 		var swell := TAU * float(voice[2]) / (length * Synth.SR)
 		for i in tone.size():
 			tone[i] *= 0.7 + 0.3 * sin(swell * i)
@@ -660,7 +669,7 @@ static func music_drone(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		var hz: float = round(base * float(voice[0]) * length) / length
 		if index == 1:
 			hz += 1.0 / length
-		var tone := Synth.harmonics(length, hz, amps)
+		var tone := Synth.harmonics(length, hz, amps, 0.0, 0.0, rng.randf() * TAU)
 		var swell := TAU * float(voice[2]) / (length * Synth.SR)
 		var phase := index * 1.7
 		for i in tone.size():

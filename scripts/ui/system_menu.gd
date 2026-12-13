@@ -7,11 +7,13 @@ extends "res://scripts/ui/screen_panel.gd"
 const UIText := preload("res://scripts/ui/ui_text.gd")
 const UISession := preload("res://scripts/ui/ui_session.gd")
 const SaveSlots := preload("res://scripts/ui/save_slots.gd")
+const SoundPanel := preload("res://scripts/ui/sound_panel.gd")
 
 const PAGE_MAIN := &"main"
 const PAGE_SAVE := &"save"
 const PAGE_LOAD := &"load"
 const PAGE_LEAVE := &"leave"
+const PAGE_SOUND := &"sound"
 const PAGE_QUIT := &"quit"
 
 ## Asked to open one of the strategy screens (unused by default; kept for the HUD).
@@ -24,6 +26,7 @@ var _save_name: LineEdit
 var _save_slots: SaveSlots
 var _load_slots: SaveSlots
 var _leave_text: Label
+var _sound: SoundPanel
 var _leave_to_menu := true
 
 
@@ -36,6 +39,7 @@ func _init() -> void:
 	_pages[PAGE_SAVE] = _build_save()
 	_pages[PAGE_LOAD] = _build_load()
 	_pages[PAGE_LEAVE] = _build_leave()
+	_pages[PAGE_SOUND] = _build_sound()
 	for id: StringName in _pages:
 		box.add_child(_pages[id])
 	_show(PAGE_MAIN)
@@ -50,6 +54,7 @@ func _build_main() -> Control:
 	_menu_button(buttons, "Resume", "Resume", close)
 	_menu_button(buttons, "Save", "Save the reign", show_page.bind(PAGE_SAVE))
 	_menu_button(buttons, "Load", "Load a reign", show_page.bind(PAGE_LOAD))
+	_menu_button(buttons, "Sound", "Sound", show_page.bind(PAGE_SOUND))
 	_menu_button(buttons, "MainMenu", "Return to the main menu", _ask_leave.bind(true))
 	_menu_button(buttons, "Quit", "Quit to the desktop", _ask_leave.bind(false))
 	column.add_child(UIKit.gap(0, 4))
@@ -117,6 +122,15 @@ func _build_leave() -> Control:
 	return column
 
 
+func _build_sound() -> Control:
+	var column := UIKit.vbox(10)
+	_sound = SoundPanel.new()
+	_sound.name = "SoundPanel"
+	column.add_child(_sound)
+	column.add_child(_back_row())
+	return column
+
+
 func _back_row() -> Control:
 	var row := UIKit.hbox(8)
 	row.add_child(UIKit.button("Back", &"", show_page.bind(PAGE_MAIN)))
@@ -152,6 +166,9 @@ func show_page(which: StringName) -> void:
 			_load_slots.refresh()
 		PAGE_LEAVE:
 			title_label.text = "Leave the Valley?"
+		PAGE_SOUND:
+			title_label.text = "Sound"
+			_sound.refresh()
 
 
 func _focus_save_name() -> void:
@@ -228,4 +245,7 @@ func _leave(save_first: bool) -> void:
 		close(false)
 		tree.change_scene_to_file(UISession.MENU_SCENE)
 	else:
+		var audio := tree.root.get_node_or_null("AudioDirector")
+		if audio != null:
+			audio.shutdown()
 		tree.quit()

@@ -3,13 +3,12 @@ extends RefCounted
 ## `[audio]` section of a ConfigFile (user://settings.cfg in the game). Other sections of the
 ## file are left alone, so further settings can share it.
 
-const SoundTable := preload("res://scripts/audio/sound_table.gd")
-
 const SECTION := "audio"
 const DEFAULT_PATH := "user://settings.cfg"
-## Conservative defaults: nobody has heard the mix yet, so it starts on the quiet side.
+## Conservative defaults: nobody has heard the mix yet, so it starts on the quiet side (a
+## calm scene measures about -28 LUFS at these settings).
 const DEFAULT_VOLUMES := {
-	&"Master": 0.7, &"Music": 0.7, &"Ambience": 0.6, &"SFX": 0.8, &"UI": 0.7,
+	&"Master": 0.7, &"Music": 0.8, &"Ambience": 0.7, &"SFX": 0.9, &"UI": 0.8,
 }
 ## Volumes at or below this are treated as silence.
 const SILENT := 0.001

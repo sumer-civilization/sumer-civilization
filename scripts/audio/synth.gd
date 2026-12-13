@@ -69,15 +69,16 @@ static func sweep(seconds: float, f0: float, f1: float, amp: float = 1.0, shape:
 
 ## Sum of harmonic partials: `amps[h]` is the level of harmonic h + 1. Partials at or above
 ## 0.45 * SR are skipped. `vibrato_hz` / `vibrato_depth` (fraction of the frequency) add a
-## slow pitch wobble that fades in over the first third of the note.
-static func harmonics(seconds: float, freq: float, amps: PackedFloat32Array, vibrato_hz: float = 0.0, vibrato_depth: float = 0.0) -> PackedFloat32Array:
+## slow pitch wobble that fades in over the first third of the note. `start_phase` is the
+## phase of the fundamental at the first sample (harmonic h starts at h times that).
+static func harmonics(seconds: float, freq: float, amps: PackedFloat32Array, vibrato_hz: float = 0.0, vibrato_depth: float = 0.0, start_phase: float = 0.0) -> PackedFloat32Array:
 	var n := count(seconds)
 	var buf := PackedFloat32Array()
 	buf.resize(n)
 	buf.fill(0.0)
-	var phase := PackedFloat32Array()
+	var phase := PackedFloat64Array()
 	phase.resize(n)
-	var ph := 0.0
+	var ph := start_phase
 	var inc := TAU * freq / SR
 	var vib_inc := TAU * vibrato_hz / SR
 	var fade_n := maxf(1.0, n / 3.0)
@@ -97,14 +98,23 @@ static func harmonics(seconds: float, freq: float, amps: PackedFloat32Array, vib
 	return buf
 
 
-## Band-limited-ish sawtooth (polyBLEP), -1..1. Used for creaks and reeds.
-static func saw(seconds: float, freq: float, amp: float = 1.0) -> PackedFloat32Array:
+## Band-limited-ish sawtooth (polyBLEP), -1..1. Used for creaks, reeds and voices. `drift`
+## (optional) holds pitch multipliers at control points spread evenly over the note,
+## cosine-interpolated, for a pitch that wanders.
+static func saw(seconds: float, freq: float, amp: float = 1.0, drift: PackedFloat32Array = PackedFloat32Array()) -> PackedFloat32Array:
 	var n := count(seconds)
 	var buf := PackedFloat32Array()
 	buf.resize(n)
-	var dt := freq / SR
+	var base := freq / SR
+	var segments := drift.size() - 1
 	var t := 0.0
 	for i in n:
+		var dt := base
+		if segments > 0:
+			var pos := float(i) * segments / n
+			var k := mini(int(pos), segments - 1)
+			var x0 := 0.5 - 0.5 * cos(PI * (pos - k))
+			dt = base * (drift[k] + (drift[k + 1] - drift[k]) * x0)
 		var v := 2.0 * t - 1.0
 		if t < dt:
 			var x := t / dt
@@ -154,7 +164,7 @@ static func brown(seconds: float, rng: RandomNumberGenerator, amp: float = 1.0) 
 	var buf := PackedFloat32Array()
 	buf.resize(n)
 	var y := 0.0
-	var g := amp * 3.5
+	var g := amp * 1.5
 	for i in n:
 		y = 0.985 * y + (rng.randf() * 2.0 - 1.0) * 0.06
 		buf[i] = y * g
@@ -239,7 +249,8 @@ static func fade(buf: PackedFloat32Array, in_seconds: float, out_seconds: float)
 
 
 ## Multiplies by a slow random gain curve (gusts, swells): `rate_hz` control points per
-## second between `low` and `high`, cosine-interpolated.
+## second between `low` and `high`, cosine-interpolated. The gain never goes below zero, so
+## a negative `low` gives stretches of silence.
 static func env_gusts(buf: PackedFloat32Array, rng: RandomNumberGenerator, rate_hz: float, low: float, high: float) -> PackedFloat32Array:
 	var n := buf.size()
 	var step := maxi(1, int(SR / maxf(rate_hz, 0.01)))
@@ -252,7 +263,7 @@ static func env_gusts(buf: PackedFloat32Array, rng: RandomNumberGenerator, rate_
 			from = to
 			to = rng.randf_range(low, high)
 		var x := 0.5 - 0.5 * cos(PI * float(pos) / step)
-		buf[i] *= from + (to - from) * x
+		buf[i] *= maxf(0.0, from + (to - from) * x)
 		pos += 1
 	return buf
 
@@ -433,7 +444,7 @@ static func drum(seconds: float, f_hit: float, f_rest: float, drop: float, tone_
 	var lp_a := 1.0 - exp(-TAU * minf(noise_cutoff, 0.49 * SR) / SR)
 	var bend := 1.0
 	var tone := 1.0
-	var mode := 0.35
+	var mode := 0.5
 	var noise := noise_level
 	var lp := 0.0
 	var attack := maxi(1, int(0.0015 * SR))
@@ -474,6 +485,33 @@ static func grains(seconds: float, rng: RandomNumberGenerator, density: float, g
 			lp += a * ((rng.randf() * 2.0 - 1.0) - lp)
 			out[i] += lp * env * minf(1.0, j / 6.0)
 			env *= k
+	return out
+
+
+## Water as a crowd of small air bubbles: each one a short sine that rises a little in pitch
+## and dies away faster the higher it is (Minnaert resonance; damping after van den Doel).
+## `density` bubbles per second with resonances between `f_low` and `f_high`, at mixed
+## levels with none much louder than the rest.
+static func bubbles(seconds: float, rng: RandomNumberGenerator, density: float, f_low: float, f_high: float) -> PackedFloat32Array:
+	var out := silence(seconds)
+	var n := out.size()
+	var total := int(seconds * density)
+	var span := log(f_high / f_low)
+	for b in total:
+		var start := rng.randi_range(0, maxi(0, n - 2))
+		var f0 := f_low * exp(span * rng.randf())
+		var damping := 0.0433 * f0 + 0.001386 * pow(f0, 1.5)
+		var size := mini(int(6.0 / damping * SR), n - start)
+		var level := 0.1 + 0.6 * pow(rng.randf(), 1.5)
+		var rise := rng.randf_range(0.0, 0.12) * damping
+		var decay := exp(-damping / SR)
+		var k := TAU * f0 / SR
+		var env := level
+		var ph := 0.0
+		for j in size:
+			out[start + j] += sin(ph) * env * minf(1.0, j / 8.0)
+			ph += k * (1.0 + rise * j / SR)
+			env *= decay
 	return out
 
 

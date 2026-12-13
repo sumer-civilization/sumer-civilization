@@ -266,6 +266,9 @@ func _apply(state: String) -> void:
 		"menu_load":
 			ui.open_screen(CourtPanel.MENU)
 			ui.system_menu.show_page(SystemMenu.PAGE_LOAD)
+		"menu_sound":
+			ui.open_screen(CourtPanel.MENU)
+			ui.system_menu.show_page(SystemMenu.PAGE_SOUND)
 		"menu_leave":
 			ui.open_screen(CourtPanel.MENU)
 			ui.system_menu._ask_leave(true)

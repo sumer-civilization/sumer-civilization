@@ -42,7 +42,7 @@ signal sound_ready(id: StringName)
 signal all_sounds_ready
 
 const MENU_SCENE := "res://scenes/main_menu.tscn"
-const ONE_SHOT_PLAYERS := 10
+const ONE_SHOT_PLAYERS := 12
 ## Rendered on the main thread at launch so the very first click already sounds.
 const IMMEDIATE: Array[StringName] = [&"ui_click", &"ui_hover"]
 ## More simulated days than this in one frame is bulk stepping (dev fast-forward, loading):
@@ -50,8 +50,8 @@ const IMMEDIATE: Array[StringName] = [&"ui_click", &"ui_hover"]
 const BULK_DAYS := 4
 ## Most simulation-driven sounds started in one frame.
 const MAX_PER_FLUSH := 3
-## A musical stinger (one that ducks the music) keeps other such stingers out this long.
-const STINGER_LOCKOUT_MS := 1500
+## A new reign still gets its opening stinger if the world appears within this many days.
+const OPENING_DAYS := 3
 ## Seconds between looks at the scene and the simulation (ambience and music context).
 const POLL_SECONDS := 0.25
 const SETTINGS_SAVE_DELAY := 0.6
@@ -76,6 +76,8 @@ const CANAL_PLAIN := 1
 const CANAL_SLUICE_OPEN := 2
 const CANAL_SLUICE_CLOSED := 3
 
+## A musical stinger (one that ducks the music) keeps other such stingers out this long.
+var stinger_lockout_ms := 1500
 ## File the volume settings are read from and written to.
 var settings_path := AudioSettings.DEFAULT_PATH
 var settings := AudioSettings.new()
@@ -115,6 +117,7 @@ var _last_stinger_ms := -1000000
 var _deluge := false
 var _drought := false
 var _tension_until_ms := 0
+var _opening_pending := false              ## a new reign waits for the world to appear
 
 # Scene context.
 var _atmosphere: Node
@@ -122,6 +125,8 @@ var _scene_kind: StringName = &""
 var _poll := 0.0
 var _thunder_delay := -1.0
 var _settings_dirty := false
+var _shut_down := false
+var _override: Dictionary = {}
 var _settings_timer := 0.0
 
 
@@ -172,8 +177,18 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_stop_thread()
+	stop_all()
 	if _settings_dirty:
 		save_settings()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		shutdown()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		# A pending volume change is written at once when the player leaves the window.
+		if _settings_dirty:
+			save_settings()
 
 
 # --- Public API ----------------------------------------------------------------------------
@@ -184,7 +199,7 @@ func _exit_tree() -> void:
 ## it is a looping bed, or it has not been rendered (yet).
 func play(id: StringName, volume_db: float = 0.0, pitch_variation: float = 0.0) -> bool:
 	var entry: Dictionary = SoundTable.entry(id)
-	if entry.is_empty() or bool(entry["loop"]):
+	if entry.is_empty() or bool(entry["loop"]) or _shut_down:
 		return false
 	var now := Time.get_ticks_msec()
 	if not _limiter.allow(id, now, float(entry["gap"])):
@@ -266,8 +281,8 @@ func reload_settings() -> void:
 func set_synthesis_enabled(value: bool) -> void:
 	if synthesis_enabled == value:
 		return
-	synthesis_enabled = value
-	if not value:
+	synthesis_enabled = value and not _shut_down
+	if not synthesis_enabled:
 		_stop_thread()
 		return
 	var t0 := Time.get_ticks_usec()
@@ -280,6 +295,37 @@ func set_synthesis_enabled(value: bool) -> void:
 	_queue = _render_order()
 	_mutex.unlock()
 	_start_thread()
+
+
+## Silences the director for good: stops every player and the background rendering and
+## ignores further requests. The engine reports "ObjectDB instances leaked at exit" when it
+## quits while a stream is still playing, so call this a few frames before
+## `get_tree().quit()` for a clean exit (closing the window does it by itself).
+func shutdown() -> void:
+	if _shut_down:
+		return
+	_shut_down = true
+	_stop_thread()
+	stop_all()
+	_pending.clear()
+	set_process(false)
+	if ambience != null:
+		ambience.set_process(false)
+	if music != null:
+		music.set_process(false)
+	if _settings_dirty:
+		save_settings()
+
+
+## Stops every playing sound at once (the beds and the score start again by themselves
+## while their context holds).
+func stop_all() -> void:
+	for player in _players:
+		player.stop()
+	if ambience != null:
+		ambience.stop_all()
+	if music != null:
+		music.stop_all()
 
 
 ## The rendered stream of a sound, or null while it is not ready.
@@ -296,12 +342,21 @@ func sounds_ready() -> int:
 
 
 func all_ready() -> bool:
-	return _streams.size() >= SoundTable.ids().size()
+	return _streams.size() >= SoundTable.count()
 
 
 ## &"menu", &"world" or &"" (any other scene: no ambience, no music).
 func scene_kind() -> StringName:
 	return _scene_kind
+
+
+## For audition tools and tests: replaces what the director would read from the scene and
+## the simulation. Keys (all optional): scene (&"menu" | &"world" | &""), mood (&"golden" |
+## &"drought" | &"storm"), storm (0..1), population, strike, starving, paused, ended, and
+## music (a MusicScheduler mode). Pass {} to go back to following the game.
+func set_context_override(context: Dictionary) -> void:
+	_override = context
+	_poll = 0.0
 
 
 ## Queues a sound for the end-of-frame flush used by the simulation hooks: duplicates
@@ -505,7 +560,7 @@ func _flush_pending() -> void:
 			stinger_duck = duck
 			stinger = id
 	var now := Time.get_ticks_msec()
-	if stinger != &"" and now - _last_stinger_ms < STINGER_LOCKOUT_MS:
+	if stinger != &"" and now - _last_stinger_ms < stinger_lockout_ms:
 		stinger = &""
 	var started := 0
 	if stinger != &"":
@@ -528,6 +583,9 @@ func _flush_pending() -> void:
 
 ## Looks at the scene and the simulation and steers the ambience and the music.
 func _update_context() -> void:
+	if not _override.is_empty():
+		_apply_override()
+		return
 	var tree := get_tree()
 	var scene := tree.current_scene
 	var kind: StringName = &""
@@ -548,8 +606,12 @@ func _update_context() -> void:
 	var mood: StringName = &"golden"
 	var storm := 0.0
 	if kind == &"world" and _atmosphere != null:
-		mood = _atmosphere.get(&"mood")
-		storm = float(_atmosphere.get(&"storm_amount"))
+		var current_mood: Variant = _atmosphere.get(&"mood")
+		if current_mood is StringName:
+			mood = current_mood
+		var amount: Variant = _atmosphere.get(&"storm_amount")
+		if amount is float:
+			storm = amount
 	var population := 0
 	var strike := false
 	var starving := false
@@ -561,10 +623,14 @@ func _update_context() -> void:
 		starving = bool(_sim.starving)
 		ended = _sim.outcome != &""
 		act = int(_sim.act())
+	if _opening_pending and kind == &"world":
+		_opening_pending = false
+		if _sim != null and int(_sim.day) <= OPENING_DAYS:
+			queue(&"act_banner")
 	var paused: bool = SimClock.paused
 	AmbienceLogic.levels(ambience.targets, kind, mood, storm, population, strike, starving, paused, ended)
 	if scene_changed:
-		ambience.snap()
+		ambience.hurry()
 
 	var mode: StringName = MusicScheduler.MODE_SILENT
 	if kind == &"menu":
@@ -584,6 +650,21 @@ func _update_context() -> void:
 	music.mode = mode
 	music.thin = paused and kind == &"world"
 	music.speed = SimClock.speed
+
+
+func _apply_override() -> void:
+	var kind: StringName = _override.get("scene", &"world")
+	var scene_changed := kind != _scene_kind
+	_scene_kind = kind
+	var paused := bool(_override.get("paused", false))
+	AmbienceLogic.levels(ambience.targets, kind, _override.get("mood", &"golden"), float(_override.get("storm", 0.0)),
+		int(_override.get("population", 0)), bool(_override.get("strike", false)), bool(_override.get("starving", false)),
+		paused, bool(_override.get("ended", false)))
+	if scene_changed:
+		ambience.hurry()
+	music.mode = _override.get("music", MusicScheduler.MODE_SILENT)
+	music.thin = paused
+	music.speed = 1
 
 
 # --- Hooks: scene tree ---------------------------------------------------------------------
@@ -651,7 +732,7 @@ func _bind_atmosphere(node: Node) -> void:
 
 func _on_lightning() -> void:
 	# Light arrives first; the thunder follows a moment later.
-	if _thunder_delay < 0.0:
+	if _scene_kind == &"world" and _thunder_delay < 0.0:
 		_thunder_delay = _rng.randf_range(0.25, 1.4)
 
 
@@ -688,8 +769,12 @@ func _on_campaign_started(sim) -> void:
 	_tension_until_ms = 0
 	_deluge = false
 	_drought = false
+	_opening_pending = false
 	if sim == null:
 		return
+	# Act I is announced inside new_campaign(), before anyone can listen: a fresh reign
+	# gets its opening stinger when the world scene appears (see _update_context).
+	_opening_pending = int(sim.day) == 0
 	music.reseed(int(sim.seed_value) * 7919 + 17)
 	for id: int in sim.buildings:
 		_building_state[id] = _pack_building(sim.buildings[id])
@@ -818,6 +903,7 @@ func _count_canals() -> Vector3i:
 
 func _on_campaign_ended(outcome: StringName) -> void:
 	queue(&"victory" if String(outcome).begins_with("victory") else &"defeat")
+	music.hush(12.0)
 	_poll = 0.0
 
 

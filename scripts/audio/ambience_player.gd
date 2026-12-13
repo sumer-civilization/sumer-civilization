@@ -8,6 +8,8 @@ const AudioSettings := preload("res://scripts/audio/audio_settings.gd")
 
 ## Seconds for a bed to fade all the way in or out.
 const FADE_SECONDS := 4.0
+## The same right after a scene change, when there is nothing to cross-fade from.
+const QUICK_FADE_SECONDS := 0.5
 
 ## Target level (0..1) of each bed, in AmbienceLogic.BEDS order. Written by the director.
 var targets := PackedFloat32Array()
@@ -15,6 +17,7 @@ var targets := PackedFloat32Array()
 var _players: Array[AudioStreamPlayer] = []
 var _levels := PackedFloat32Array()
 var _applied := PackedFloat32Array()
+var _quick := 0.0
 
 
 func setup(bus: StringName) -> void:
@@ -53,15 +56,23 @@ func level(id: StringName) -> float:
 	return 0.0 if index < 0 else _levels[index]
 
 
-## Jumps every bed to its target at once (scene changes, tests).
+## Jumps every bed to its target at once.
 func snap() -> void:
 	for i in _levels.size():
 		_levels[i] = targets[i]
 	_apply()
 
 
+## Fades quickly for the next moment (a new scene has appeared).
+func hurry() -> void:
+	_quick = QUICK_FADE_SECONDS * 2.0
+
+
 func _process(delta: float) -> void:
 	var step := delta / FADE_SECONDS
+	if _quick > 0.0:
+		_quick -= delta
+		step = delta / QUICK_FADE_SECONDS
 	for i in _levels.size():
 		_levels[i] = move_toward(_levels[i], targets[i], step)
 	_apply()
@@ -79,3 +90,8 @@ func _apply() -> void:
 				player.play()
 		elif player.playing:
 			player.stop()
+
+
+func stop_all() -> void:
+	for player in _players:
+		player.stop()

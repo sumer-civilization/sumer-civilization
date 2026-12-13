@@ -23,6 +23,7 @@ CampaignState="*res://scripts/autoload/campaign_state.gd"
 SaveManager="*res://scripts/autoload/save_manager.gd"
 KingList="*res://scripts/autoload/king_list.gd"
 DevCapture="*res://scripts/autoload/dev_capture.gd"
+AudioDirector="*res://scripts/autoload/audio_director.gd"
 
 [debug]
 

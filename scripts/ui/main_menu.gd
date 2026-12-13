@@ -303,6 +303,9 @@ func _on_slot_deleted(_slot: String) -> void:
 
 func _on_quit_pressed() -> void:
 	if not _busy:
+		var audio := get_node_or_null("/root/AudioDirector")
+		if audio != null:
+			audio.shutdown()
 		get_tree().quit()
 
 

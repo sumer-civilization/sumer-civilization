@@ -10,7 +10,7 @@ extends Node
 const MusicScheduler := preload("res://scripts/audio/music_scheduler.gd")
 const AudioSettings := preload("res://scripts/audio/audio_settings.gd")
 
-const VOICES := 8
+const VOICES := 12
 const DRONE_ID: StringName = &"music_drone"
 ## Seconds for the drone to fade in or out.
 const DRONE_FADE := 6.0
@@ -76,6 +76,15 @@ func reseed(seed_value: int) -> void:
 	_clock = 0.0
 	_phrase_end = 0.0
 	_waiting = FIRST_WAIT
+
+
+## Drops the rest of the current phrase and stays silent for `seconds` (the reign ended).
+func hush(seconds: float) -> void:
+	_events = []
+	_cursor = 0
+	_clock = 0.0
+	_phrase_end = 0.0
+	_waiting = maxf(_waiting, seconds)
 
 
 ## Steps the Music bus back by `db` for `seconds` (a stinger is playing).
@@ -162,3 +171,9 @@ func _update_drone(delta: float) -> void:
 				_drone.play()
 	elif _drone.playing:
 		_drone.stop()
+
+
+func stop_all() -> void:
+	for player in _voices:
+		player.stop()
+	_drone.stop()
