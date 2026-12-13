@@ -9,6 +9,7 @@ const UIUtil := preload("res://scripts/ui/ui_util.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
 const ContentDB := preload("res://scripts/sim/content_db.gd")
 const ToolController := preload("res://scripts/ui/tool_controller.gd")
+const EconomyText := preload("res://scripts/ui/economy_text.gd")
 
 const BUTTON_SIZE := 44
 ## Hover cards open above the whole dock panel, not just above the button.
@@ -57,6 +58,9 @@ var _hint_text: Label
 var _mode_box: HBoxContainer
 var _mode_buttons: Array[Button] = []
 var _dirty := true
+## Why the selected building cannot be placed anywhere right now ("" when it can): worked out
+## once when the tool is picked (the Great Barge's slip search scans the whole map).
+var site_warning := ""
 
 
 func setup(p_hover, p_tools: ToolController) -> void:
@@ -81,6 +85,8 @@ func bind(new_sim) -> void:
 	})
 	sim = new_sim
 	_dirty = true
+	if tools != null:
+		_on_tool_changed(tools.tool, tools.build_type)
 
 
 func mark_dirty() -> void:
@@ -281,8 +287,23 @@ func _on_mode_pressed(mode: int) -> void:
 
 
 func _on_tool_changed(_tool: StringName, _type: StringName) -> void:
+	site_warning = _site_warning()
 	_sync_buttons()
 	_sync_hint()
+
+
+## The Great Barge needs a level bank beside the river; when every such bank is built over,
+## canalled or flooded the player has to clear one. Called once per tool selection.
+func _site_warning() -> String:
+	if sim == null or tools.tool != ToolController.BUILD or tools.build_type != &"great_barge":
+		return ""
+	if not (sim.has_method(&"ark_status") and sim.has_method(&"ark_free_slips")):
+		return ""
+	var status: Dictionary = sim.ark_status()
+	if not bool(status.get("unlocked", false)) or int(status.get("building_id", 0)) != 0 or bool(status.get("launched", false)):
+		return ""
+	var footprint: Array = ContentDB.building(tools.build_type).get("footprint", [6, 3])
+	return EconomyText.slip_hint(status, int(sim.ark_free_slips()), footprint)
 
 
 func _on_farm_mode_changed(_mode: int) -> void:
@@ -314,12 +335,17 @@ func _sync_hint() -> void:
 		var fp: Array = def.get("footprint", [1, 1])
 		var single := int(fp[0]) == 1 and int(fp[1]) == 1
 		_hint_title.text = String(def.get("name", tools.build_type)).to_upper()
+		_hint_text.add_theme_color_override(&"font_color", UITheme.WARNING if site_warning != "" else UITheme.TEXT_DIM)
+		if site_warning != "":
+			_hint_text.text = site_warning + UIText.DOT + cancel
+			return
 		var parts := PackedStringArray(["Click or drag to place" if single else "Click to place"])
 		if int(fp[0]) != int(fp[1]):
 			parts.append("R rotates")
 		parts.append(cancel)
 		_hint_text.text = UIText.DOT.join(parts)
 		return
+	_hint_text.add_theme_color_override(&"font_color", UITheme.TEXT_DIM)
 	for entry in TOOLS:
 		if entry["tool"] == tools.tool:
 			_hint_title.text = String(entry["name"]).to_upper()
@@ -396,8 +422,16 @@ func _building_card(id: String) -> Dictionary:
 		notes.append("Takes about %d days to raise." % build_days)
 	if int(def.get("max_level", 1)) > 1:
 		notes.append("Can be upgraded to level %d." % int(def.get("max_level", 1)))
+	var rows := _cost_rows(_cost(id))
+	# Materials the builders draw from the stores while it rises (the Great Barge).
+	var materials: Dictionary = sim.building_materials(StringName(id)) if sim != null and sim.has_method(&"building_materials") else {}
+	if not materials.is_empty():
+		notes.append("Drawn from the stores as it rises: %s." % UIText.cost_text(materials))
 	if _unique_built(id):
-		notes.append("Already standing: select it with Inspect to raise the next tier.")
+		if int(def.get("max_level", 1)) > 1:
+			notes.append("Already standing: select it with Inspect to raise the next tier.")
+		else:
+			notes.append("Already standing: select it with Inspect.")
 	var footer_parts := PackedStringArray()
 	var key := _key_text(build_action(id))
 	if key != "":
@@ -411,7 +445,7 @@ func _building_card(id: String) -> Dictionary:
 		"subtitle": String(def.get("sumerian", "")),
 		"tag": UIText.category_label(String(def.get("category", ""))),
 		"body": String(def.get("description", "")),
-		"rows": _cost_rows(_cost(id)),
+		"rows": rows,
 		"notes": notes,
 		"footer": UIText.DOT.join(footer_parts),
 	}

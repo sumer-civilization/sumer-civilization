@@ -99,6 +99,8 @@ static func status(sim) -> Dictionary:
 		"provisions": provisions(sim), "me_tablets": tablets, "me_tablets_needed": int(_bal(sim).get("me_tablets", 5)),
 		"can_launch": false, "reason": "",
 	}
+	if out["launched"] and sim.flags.has("ark_passengers"):
+		out["passengers"] = int(sim.flags["ark_passengers"])
 	if b == null:
 		out["reason"] = "The Great Barge has not been laid down." if not out["launched"] else ""
 		return out

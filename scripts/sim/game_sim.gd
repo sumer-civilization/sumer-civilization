@@ -564,6 +564,9 @@ func demolish(building_id: int) -> bool:
 	var b: BuildingInstance = buildings.get(building_id)
 	if b == null:
 		return false
+	if b.type == Ark.TYPE and Ark.is_launched(self):
+		notice.emit(&"warning", "The Great Barge has sailed: there is nothing left on the slip to pull down.")
+		return false
 	var refund := demolish_refund(building_id)
 	_stamp_building(b, 0)
 	buildings.erase(building_id)

@@ -399,7 +399,7 @@ static func phase_view(phase: Dictionary) -> Dictionary:
 		"attacker": int(roundf(a)), "defender": int(roundf(d)),
 		"share": 0.5 if a + d <= 0.0 else a / (a + d),
 		"attacker_losses": int(phase.get("attacker_losses", 0)), "defender_losses": int(phase.get("defender_losses", 0)),
-		"text": String(phase.get("text", "")),
+		"text": mid_sentence(String(phase.get("text", ""))),
 	}
 
 
@@ -441,6 +441,18 @@ static func log_line(entry: Dictionary) -> String:
 		int(entry.get("day", 0)) / 360 + 1, UIText.DOT, String(entry.get("name", "A raid")), UIText.DOT,
 		"held" if bool(entry.get("won", false)) else "lost", "no dead" if dead <= 0 else "%d dead" % dead,
 	]
+
+
+## The sim splices names such as "The city" into the middle of its sentences; a "The" that
+## does not open a sentence is lowered ("... worth 19; the city answered ...").
+static func mid_sentence(text: String) -> String:
+	var out := text
+	var at := out.find(" The ")
+	while at >= 0:
+		if at > 0 and not ".!?:".contains(out[at - 1]):
+			out = out.substr(0, at) + " the " + out.substr(at + 5)
+		at = out.find(" The ", at + 5)
+	return out
 
 
 static func lower_first(text: String) -> String:

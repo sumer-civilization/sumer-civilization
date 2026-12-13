@@ -53,6 +53,7 @@ const MusterScreen := preload("res://scripts/ui/muster_screen.gd")
 const BattleStele := preload("res://scripts/ui/battle_stele.gd")
 const RegionScreen := preload("res://scripts/ui/region_screen.gd")
 const StrategyText := preload("res://scripts/ui/strategy_text.gd")
+const EconomyText := preload("res://scripts/ui/economy_text.gd")
 
 const EDGE := 12.0
 const MODAL_NONE := &""
@@ -98,6 +99,10 @@ var _battle_report: Dictionary = {}   ## the battle the chip offers
 var _battle_chip_day := 0
 var _unread_report := 0               ## expedition id of the homecoming the chip offers
 var _report_chip_day := 0
+var _ark_chip: Button
+var _ark_bar: ProgressBar
+var _ark_building := 0                ## the hull the chip opens (0 = none laid down yet)
+var _ark_dirty := true
 var _army: Object
 var _region: Object
 var _narrative: Object
@@ -192,6 +197,8 @@ func _build() -> void:
 	status.add_child(_battle_chip)
 	_report_chip = _make_chip("ReportChip", _on_report_chip_pressed)
 	status.add_child(_report_chip)
+	_ark_chip = _make_ark_chip()
+	status.add_child(_ark_chip)
 
 	lens_panel = LensPanel.new()
 	lens_panel.name = "LensPanel"
@@ -334,6 +341,26 @@ func _make_chip(chip_name: String, handler: Callable) -> Button:
 	return chip
 
 
+## The Great Barge at a glance, shown once the shipwrights know how to build her: the hull's
+## progress, then "afloat: provision and launch". Click to open her ledger (or to pick a slip
+## while none is laid down).
+func _make_ark_chip() -> Button:
+	var chip := _make_chip("ArkChip", _on_ark_chip_pressed)
+	_ark_bar = ProgressBar.new()
+	_ark_bar.name = "Progress"
+	_ark_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ark_bar.show_percentage = false
+	_ark_bar.max_value = 1.0
+	_ark_bar.step = 0.001
+	_ark_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_ark_bar.offset_left = 8.0
+	_ark_bar.offset_right = -8.0
+	_ark_bar.offset_top = -4.0
+	_ark_bar.offset_bottom = -1.0
+	chip.add_child(_ark_bar)
+	return chip
+
+
 ## Reminder that a petition still waits at court; click to hear it again.
 func _make_petition_chip() -> Button:
 	var chip := Button.new()
@@ -368,6 +395,9 @@ func _bind(new_sim) -> void:
 		&"notice": _on_notice,
 		&"campaign_ended": _on_campaign_ended,
 		&"day_advanced": _on_day_advanced,
+		&"building_added": _on_ark_event,
+		&"building_removed": _on_ark_event,
+		&"building_changed": _on_ark_event,
 	})
 	if new_timeline == null or not new_timeline.has_signal(&"act_started"):
 		UIUtil.swap_signals(null, new_sim, {&"act_changed": _on_act_changed})
@@ -420,6 +450,7 @@ func _bind(new_sim) -> void:
 	_battle_chip.visible = false
 	_unread_report = 0
 	_report_chip.visible = false
+	refresh_ark_chip()
 	if sim == null:
 		return
 	top_bar.refresh()
@@ -707,6 +738,7 @@ func _on_day_advanced(day: int) -> void:
 		_battle_chip.visible = false
 	if _report_chip.visible and day - _report_chip_day > CHIP_DAYS:
 		_dismiss_report_chip()
+	_ark_dirty = true
 
 
 ## Shows the reminder chip while a petition waits unanswered and no tablet is open.
@@ -737,6 +769,7 @@ func show_campaign_end(_outcome: StringName) -> void:
 			screen.close(false)
 	_petition_chip.visible = false
 	_battle_chip.visible = false
+	_ark_chip.visible = false
 	_dismiss_report_chip()
 	var summary := ReignSummary.build(sim, KingList.peak_population(sim))
 	var engraved: bool = KingList.add_entry(summary)
@@ -879,6 +912,66 @@ func _on_disfavor_changed(active: bool) -> void:
 	if active and _region != null and sim != null:
 		banner.announce("An oath is broken", "Utu's Disfavor", 5.0,
 			"The Sun Judge turns his face from the city's scales for %s." % UIText.span_text(int(_region.disfavor_days_left(sim))), &"crisis")
+
+
+# --- The Great Barge -----------------------------------------------------------------------
+
+func _on_ark_event(_arg: Variant = null) -> void:
+	_ark_dirty = true
+
+
+func _process(_delta: float) -> void:
+	if _ark_dirty:
+		refresh_ark_chip()
+
+
+## Rewrites the Great Barge chip from sim.ark_status() (hidden until the hull is unlocked
+## and once the reign is over).
+func refresh_ark_chip() -> void:
+	_ark_dirty = false
+	_ark_building = 0
+	if sim == null or not sim.has_method(&"ark_status") or sim.outcome != &"":
+		_ark_chip.visible = false
+		return
+	var status: Dictionary = sim.ark_status()
+	_ark_building = int(status.get("building_id", 0))
+	var site := ""
+	if _ark_building != 0 and sim.has_method(&"building_report"):
+		site = String(sim.building_report(_ark_building).get("status", ""))
+	var names: Array = []
+	var balance: Variant = sim.get("balance")
+	if balance is Dictionary:
+		names = (balance as Dictionary).get("ark", {}).get("stage_names", [])
+	var chip := EconomyText.ark_chip(status, names, site)
+	_ark_chip.visible = bool(chip["visible"])
+	_ark_chip.text = String(chip["text"])
+	_ark_bar.value = float(chip["progress"])
+	_ark_bar.visible = _ark_building != 0 and not bool(status.get("built", false))
+	var color := UITheme.SALT
+	match String(chip["tone"]):
+		"gold":
+			color = UITheme.GOLD_BRIGHT
+		"good":
+			color = UITheme.GOOD
+		"warning":
+			color = UITheme.WARNING
+		"crisis":
+			color = UITheme.CRISIS
+	_ark_chip.add_theme_color_override(&"font_color", color)
+
+
+func _on_ark_chip_pressed() -> void:
+	if sim == null or overlay_open():
+		return
+	if _ark_building != 0 and sim.building(_ark_building) != null:
+		inspect_building(_ark_building)
+		var hull = sim.building(_ark_building)
+		if world != null and world.get("camera_rig") != null and hull != null:
+			var rect: Rect2i = hull.rect(hull.definition())
+			var centre := Vector2(rect.position) + Vector2(rect.size) * 0.5
+			world.camera_rig.focus_on(Vector3(centre.x, float(sim.grid.elevation_at(hull.x, hull.y)) * 0.5, centre.y))
+	else:
+		tools.set_tool(ToolController.BUILD, &"great_barge")
 
 
 # --- Keyboard ------------------------------------------------------------------------------

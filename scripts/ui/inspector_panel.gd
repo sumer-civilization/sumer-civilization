@@ -1,8 +1,9 @@
 extends PanelContainer
 ## Building inspector: opened by clicking a building with the Inspect tool. Shows what the
 ## building is doing in plain words and hosts its controls (farming mode, job priority,
-## upgrade, quay purchases, demolish). All rows are created once; refresh() only updates
-## text, colours and visibility.
+## upgrade, quay purchases, building orders such as launching the Great Barge, demolish).
+## Rows are created once; refresh() only updates text, colours and visibility (the Great
+## Barge ledger and the orders are rebuilt when their content changes).
 
 const UITheme := preload("res://scripts/ui/ui_theme.gd")
 const UIText := preload("res://scripts/ui/ui_text.gd")
@@ -13,14 +14,21 @@ const BasinGrid := preload("res://scripts/sim/basin_grid.gd")
 const BuildingInstance := preload("res://scripts/sim/building_instance.gd")
 const ContentDB := preload("res://scripts/sim/content_db.gd")
 const ToolController := preload("res://scripts/ui/tool_controller.gd")
+const EconomyText := preload("res://scripts/ui/economy_text.gd")
 
 const PANEL_WIDTH := 304.0
 const REFRESH_INTERVAL := 0.2
 const BUY_AMOUNT := 10.0
 const TRADE_GOODS: Array[StringName] = [&"copper", &"tin", &"cedar"]
+const ARK_TYPE := &"great_barge"
+## Building orders that cannot be undone: asked twice. id -> [yes, no].
+const CONFIRM_ACTIONS := {"launch": ["Cast off", "Not yet"]}
 
 const STATUS_TEXT := {
 	"under_construction": ["Under construction", "warning"],
+	"no_materials": ["Work has stopped: the stores have run out of materials", "warning"],
+	"afloat": ["Afloat on her slip: provision and launch her", "gold"],
+	"launched": ["Launched: she rides the flood", "good"],
 	"flooded": ["Flooded: nothing works under water", "crisis"],
 	"closed": ["Closed: job priority is Off", "dim"],
 	"unstaffed": ["No workers: every hand is busy elsewhere", "warning"],
@@ -42,6 +50,7 @@ var building_id: int = 0
 var _dirty := false
 var _cooldown := 0.0
 var _confirming := false
+var pending_action := ""          ## building order waiting for its "are you sure"
 
 var _icon: Icon
 var _name_label: Label
@@ -51,6 +60,7 @@ var _status_label: Label
 var _progress_box: VBoxContainer
 var _progress_caption: Label
 var _progress_bar: ProgressBar
+var _materials_label: Label
 var _workers_row: HBoxContainer
 var _workers_label: Label
 var _production_label: Label
@@ -66,7 +76,14 @@ var _priority_caption: Label
 var _priority_buttons: Array[Button] = []
 var _trade_box: VBoxContainer
 var _trade_buttons: Dictionary = {}   ## resource id -> Button
+var _trade_rows: Dictionary = {}      ## resource id -> HBoxContainer
+var _trade_stock: Dictionary = {}     ## resource id -> Label
 var _trade_reason: Label
+var _ark_box: VBoxContainer
+var _ark_stage_row: HBoxContainer
+var _ark_grid: GridContainer
+var _ark_note: Label
+var _ark_key := ""                ## signature of the ledger currently built
 var _upgrade_box: VBoxContainer
 var _upgrade_button: Button
 var _upgrade_cost: Label
@@ -137,6 +154,9 @@ func setup() -> void:
 	_progress_bar.step = 0.001
 	_progress_bar.custom_minimum_size = Vector2(0, 8)
 	_progress_box.add_child(_progress_bar)
+	_materials_label = UITheme.label("", UITheme.FONT_SMALL, UITheme.TEXT_DIM)
+	_materials_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_progress_box.add_child(_materials_label)
 	box.add_child(_progress_box)
 
 	_workers_row = HBoxContainer.new()
@@ -154,6 +174,7 @@ func setup() -> void:
 	_build_priority_section(box)
 	_build_trade_section(box)
 	_build_upgrade_section(box)
+	_build_ark_section(box)
 	_actions_box = _section(box, "Orders")
 	_actions_box.visible = false
 	_build_demolish_section(box)
@@ -238,16 +259,53 @@ func _build_priority_section(box: Control) -> void:
 func _build_trade_section(box: Control) -> void:
 	_trade_box = _section(box, "Buy from the barges")
 	for id in TRADE_GOODS:
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override(&"separation", 8)
 		var button := Button.new()
+		button.name = "Buy_" + String(id)
 		button.focus_mode = Control.FOCUS_NONE
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override(&"font_size", UITheme.FONT_SMALL)
 		button.pressed.connect(_on_buy.bind(id))
-		_trade_box.add_child(button)
+		row.add_child(button)
+		# What the stall still holds: the bazaar sells little and restocks slowly.
+		var stock := UITheme.label("", UITheme.FONT_SMALL, UITheme.TEXT_DIM, UITheme.numeric(600))
+		stock.name = "Stock"
+		stock.custom_minimum_size = Vector2(44, 0)
+		stock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(stock)
+		_trade_box.add_child(row)
+		_trade_rows[id] = row
 		_trade_buttons[id] = button
+		_trade_stock[id] = stock
 	_trade_reason = UITheme.label("", UITheme.FONT_SMALL, UITheme.WARNING)
+	_trade_reason.name = "Reason"
 	_trade_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_trade_box.add_child(_trade_reason)
+
+
+## The Great Barge: hull stages, who and what goes aboard, the tablets of the Me.
+func _build_ark_section(box: Control) -> void:
+	_ark_box = _section(box, "The Great Barge")
+	_ark_box.visible = false
+	_ark_stage_row = HBoxContainer.new()
+	_ark_stage_row.name = "Stages"
+	_ark_stage_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ark_stage_row.add_theme_constant_override(&"separation", 5)
+	_ark_box.add_child(_ark_stage_row)
+	_ark_grid = GridContainer.new()
+	_ark_grid.name = "Ledger"
+	_ark_grid.columns = 2
+	_ark_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ark_grid.add_theme_constant_override(&"h_separation", 10)
+	_ark_grid.add_theme_constant_override(&"v_separation", 2)
+	_ark_box.add_child(_ark_grid)
+	_ark_note = UITheme.label("", UITheme.FONT_SMALL, UITheme.TEXT_DIM)
+	_ark_note.name = "Note"
+	_ark_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ark_box.add_child(_ark_note)
 
 
 func _build_upgrade_section(box: Control) -> void:
@@ -342,6 +400,7 @@ func open(p_building_id: int) -> void:
 		return
 	building_id = p_building_id
 	_confirming = false
+	pending_action = ""
 	visible = true
 	refresh()
 	opened.emit(building_id)
@@ -352,6 +411,7 @@ func close() -> void:
 	building_id = 0
 	visible = false
 	_confirming = false
+	pending_action = ""
 	if was_open:
 		closed.emit()
 
@@ -391,6 +451,8 @@ func refresh() -> void:
 	if status == "":
 		status = "under_construction" if not b.is_built() else ("flooded" if b.flooded else "idle")
 	var status_entry: Array = STATUS_TEXT.get(status, [status.capitalize(), "dim"])
+	if b.type == ARK_TYPE and status == "idle":
+		status_entry = ["Finished: she waits on her slip for the flood", "info"]
 	_status_label.text = status_entry[0]
 	_status_label.visible = _status_label.text != ""
 	match String(status_entry[1]):
@@ -402,6 +464,8 @@ func refresh() -> void:
 			_status_label.add_theme_color_override(&"font_color", UITheme.CRISIS)
 		"info":
 			_status_label.add_theme_color_override(&"font_color", UITheme.LAPIS_PALE)
+		"gold":
+			_status_label.add_theme_color_override(&"font_color", UITheme.GOLD_BRIGHT)
 		_:
 			_status_label.add_theme_color_override(&"font_color", UITheme.TEXT_DIM)
 
@@ -419,6 +483,16 @@ func refresh() -> void:
 		_progress_caption.text = "%s %d%%%s" % [next_name if next_name != "" else "Next level", int(b.upgrade_progress * 100.0), crew]
 	else:
 		_progress_box.visible = false
+	# Materials the builders still draw from the stores (the Great Barge's cedar and bitumen).
+	var materials: Dictionary = report.get("materials_left", {})
+	var held := _held(materials)
+	_materials_label.text = EconomyText.materials_line(materials, held)
+	_materials_label.visible = _materials_label.text != "" and not b.is_built()
+	if _materials_label.visible:
+		var missing := EconomyText.materials_missing(materials, held)
+		if not missing.is_empty():
+			_materials_label.text += "\nNone in store: %s." % ", ".join(missing)
+		_materials_label.add_theme_color_override(&"font_color", UITheme.TEXT_DIM if missing.is_empty() else UITheme.WARNING)
 
 	# Workers
 	var slots := int(report.get("slots", def.get("workers", 0)))
@@ -436,9 +510,11 @@ func refresh() -> void:
 	_refresh_priority(b, def, slots)
 	_refresh_trade(b, def)
 	_refresh_upgrade(b, def, levels, max_level, upgrading)
+	_refresh_ark(b, status)
 	_refresh_actions()
 
-	# Demolish
+	# Demolish (a launched barge is beyond the builders' reach)
+	_demolish_button.get_parent().visible = status != "launched"
 	_demolish_button.visible = not _confirming
 	_confirm_box.visible = _confirming
 	if _confirming:
@@ -468,7 +544,18 @@ func _production_text(report: Dictionary) -> String:
 	var capacity := int(report.get("capacity", 0))
 	if capacity > 0:
 		text += ("\n" if text != "" else "") + "Shelters %d citizens" % capacity
+	var storage: Dictionary = report.get("storage", {})
+	if not storage.is_empty():
+		text += ("\n" if text != "" else "") + "Store-room for " + UIText.cost_text(storage)
 	return text
+
+
+## What the stores hold of each resource in `wanted`: { id (String): amount }.
+func _held(wanted: Dictionary) -> Dictionary:
+	var out := {}
+	for id: Variant in wanted:
+		out[String(id)] = float(sim.resource(StringName(String(id))))
+	return out
 
 
 ## Like UIText.rate but keeps two decimals for the small per-building numbers.
@@ -543,23 +630,97 @@ func _refresh_trade(b: BuildingInstance, def: Dictionary) -> void:
 	if not trades:
 		return
 	var any := false
-	var reason := ""
+	var reasons := PackedStringArray()
 	for id in TRADE_GOODS:
 		var button: Button = _trade_buttons[id]
 		var price: float = sim.market_price(id)
-		button.visible = price > 0.0
+		(_trade_rows[id] as Control).visible = price > 0.0
 		if price <= 0.0:
 			continue
 		any = true
-		button.text = "Buy %d %s for %d Silver" % [int(BUY_AMOUNT), UIText.resource_name(id), int(ceilf(price * BUY_AMOUNT))]
-		var verdict: Dictionary = sim.can_buy_resource(id, BUY_AMOUNT) if _has(&"can_buy_resource") else {"ok": true}
+		# One press buys the usual lot, or whatever the stall has left.
+		var stock: float = sim.market_stock(id) if _has(&"market_stock") else INF
+		var amount := EconomyText.buy_amount(BUY_AMOUNT, stock)
+		button.text = EconomyText.buy_label(id, amount, price)
+		var stock_label: Label = _trade_stock[id]
+		stock_label.text = EconomyText.stall_label(stock)
+		stock_label.visible = stock_label.text != ""
+		stock_label.add_theme_color_override(&"font_color", UITheme.WARNING if amount <= 0 else UITheme.TEXT_DIM)
+		var verdict: Dictionary = sim.can_buy_resource(id, float(maxi(amount, 1))) if _has(&"can_buy_resource") else {"ok": true}
 		var ok: bool = verdict.get("ok", true)
 		button.disabled = not ok
-		if not ok and reason == "":
-			reason = String(verdict.get("reason", ""))
+		var reason := String(verdict.get("reason", ""))
+		if not ok and reason != "" and not reasons.has(reason):
+			reasons.append(reason)
 	_trade_box.visible = any
-	_trade_reason.text = reason
-	_trade_reason.visible = reason != ""
+	_trade_reason.text = "\n".join(reasons)
+	_trade_reason.visible = not reasons.is_empty()
+
+
+## Ledger of the Great Barge (sim.ark_status()): hull stages, passengers, provisions needed
+## against what the stores hold, the tablets of the Me. Why she cannot launch yet stands
+## under the launch order below.
+func _refresh_ark(b: BuildingInstance, status: String) -> void:
+	var shown: bool = b.type == ARK_TYPE and _has(&"ark_status")
+	_ark_box.visible = shown
+	if not shown:
+		return
+	var ark: Dictionary = sim.ark_status()
+	var names: Array = []
+	var balance: Variant = sim.get("balance")
+	if balance is Dictionary:
+		names = (balance as Dictionary).get("ark", {}).get("stage_names", [])
+	var rows := EconomyText.ark_rows(ark, _held(ark.get("provisions", {})), int(sim.population))
+	var stages := EconomyText.ark_stages(ark, names)
+	# Once she can be launched the order's own hint says what the tablets mean.
+	var note := "" if status == "launched" or bool(ark.get("can_launch", false)) else EconomyText.ark_tablet_note(ark)
+	var key := JSON.stringify([stages, rows, note])
+	if key == _ark_key:
+		return
+	_ark_key = key
+	for child in _ark_stage_row.get_children():
+		_ark_stage_row.remove_child(child)
+		child.queue_free()
+	for i in stages.size():
+		var stage: Dictionary = stages[i]
+		if i > 0:
+			_ark_stage_row.add_child(UITheme.label("›", UITheme.FONT_SMALL, UITheme.TEXT_FAINT))
+		var color := UITheme.TEXT_FAINT
+		match String(stage["state"]):
+			"done":
+				color = UITheme.GOOD
+			"now":
+				color = UITheme.GOLD_BRIGHT
+		var stage_label := UITheme.label(String(stage["name"]), UITheme.FONT_TINY + 1, color, UITheme.body(600))
+		stage_label.name = "Stage%d" % (i + 1)
+		_ark_stage_row.add_child(stage_label)
+	_ark_stage_row.visible = not stages.is_empty()
+	for child in _ark_grid.get_children():
+		_ark_grid.remove_child(child)
+		child.queue_free()
+	for row: Dictionary in rows:
+		_ark_grid.add_child(UITheme.label(String(row["label"]), UITheme.FONT_SMALL, UITheme.TEXT_DIM))
+		var value := UITheme.label(String(row["value"]), UITheme.FONT_SMALL, _tone_color(String(row["tone"])), UITheme.numeric(600))
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_ark_grid.add_child(value)
+	_ark_note.text = note
+	_ark_note.visible = note != ""
+
+
+func _tone_color(tone: String) -> Color:
+	match tone:
+		"good":
+			return UITheme.GOOD
+		"gold":
+			return UITheme.GOLD_BRIGHT
+		"warning":
+			return UITheme.WARNING
+		"crisis":
+			return UITheme.CRISIS
+		"dim":
+			return UITheme.TEXT_DIM
+	return UITheme.SALT
 
 
 ## Building-specific orders offered by the sim (optional `building_actions(building_id)`:
@@ -573,7 +734,7 @@ func _refresh_actions() -> void:
 				if action is Dictionary and String(action.get("id", "")) != "":
 					actions.append(action)
 	_actions_box.visible = not actions.is_empty()
-	var key := str(building_id) + "|" + JSON.stringify(actions)
+	var key := str(building_id) + "|" + pending_action + "|" + JSON.stringify(actions)
 	if key == _actions_key:
 		return
 	_actions_key = key
@@ -582,8 +743,13 @@ func _refresh_actions() -> void:
 		var stale := _actions_box.get_child(i)
 		_actions_box.remove_child(stale)
 		stale.queue_free()
+	var asked := false
 	for action: Dictionary in actions:
 		var enabled := bool(action.get("enabled", true))
+		if enabled and pending_action != "" and String(action.get("id", "")) == pending_action:
+			asked = true
+			_add_action_question(action)
+			continue
 		var button := Button.new()
 		button.name = "Action_" + String(action.get("id", ""))
 		button.focus_mode = Control.FOCUS_NONE
@@ -597,10 +763,67 @@ func _refresh_actions() -> void:
 			var note_label := UITheme.label(note, UITheme.FONT_SMALL, UITheme.TEXT_DIM if enabled else UITheme.WARNING)
 			note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_actions_box.add_child(note_label)
+	if not asked:
+		# The order asked about is gone or no longer possible.
+		pending_action = ""
 
 
+## The "are you sure" of an order that cannot be undone, in place of its button.
+func _add_action_question(action: Dictionary) -> void:
+	var id := String(action.get("id", ""))
+	var words: Array = CONFIRM_ACTIONS.get(id, ["Do it", "Not yet"])
+	var question := String(action.get("label", id.capitalize())) + "?"
+	if id == "launch" and _has(&"ark_status"):
+		question = EconomyText.ark_confirm_text(sim.ark_status(), int(sim.population))
+	var box := VBoxContainer.new()
+	box.name = "ActionQuestion"
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override(&"separation", 5)
+	var label := UITheme.label(question, UITheme.FONT_SMALL, UITheme.SALT)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(label)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var yes := Button.new()
+	yes.name = "ActionConfirm"
+	yes.text = String(words[0])
+	yes.theme_type_variation = &"LapisButton"
+	yes.focus_mode = Control.FOCUS_NONE
+	yes.pressed.connect(confirm_action)
+	row.add_child(yes)
+	var no := Button.new()
+	no.name = "ActionCancel"
+	no.text = String(words[1])
+	no.focus_mode = Control.FOCUS_NONE
+	no.pressed.connect(cancel_action)
+	row.add_child(no)
+	box.add_child(row)
+	_actions_box.add_child(box)
+
+
+## A pressed order: carried out at once, or asked about first when it cannot be undone.
 func _on_building_action(action_id: String) -> void:
-	if _has(&"perform_building_action"):
+	if CONFIRM_ACTIONS.has(action_id):
+		pending_action = action_id
+		refresh()
+		return
+	_perform_action(action_id)
+
+
+func confirm_action() -> void:
+	var action_id := pending_action
+	pending_action = ""
+	if action_id != "":
+		_perform_action(action_id)
+
+
+func cancel_action() -> void:
+	pending_action = ""
+	refresh()
+
+
+func _perform_action(action_id: String) -> void:
+	if _has(&"perform_building_action") and building_id != 0:
 		sim.perform_building_action(building_id, StringName(action_id))
 	_actions_key = ""
 	refresh()
@@ -647,7 +870,10 @@ func _on_priority(value: int) -> void:
 
 func _on_buy(id: StringName) -> void:
 	if _has(&"buy_resource"):
-		sim.buy_resource(id, BUY_AMOUNT)
+		var stock: float = sim.market_stock(id) if _has(&"market_stock") else INF
+		var amount := EconomyText.buy_amount(BUY_AMOUNT, stock)
+		if amount > 0:
+			sim.buy_resource(id, float(amount))
 	refresh()
 
 

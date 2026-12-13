@@ -86,6 +86,13 @@ func _has_text(node: Node, needle: String) -> bool:
 
 # --- Numbers and goods -----------------------------------------------------------------------
 
+func test_spliced_names_are_lowered_mid_sentence() -> void:
+	check_eq(StrategyText.mid_sentence("The host loosed arrows worth 19; The city answered with 23."), "The host loosed arrows worth 19; the city answered with 23.")
+	check_eq(StrategyText.mid_sentence("They drove at The city. The city held."), "They drove at the city. The city held.")
+	check_eq(StrategyText.mid_sentence("Year 3: The walls held"), "Year 3: The walls held")
+	check_eq(StrategyText.phase_view({"text": "X broke The battle-carts of Kish"})["text"], "X broke the battle-carts of Kish")
+
+
 func test_numbers_are_short_and_signed() -> void:
 	check_eq(StrategyText.fine(2.0), "2")
 	check_eq(StrategyText.fine(2.6), "2.6")

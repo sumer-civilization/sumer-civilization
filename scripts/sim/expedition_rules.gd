@@ -438,7 +438,7 @@ static func _resolve_goods(region, sim, record: Dictionary, dest: Dictionary, ct
 		var template := "text"
 		if hazard.has("strength") and power > 0.0:
 			template = "text_fought" if roundf(lost) >= 1.0 else "text_repelled"
-		events.append(String(hazard.get(template, hazard.get("text", ""))).format({"lost": int(roundf(lost)), "resource": label}))
+		events.append(String(hazard.get(template, hazard.get("text", ""))).format({"lost": _lost_text(lost), "resource": label}))
 	var boss_lost := false
 	var boss: Dictionary = dest.get("boss", {})
 	var route_flag := String(dest.get("route_flag", ""))
@@ -468,7 +468,7 @@ static func _resolve_goods(region, sim, record: Dictionary, dest: Dictionary, ct
 				boss_lost = true
 				_casualties(ctx, _lerp_range(lose.get("casualties", [0.0, 0.0]), severity))
 				_add_devotion(ctx, float(lose.get("devotion", 0.0)))
-				events.append(String(boss.get("text_lose", "")).format({"lost": int(roundf(lost)), "resource": label}))
+				events.append(String(boss.get("text_lose", "")).format({"lost": _lost_text(lost), "resource": label}))
 	if route_flag != "" and not Conditions.flag(sim, route_flag) and not boss_lost:
 		new_flags[route_flag] = true
 		events.append(String(dest.get("opened_text", "The road lies open.")))
@@ -693,3 +693,9 @@ static func _along(dest: Dictionary, t: float) -> Array:
 
 static func _fail(reason: String) -> Dictionary:
 	return {"ok": false, "reason": reason}
+
+
+## Amount lost for a hazard line: a whole number, or "a little" when it rounds to nothing.
+static func _lost_text(lost: float) -> String:
+	var whole := int(roundf(lost))
+	return str(whole) if whole > 0 else "a little"

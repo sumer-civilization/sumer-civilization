@@ -14,6 +14,7 @@ const UIText := preload("res://scripts/ui/ui_text.gd")
 const UIUtil := preload("res://scripts/ui/ui_util.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
 const StrategyText := preload("res://scripts/ui/strategy_text.gd")
+const EconomyText := preload("res://scripts/ui/economy_text.gd")
 const CombatResolver := preload("res://scripts/sim/combat_resolver.gd")
 const Raids := preload("res://scripts/sim/rival_raids.gd")
 
@@ -383,6 +384,13 @@ func _under_arms_block() -> Control:
 	var upkeep := StrategyText.goods(_army.daily_upkeep(sim), true)
 	box.add_child(UITheme.h_rule())
 	box.add_child(_fact("Daily upkeep", (upkeep + " a day") if upkeep != "" else "nothing yet", UITheme.TEXT_DIM))
+	# Pay and rations in arrears (sim.upkeep_report): soldiers start to desert.
+	if sim.has_method(&"upkeep_report"):
+		var arrears := EconomyText.army_arrears(sim.upkeep_report())
+		if arrears != "":
+			var warning := UIKit.wrapped(arrears, UITheme.FONT_SMALL, UITheme.WARNING)
+			warning.name = "Arrears"
+			box.add_child(warning)
 	return box.get_meta(&"panel")
 
 

@@ -26,6 +26,10 @@ extends Node
 ##   region_city | region_hostile | region_break | region_release | region_disfavor   diplomacy
 ##   region_dilmun | region_elam | region_cedar | region_ekur | region_envoy | region_closed
 ##   region_report                                              a homecoming report
+##   ark_chip | ark_slip | ark_stalled | ark_dry | ark_afloat | ark_confirm | ark_launched |
+##   ark_short | ark_no_slip                                    Great Barge: HUD chip, inspector, build hint
+##   stores_full | hover_mudbrick | hover_bitumen | upkeep_hud | muster_unpaid   stores and upkeep
+##   bazaar                                                     quay with a nearly empty stall
 ##   selftest          drives every tool, panel and modal, steps the sim, rebinds to a new
 ##                     campaign, prints "ui_demo selftest: OK" and quits (run it headless:
 ##                     godot --headless --path . res://tests/visual/ui_demo.tscn -- --state=selftest)
@@ -47,6 +51,7 @@ const EdubbaScreen := preload("res://scripts/ui/edubba_screen.gd")
 const PauseLock := preload("res://scripts/ui/pause_lock.gd")
 const RegionMap := preload("res://scripts/ui/region_map.gd")
 const Expeditions := preload("res://scripts/sim/expedition_rules.gd")
+const EconomyText := preload("res://scripts/ui/economy_text.gd")
 
 const WAR_TECHS: Array[StringName] = [
 	&"copper_spearheads", &"close_order_phalanx_drill", &"tin_bronze_alloying", &"kunga_hybrid_breeding",
@@ -140,6 +145,70 @@ func _apply(state: String) -> void:
 			_inspect(&"great_barge")
 		"inspector_granary":
 			_inspect(&"granary")
+		"ark_chip":
+			sim.flags["ark_unlocked"] = true
+			ui.refresh_ark_chip()
+		"ark_slip":
+			_lay_barge(0.45)
+		"ark_stalled":
+			var hull = _lay_barge(0.45)
+			sim.add_resource(&"cedar", -sim.resource(&"cedar"))
+			hull.state["stalled"] = true
+			ui.refresh_ark_chip()
+			ui.inspector.refresh()
+		"ark_dry":
+			_lay_barge(1.0)
+		"ark_afloat":
+			_float_barge(_lay_barge(1.0))
+		"ark_short":
+			_float_barge(_lay_barge(1.0))
+			sim.add_resource(&"bitumen", -sim.resource(&"bitumen") + 12.0)
+			ui.refresh_ark_chip()
+			ui.inspector.refresh()
+		"ark_confirm":
+			_float_barge(_lay_barge(1.0))
+			ui.inspector._on_building_action("launch")
+		"ark_launched":
+			var afloat = _float_barge(_lay_barge(1.0))
+			sim.perform_building_action(afloat.id, &"launch")
+			ui.refresh_ark_chip()
+			ui.inspector.refresh()
+		"ark_no_slip":
+			# Every bank taken: the dock's hint is forced, the search itself is not faked.
+			sim.flags["ark_unlocked"] = true
+			ui.refresh_ark_chip()
+			_use_tool(ToolController.BUILD, &"great_barge")
+			ui.dock.site_warning = EconomyText.slip_hint({"unlocked": true}, 0, ContentDB.building(&"great_barge").get("footprint", [6, 3]))
+			ui.dock._sync_hint()
+		"stores_full":
+			sim.add_resource(&"barley", 1400.0)
+			sim.add_resource(&"mudbrick", 500.0)
+			sim.step_day()
+			sim.step_day()
+			ui.top_bar.refresh()
+			ui.top_bar.show_card_for(&"barley")
+		"hover_mudbrick":
+			_neglect_upkeep()
+			ui.top_bar.show_card_for(&"mudbrick")
+		"hover_bitumen":
+			_neglect_upkeep()
+			ui.top_bar.show_card_for(&"bitumen")
+		"upkeep_hud":
+			_neglect_upkeep()
+			_arm_city()
+			sim.army_unpaid_days = 6
+			sim.add_resource(&"silver", -sim.resource(&"silver"))
+			ui.top_bar.refresh()
+			ui.top_bar.show_card_for(&"silver")
+		"muster_unpaid":
+			_arm_city()
+			sim.army_unpaid_days = 6
+			ui.open_screen(CourtPanel.MUSTER)
+		"bazaar":
+			sim.add_resource(&"silver", 300.0)
+			sim.bazaar_stock["copper"] = 6.3
+			sim.bazaar_stock["tin"] = 0.4
+			_inspect(&"quay")
 		"confirm":
 			ui.inspector._on_demolish_pressed()
 		"toasts":
@@ -485,6 +554,50 @@ func _stir_region() -> void:
 	ui.toasts.clear()
 
 
+## The Great Barge on a slip near the start, raised to `progress` (1.0 = finished), with
+## stores for the launch and three tablets of the Me; the inspector opens on it.
+func _lay_barge(progress: float):
+	sim.flags["ark_unlocked"] = true
+	sim.flags["me_tablets"] = 3
+	var stock := {"barley": 420.0, "bitumen": 130.0, "cedar": 90.0}
+	for id: String in stock:
+		sim.add_resource(StringName(id), float(stock[id]) - float(sim.resource(StringName(id))))
+	var hull = _first_building(&"great_barge")
+	if hull == null:
+		var spot := _find_spot(&"great_barge")
+		if spot.x < 0:
+			push_warning("ui_demo: no bank free for the Great Barge")
+			return null
+		hull = sim.spawn_building(&"great_barge", spot.x, spot.y, 0, progress >= 1.0)
+	hull.progress = clampf(progress, 0.0, 1.0)
+	sim.building_changed.emit(hull)
+	ui.refresh_ark_chip()
+	ui.inspect_building(hull.id)
+	return hull
+
+
+## The Rising Waters reach the slip of a finished barge.
+func _float_barge(hull):
+	if hull == null:
+		return null
+	sim.flags["event_great_deluge"] = true
+	var lift: float = float(sim.grid.elevation_at(hull.x, hull.y)) - float(sim.balance.get("ark", {}).get("float_freeboard", 0.0))
+	if sim.grid.flood_level < lift:
+		sim.grid.flood_level = lift
+	hull.state["afloat"] = true
+	sim.building_changed.emit(hull)
+	ui.refresh_ark_chip()
+	ui.inspector.refresh()
+	return hull
+
+
+## Walls and canals left without upkeep for most of a year.
+func _neglect_upkeep() -> void:
+	sim.disrepair = 0.42
+	sim.canal_disrepair = 0.65
+	ui.top_bar.refresh()
+
+
 func _event_public(event_id: StringName) -> Dictionary:
 	var def: Dictionary = sim.timeline.event_def(event_id)
 	return {"id": String(event_id), "name": String(def.get("name", event_id)), "description": String(def.get("description", ""))}
@@ -720,6 +833,7 @@ func _selftest() -> void:
 	_expect(ui.toasts.get_child_count() > 0, "notices arrive from the new campaign")
 
 	await _selftest_strategy()
+	await _selftest_economy()
 	await _selftest_screens()
 
 	if _failures.is_empty():
@@ -890,6 +1004,95 @@ func _selftest_strategy() -> void:
 
 
 ## Strategy screens, the system menu, stacking with the tablet, and the stele.
+## The Great Barge, the stores and the bazaar: inspector ledger, launch question, HUD chip,
+## warning marks on the top bar.
+func _selftest_economy() -> void:
+	ui.tools.set_tool(ToolController.INSPECT)
+	ui.inspector.close()
+	_expect(not ui._ark_chip.visible, "no Great Barge chip before the hull is unlocked")
+	sim.flags["ark_unlocked"] = true
+	ui.refresh_ark_chip()
+	_expect(ui._ark_chip.visible and ui._ark_chip.text.contains("choose a slip"), "the chip asks for a slip once the hull is unlocked")
+	ui._on_ark_chip_pressed()
+	_expect(ui.tools.tool == ToolController.BUILD and ui.tools.build_type == &"great_barge", "the chip picks the Great Barge build tool")
+	_expect(ui.dock.site_warning == "", "a free bank: no slip warning")
+	ui.tools.set_tool(ToolController.INSPECT)
+
+	var flood: float = sim.grid.flood_level
+	var hull = _lay_barge(0.45)
+	await _frames()
+	_expect(hull != null and ui.inspector.is_open() and ui.inspector._ark_box.visible, "the inspector shows the Great Barge ledger")
+	_expect(ui._ark_chip.text.contains("45%") and ui._ark_bar.visible, "the chip shows the hull's progress")
+	_expect(ui.inspector._materials_label.visible and ui.inspector._materials_label.text.contains("Still to draw"), "the inspector lists the materials still to draw")
+	var launch: Button = ui.inspector._actions_box.find_child("Action_launch", true, false)
+	_expect(launch != null and launch.disabled, "an unfinished hull cannot be launched")
+	ui.tools.set_tool(ToolController.BUILD, &"great_barge")
+	_expect(ui.dock.site_warning == "", "no slip warning once the hull is laid down")
+	ui.tools.set_tool(ToolController.INSPECT)
+
+	hull.progress = 1.0
+	_float_barge(hull)
+	ui.inspect_building(hull.id)
+	await _frames()
+	_expect(ui._ark_chip.text.contains("afloat"), "the chip says the barge is afloat")
+	launch = ui.inspector._actions_box.find_child("Action_launch", true, false)
+	_expect(launch != null and not launch.disabled, "an afloat, provisioned barge can be launched")
+	launch.pressed.emit()
+	await _frames()
+	_expect(ui.inspector.pending_action == "launch" and not sim.flags.get("ark_launched", false), "launching asks first")
+	_expect(ui.inspector._actions_box.find_child("ActionConfirm", true, false) != null, "the launch question offers a confirm key")
+	ui.inspector.cancel_action()
+	await _frames()
+	_expect(ui.inspector.pending_action == "" and not sim.flags.get("ark_launched", false), "the launch can be called off")
+	ui.inspector._on_building_action("launch")
+	ui.inspector.confirm_action()
+	await _frames()
+	_expect(sim.flags.get("ark_launched", false) == true, "confirming launches the Great Barge")
+	_expect(ui._ark_chip.text.contains("launched"), "the chip records the launch")
+	ui._on_ark_chip_pressed()
+	_expect(ui.inspector.is_open() and ui.inspector.building_id == hull.id, "the chip opens the barge's ledger")
+	_expect(not ui.inspector._demolish_button.get_parent().visible, "a launched barge cannot be pulled down")
+	ui.inspector.close()
+	# Put the valley back as it was: the rest of the selftest plays an ordinary reign.
+	sim.demolish(hull.id)
+	for flag: String in ["ark_launched", "ark_passengers", "event_great_deluge", "ark_unlocked", "me_tablets"]:
+		sim.flags.erase(flag)
+	sim.grid.flood_level = flood
+	ui.refresh_ark_chip()
+	_expect(not ui._ark_chip.visible, "the chip leaves with the project")
+
+	# Stores and upkeep on the top bar.
+	sim.add_resource(&"barley", 4000.0)
+	ui.top_bar.refresh()
+	_expect(ui.top_bar._alert_icons[&"barley"].visible, "an overflowing granary carries a warning mark")
+	var card: Dictionary = ui.top_bar._resource_card(&"barley")
+	_expect(not card.get("notes", PackedStringArray()).is_empty(), "the barley card explains the overflow")
+	sim.add_resource(&"barley", -3800.0)
+	_neglect_upkeep()
+	_expect(ui.top_bar._alert_icons[&"mudbrick"].visible and ui.top_bar._alert_icons[&"bitumen"].visible, "unpaid upkeep marks Mudbrick and Bitumen")
+	sim.disrepair = 0.0
+	sim.canal_disrepair = 0.0
+	ui.top_bar.refresh()
+	_expect(not ui.top_bar._alert_icons[&"mudbrick"].visible, "the mark clears once the walls are repaired")
+
+	# The bazaar sells what is left in the stall.
+	sim.add_resource(&"silver", 300.0)
+	sim.bazaar_stock["copper"] = 6.3
+	sim.bazaar_stock["tin"] = 0.4
+	_inspect(&"quay")
+	await _frames()
+	var copper_before: float = sim.resource(&"copper")
+	var buy_copper: Button = ui.inspector._trade_buttons[&"copper"]
+	var buy_tin: Button = ui.inspector._trade_buttons[&"tin"]
+	if ui.inspector._trade_box.visible:
+		_expect(buy_copper.text.begins_with("Buy 6 ") and not buy_copper.disabled, "the quay offers the six Copper left")
+		_expect(buy_tin.disabled and ui.inspector._trade_reason.visible, "an empty stall says why")
+		buy_copper.pressed.emit()
+		_expect(is_equal_approx(sim.resource(&"copper"), copper_before + 6.0), "one press buys what the stall holds")
+	ui.inspector.close()
+	await _frames()
+
+
 func _selftest_screens() -> void:
 	ui.tools.set_tool(ToolController.INSPECT)
 	ui.inspector.close()

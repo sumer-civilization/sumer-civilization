@@ -1,13 +1,16 @@
 extends PanelContainer
 ## The "Clay Ledger": thin carved-basalt top bar with resources, citizens, the Devotion and
 ## Unrest meters, the date block, the river gauge and the speed controls. Labels are created
-## once and only their text / colour changes afterwards.
+## once and only their text / colour changes afterwards. A resource whose stores overflow, or
+## whose upkeep goes unpaid (crumbling walls, leaking canals, an unpaid army), carries a small
+## warning mark; its hover card says why.
 
 const UITheme := preload("res://scripts/ui/ui_theme.gd")
 const UIText := preload("res://scripts/ui/ui_text.gd")
 const UIUtil := preload("res://scripts/ui/ui_util.gd")
 const Icon := preload("res://scripts/ui/icon.gd")
 const Meter := preload("res://scripts/ui/meter.gd")
+const EconomyText := preload("res://scripts/ui/economy_text.gd")
 
 const RESOURCE_ORDER: Array[StringName] = [
 	&"barley", &"mudbrick", &"bitumen", &"copper", &"tin", &"bronze", &"silver", &"cedar", &"insight",
@@ -23,6 +26,7 @@ var _dirty := true
 var _cooldown := 0.0
 var _amount_labels: Dictionary = {}   ## resource id -> Label
 var _resource_icons: Dictionary = {}  ## resource id -> Icon
+var _alert_icons: Dictionary = {}     ## resource id -> Icon (warning mark, hidden when all is well)
 var _food_label: Label
 var _people_label: Label
 var _idle_label: Label
@@ -145,6 +149,11 @@ func _resource_chip(id: StringName) -> Control:
 	var amount := UITheme.label("0", UITheme.FONT_NUM, UITheme.SALT, UITheme.numeric(600))
 	chip.add_child(amount)
 	_amount_labels[id] = amount
+	var alert := Icon.new(&"warning", 12, UITheme.WARNING)
+	alert.name = "Alert"
+	alert.visible = false
+	chip.add_child(alert)
+	_alert_icons[id] = alert
 	if id == &"barley":
 		_food_label = UITheme.label("", UITheme.FONT_SMALL, UITheme.TEXT_DIM, UITheme.numeric(600))
 		chip.add_child(_food_label)
@@ -301,6 +310,17 @@ func refresh() -> void:
 	else:
 		_food_label.text = ""
 
+	# Stores that overflow and upkeep that goes unpaid: a warning mark beside the amount.
+	var tones := resource_tones()
+	for id in RESOURCE_ORDER:
+		var tone := String(tones.get(id, ""))
+		var mark: Icon = _alert_icons[id]
+		mark.visible = tone != ""
+		if tone != "":
+			mark.color = UITheme.CRISIS if tone == "crisis" else UITheme.WARNING
+		if tone != "" and String(tones.get(String(id) + ":stores", "")) != "":
+			(_amount_labels[id] as Label).add_theme_color_override(&"font_color", UITheme.WARNING)
+
 	# Citizens / housing / idle hands.
 	var population: int = sim.population
 	if _has(&"housing_capacity"):
@@ -358,6 +378,27 @@ func refresh() -> void:
 	hover.refresh()
 
 
+## Warning state of each resource chip: { id: "" | "warning" | "crisis" }, plus
+## "<id>:stores" = "warning" while that store overflows. Reads sim.storage_report() and
+## sim.upkeep_report().
+func resource_tones() -> Dictionary:
+	var out := {}
+	var stores: Dictionary = sim.storage_report() if _has(&"storage_report") else {}
+	var upkeep: Dictionary = sim.upkeep_report() if _has(&"upkeep_report") else {}
+	for id in RESOURCE_ORDER:
+		var key := String(id)
+		var tone := ""
+		var entry: Variant = stores.get(key, null)
+		if entry is Dictionary and EconomyText.storage_tone(entry) == "warning":
+			tone = "warning"
+			out[key + ":stores"] = "warning"
+		var arrears := EconomyText.upkeep_tone(key, upkeep, float(sim.resource(id)))
+		if arrears == "crisis" or tone == "":
+			tone = arrears
+		out[id] = tone
+	return out
+
+
 ## Days of barley below which the granary reads as "low" (the sim's own warning threshold).
 func _food_warn_days() -> float:
 	var balance: Variant = sim.get("balance") if sim != null else null
@@ -411,7 +452,20 @@ func _resource_card(id: StringName) -> Dictionary:
 	var meta: Array = UIText.RESOURCES.get(id, [String(id).capitalize(), "", ""])
 	var rows: Array = [{"icon": id, "text": "In store", "value": UIText.amount(sim.resource(id))}]
 	var notes := PackedStringArray()
-	if _has(&"storage_capacity"):
+	var late_rows: Array = []     # losses and upkeep, listed under the day's production
+	if _has(&"storage_report"):
+		var entry: Variant = sim.storage_report().get(String(id), null)
+		if entry is Dictionary:
+			for row: Dictionary in EconomyText.storage_rows(entry):
+				var store_row := {"text": row["text"], "value": row["value"], "color": _tone_color(String(row["tone"]))}
+				if String(row["text"]) == "Store-room":
+					rows.append(store_row)
+				else:
+					late_rows.append(store_row)
+			var store_note := EconomyText.storage_note(String(id), entry)
+			if store_note != "":
+				notes.append(store_note)
+	elif _has(&"storage_capacity"):
 		var capacity := float(sim.storage_capacity(id))
 		if capacity > 0.0 and capacity < 1.0e9:
 			var stock := float(sim.resource(id))
@@ -445,6 +499,12 @@ func _resource_card(id: StringName) -> Dictionary:
 				consumed = float(all_consumed.get(String(id), all_consumed.get(id, 0.0)))
 		rows.append({"text": "Produced yesterday", "value": UIText.rate(produced), "color": UITheme.TEXT_DIM})
 		rows.append({"text": "Consumed yesterday", "value": UIText.rate(-consumed), "color": UITheme.TEXT_DIM})
+	if _has(&"upkeep_report"):
+		var upkeep: Dictionary = sim.upkeep_report()
+		for row: Dictionary in EconomyText.upkeep_rows(String(id), upkeep):
+			late_rows.append({"text": row["text"], "value": row["value"], "color": _tone_color(String(row["tone"]))})
+		notes.append_array(EconomyText.upkeep_notes(String(id), upkeep))
+	rows.append_array(late_rows)
 	if id == &"barley" and _has(&"food_days"):
 		var days: float = sim.food_days()
 		var food_color := UITheme.SALT
@@ -460,6 +520,21 @@ func _resource_card(id: StringName) -> Dictionary:
 		if price > 0.0:
 			notes.append("For sale at a River Quay: %s Silver each." % UIText.rate(price).trim_prefix("+"))
 	return {"title": meta[0], "subtitle": meta[1], "body": meta[2], "rows": rows, "notes": notes}
+
+
+func _tone_color(tone: String) -> Color:
+	match tone:
+		"good":
+			return UITheme.GOOD
+		"gold":
+			return UITheme.GOLD_BRIGHT
+		"warning":
+			return UITheme.WARNING
+		"crisis":
+			return UITheme.CRISIS
+		"dim":
+			return UITheme.TEXT_DIM
+	return UITheme.SALT
 
 
 func _people_card() -> Dictionary:
