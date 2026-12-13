@@ -369,6 +369,7 @@ static func resolve(attacker: Dictionary, defender: Dictionary, context: Diction
 	def_out["matchups"] = def_clash["factors"]
 	var rounds: Array = []
 	for phase: Dictionary in phases:
+		phase["text"] = _settle_names(String(phase["text"]), [a_name, d_name])
 		rounds.append("%s: %s" % [phase["name"], phase["text"]])
 	var perspective := String(context.get("perspective", "attacker"))
 	return {
@@ -625,3 +626,22 @@ static func _matchup_text(side_name: String, factors: Dictionary) -> String:
 
 static func _num(value: float) -> String:
 	return str(int(roundf(value)))
+
+
+## Side names such as "The city" are written for the start of a sentence; inside one they
+## take a small "the" ("at the city", not "at The city").
+static func _settle_names(text: String, names: Array) -> String:
+	var out := text
+	for name: String in names:
+		if not name.begins_with("The "):
+			continue
+		var from := 0
+		while true:
+			var at := out.find(name, from)
+			if at < 0:
+				break
+			var before := out.substr(0, at).strip_edges(false, true)
+			if before != "" and not (before.ends_with(".") or before.ends_with("!") or before.ends_with("?")):
+				out = out.substr(0, at) + "t" + out.substr(at + 1)
+			from = at + name.length()
+	return out
