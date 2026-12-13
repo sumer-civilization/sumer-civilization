@@ -5,7 +5,7 @@
 		"placement": { "min_elevation": 0, "max_elevation": 5 },
 		"cost": { "mudbrick": 100 }, "workers": 10, "build_days": 30, "build_crew": 12,
 		"cost_mod": "ziggurat_cost_mult",
-		"storage_per_level": { "barley": 250, "mudbrick": 500, "bitumen": 40 },
+		"storage_per_level": { "barley": 400, "mudbrick": 500, "bitumen": 40 },
 		"levels": [
 			{ "name": "Foundation Terrace", "devotion_grant": 5 },
 			{ "name": "Second Tier", "cost": { "mudbrick": 250 }, "build_days": 40, "min_devotion": 0, "devotion_grant": 6 },

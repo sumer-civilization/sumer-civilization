@@ -951,7 +951,7 @@ func to_dict() -> Dictionary:
 		"version": 1,
 		"seed": seed_value, "rng_state": str(rng.state),
 		"deity": String(deity_id), "map": String(map_id),
-		"day": day, "resources": res, "population": population,
+		"day": day, "resources": res, "population": population, "peak_population": peak_population,
 		"devotion": devotion, "unrest": unrest, "river_level": river_level,
 		"outcome": String(outcome),
 		"grid": grid.to_dict(), "buildings": blds, "next_building_id": next_building_id,

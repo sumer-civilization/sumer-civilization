@@ -466,6 +466,8 @@ func test_settled_state_saves_byte_for_byte() -> void:
 	sim.want_memory = 7.5
 	sim.bazaar_stock = {"copper": 2.5}
 	sim.day_lost = {"barley": 1.5}
+	check_eq(sim.peak_population, sim.population, "the peak starts at the first settlers")
+	sim.peak_population = sim.population + 25
 	var text := JSON.stringify(sim.to_dict())
 	var restored := GameSim.new()
 	restored.from_dict(JSON.parse_string(text))
@@ -476,6 +478,19 @@ func test_settled_state_saves_byte_for_byte() -> void:
 	check_near(restored.famine_memory, 12.0)
 	check_near(restored.want_memory, 7.5)
 	check_near(restored.market_stock(&"copper"), 2.5)
+	check_eq(restored.peak_population, sim.population + 25, "the peak population is saved")
+	# It follows growth (also from effects) and never falls.
+	restored.apply_effects({"population": 40})
+	check_eq(restored.peak_population, restored.population)
+	restored.apply_effects({"population": -30})
+	restored.resources[&"barley"] = 400.0
+	restored.step_day()
+	check_eq(restored.peak_population, sim.population + 40, "losses do not lower the peak")
+	var old_save: Dictionary = JSON.parse_string(text)
+	old_save.erase("peak_population")
+	var legacy := GameSim.new()
+	legacy.from_dict(old_save)
+	check_eq(legacy.peak_population, legacy.population, "older saves start from the current population")
 	sim.new_campaign(3)
 	check_near(sim.disrepair, 0.0)
 	check_near(sim.famine_memory, 0.0)

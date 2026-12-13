@@ -38,7 +38,7 @@
 	"brewery": { "reserve_days": 60 },
 	"storage": {
 		"base": { "barley": 600, "mudbrick": 300, "bitumen": 150 },
-		"overflow_decay": 0.08,
+		"overflow_decay": 0.04,
 		"barley_spoilage_per_year": 0.10,
 		"granary_spoilage_mult": 0.25,
 		"spoilage_tech_mult": { "granary_ledgers": 0.5 },

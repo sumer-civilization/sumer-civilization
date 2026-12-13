@@ -219,7 +219,8 @@ func _muster(military: Variant) -> void:
 	if sim.resource(&"mudbrick") >= 120.0 and _count(&"rampart") < 44 and _sites() < 4:
 		if _raise_walls(44) > 0:
 			return
-	if int(military.soldiers_total()) >= int(float(sim.population) * 0.14) or sim.food_days() < 60.0:
+	# Soldiers only from hands the fields and workshops can spare.
+	if int(military.soldiers_total()) >= int(float(sim.population) * 0.10) or sim.food_days() < 60.0 or sim.workforce_idle() < 4:
 		return
 	for unit: StringName in [&"phalanx", &"archer", &"levy"]:
 		if military.can_recruit(sim, unit, 2)["ok"]:
