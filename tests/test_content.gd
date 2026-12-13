@@ -33,6 +33,7 @@ const EVENT_START_KEYS: Array[String] = ["day", "year", "day_of_year", "conditio
 const RAID_KEYS: Array[String] = [
 	"name", "strength", "strength_flags", "defense", "defense_flags", "rampart_types", "gate_types", "bronze_spent",
 	"victory", "loss", "flag_won", "flag_lost", "chronicle_won", "chronicle_lost", "notice_won", "notice_lost",
+	"id", "terrain", "mix", "units", "modifiers",
 ]
 const REQUIRED_EVENTS: Array[String] = [
 	"receding_silt", "first_dilmun_sail", "envoy_of_nippur", "boat_of_heaven", "gu_edin_drought", "cedar_expedition",

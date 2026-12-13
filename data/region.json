@@ -46,7 +46,6 @@
 				"land": { "count": 1, "none": "No caravan can be raised.", "full": "The caravan is still on the road." },
 				"envoy": { "count": 1, "none": "No envoy can be spared.", "full": "Your envoy has not yet returned." }
 			},
-			"escort_power": { "levy": 1.0, "phalanx": 2.0, "archer": 1.9, "battle_cart": 7.5, "war_barge": 10.0, "sapper": 4.5, "retinue": 4.75 },
 			"escort_deterrence": 0.6, "escort_protection": 1.0,
 			"wounded_share": 0.5,
 			"max_loss_share": 0.85,

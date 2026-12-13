@@ -19,7 +19,10 @@ extends RefCounted
 ## Effects: everything `sim.apply_effects()` understands (resources, devotion, unrest,
 ## population, flags, modifiers) plus the extensions handled here:
 ##   me_tablets: n, counters: { name: delta }, clear_flags: [..], grant_tech: id | [ids],
-##   start_event: id, end_event: id, raid: { ... } (see story_raid.gd), refresh_hydrology: true,
+##   start_event: id, end_event: id, refresh_hydrology: true,
+##   raid: { ... } (see story_raid.gd; fought by military.defend_raid(), so a spec may also
+##          carry id, terrain: "plain" | "marsh" | "river", mix: { unit id: share },
+##          units: { unit id: count } and modifiers for the attacking host),
 ##   relations: { "ur": -15, "downstream": 5 }   (city id, or "all" / "upstream" / "downstream"),
 ##   contract: { "city": "kish", "kind": "non_aggression", "days": 1080, "free": false } | [ ... ]
 ##             (sealed by story fiat; days 0 = the kind's usual term, < 0 = perpetual),

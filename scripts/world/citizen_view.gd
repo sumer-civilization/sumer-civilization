@@ -13,9 +13,10 @@ extends Node3D
 ##   revellers on the brewery plaza, idlers and children around the houses. Strikes gather
 ##   the workers in knots at the plaza / ziggurat, famine empties and slows the streets, a
 ##   flood sends everyone to the ziggurat, the Great Barge or the highest dry ground.
-## * Movement is cosmetic (no softlocks): straight / L / Z shaped walks over the terraces
-##   (scripts/world/citizen_logic.gd); where no dry route exists a villager slips indoors
-##   and reappears at the destination.
+## * Movement is cosmetic (no softlocks): walks follow tile paths over the terraces, round
+##   buildings and through the gates (scripts/world/citizen_logic.gd, an AStarGrid2D rebuilt
+##   with the town); where no dry route exists a villager slips indoors and reappears at
+##   the destination.
 ## * Animation time is scaled by `SimClock.speed` and frozen while the sim is paused.
 ##
 ## Only reads the sim. Bind with `setup(sim)`.
@@ -30,7 +31,7 @@ const Logic := preload("res://scripts/world/citizen_logic.gd")
 const TrafficView := preload("res://scripts/world/traffic_view.gd")
 
 ## Waypoints kept per agent for its current walk.
-const MAX_WAYPOINTS := 32
+const MAX_WAYPOINTS := 48
 const STRIDE := CitizenMesh.STRIDE
 ## Frame deltas above this are clamped (hitches, software rendering).
 const MAX_DELTA := 0.25
@@ -692,7 +693,8 @@ func _roster() -> Dictionary:
 	var military = sim.get(&"military") if sim != null else null
 	if military == null:
 		return {}
-	var roster = military.get(&"roster")
+	# fit units only: { unit id: count }
+	var roster = military.garrison() if military.has_method(&"garrison") else military.get(&"roster")
 	return roster if roster is Dictionary else {}
 
 

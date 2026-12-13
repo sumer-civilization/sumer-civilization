@@ -11,9 +11,9 @@
 			{ "name": "Second Tier", "cost": { "mudbrick": 250 }, "build_days": 40, "min_devotion": 0, "devotion_grant": 6 },
 			{ "name": "Third Tier", "cost": { "mudbrick": 450, "bitumen": 25 }, "build_days": 50, "min_devotion": 30, "devotion_grant": 7 },
 			{ "name": "Cedar Stair", "cost": { "mudbrick": 700, "bitumen": 50, "cedar": 20, "bronze": 10, "silver": 20 }, "build_days": 60, "min_devotion": 45, "devotion_grant": 8 },
-			{ "name": "Bronze Terrace", "cost": { "mudbrick": 1200, "bitumen": 100, "cedar": 80, "bronze": 40, "silver": 100 }, "build_days": 180, "min_devotion": 55, "devotion_grant": 9 },
-			{ "name": "Silver Terrace", "cost": { "mudbrick": 2000, "bitumen": 160, "cedar": 140, "bronze": 80, "silver": 200 }, "build_days": 270, "min_devotion": 65, "devotion_grant": 10 },
-			{ "name": "Lapis Sanctuary", "cost": { "mudbrick": 3000, "bitumen": 240, "cedar": 220, "bronze": 140, "silver": 350 }, "build_days": 360, "min_devotion": 75, "devotion_grant": 15 }
+			{ "name": "Bronze Terrace", "cost": { "mudbrick": 1200, "bitumen": 100, "cedar": 80, "bronze": 40, "silver": 200 }, "build_days": 180, "min_devotion": 55, "devotion_grant": 9 },
+			{ "name": "Silver Terrace", "cost": { "mudbrick": 2000, "bitumen": 160, "cedar": 180, "bronze": 80, "silver": 400 }, "build_days": 270, "min_devotion": 65, "devotion_grant": 10 },
+			{ "name": "Lapis Sanctuary", "cost": { "mudbrick": 3000, "bitumen": 240, "cedar": 280, "bronze": 140, "silver": 800 }, "build_days": 360, "min_devotion": 75, "devotion_grant": 15 }
 		],
 		"description": "City heart and Act IV wonder. Grows from 1 to 7 stepped tiers. Its priests lift Devotion."
 	},

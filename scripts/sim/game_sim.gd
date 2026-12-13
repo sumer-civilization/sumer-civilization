@@ -203,6 +203,9 @@ func _create_subsystems() -> void:
 	timeline = CampaignTimeline.new()
 	military = Military.new()
 	region = Region.new()
+	# Recruits and deserters change who is free to work, also while the clock is paused.
+	if military.has_signal(&"roster_changed"):
+		military.roster_changed.connect(reallocate_workforce)
 
 
 func _subsystems() -> Array:

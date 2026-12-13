@@ -257,7 +257,9 @@ func test_reign_summary_of_a_short_reign() -> void:
 func test_notable_lines_are_few_weighted_and_in_order() -> void:
 	var chronicle: Array = []
 	for i in 30:
-		chronicle.append({"day": i * 100, "kind": "tech", "text": "tech %d" % i})
+		chronicle.append({"day": i * 100, "kind": "tech", "text": "teaching %s" % char(97 + i)})
+	chronicle.append({"day": 1600, "kind": "battle", "text": "the raid"})
+	chronicle.append({"day": 1900, "kind": "battle", "text": "the raid"})
 	chronicle.append({"day": 1550, "kind": "battle", "text": "the raid"})
 	chronicle.append({"day": 250, "kind": "event", "text": "the sail"})
 	chronicle.append({"day": 3000, "kind": "ending", "text": "the end"})
@@ -271,6 +273,7 @@ func test_notable_lines_are_few_weighted_and_in_order() -> void:
 		last_year = int(line["year"])
 	check(texts.has("the raid") and texts.has("the sail"), "battles and events are kept before lesser lines")
 	check(not texts.has("the end"), "the ending line is shown elsewhere")
+	check_eq(texts.count("the raid"), 1, "a repeated line is quoted once")
 	check_eq(ReignSummary.notable([], 5).size(), 0)
 	check(ReignSummary.notable(chronicle).size() <= ReignSummary.MAX_NOTABLE, "the default limit holds")
 

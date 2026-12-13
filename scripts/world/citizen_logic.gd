@@ -7,13 +7,14 @@ extends RefCounted
 ##                          a walkability map of the basin
 ##   * `assign_roles()`     who does what, from the workforce the sim put in each building
 ##   * `plan_leg()`         where an agent goes next (its role's little loop of errands)
-##   * `find_route()`       a straight / L / Z shaped tile route that avoids water, walls and
-##                          buildings where a simple detour exists
+##   * `find_route()`       the tile path between two tiles over the town's walk grid (an
+##                          AStarGrid2D: buildings, ramparts and the river are solid, gates
+##                          are open, canals are waded only when the way round is long)
 ##   * `expand_route()`     the route as 3D waypoints that step up and down the terraces
 ##
-## Movement is cosmetic (GDD 2.2: no pathfinding softlocks): a route that would have to
-## cross the river or flooded land is reported as `blocked` and the view lets the villager
-## slip indoors and reappear instead.
+## Movement is cosmetic (GDD 2.2: no pathfinding softlocks): when there is no dry way to a
+## goal the route is reported as `blocked` and the view lets the villager slip indoors and
+## reappear instead.
 
 const BasinGrid := preload("res://scripts/sim/basin_grid.gd")
 const ContentDB := preload("res://scripts/sim/content_db.gd")
@@ -34,11 +35,12 @@ const ROLE_NAMES: Array[String] = [
 
 ## Walkability classes of a tile.
 enum Walk { OPEN = 0, FIELD = 1, GATE = 2, CANAL = 3, BUILDING = 4, WALL = 5, RIVER = 6 }
-const WALK_COST: Array[float] = [1.0, 1.15, 0.9, 7.0, 30.0, 60.0, 400.0]
-const SUBMERGED_COST := 1000.0
-## A route costing this much crosses the river or flooded land somewhere.
+## Path weight of a tile by class; classes from BUILDING up are solid (never walked).
+const WALK_COST: Array[float] = [1.0, 2.0, 1.0, 7.0, 400.0, 400.0, 400.0]
+## Weight of flooded land: waded only to get out of the water.
+const SUBMERGED_COST := 30.0
+## `route_cost` of a goal that cannot be walked to.
 const BLOCK_COST := 400.0
-const STEP_COST := 0.3
 
 ## Villagers shown per citizen and the default cap (GDD: 100-400).
 const VISIBLE_SHARE := 0.75
@@ -98,6 +100,9 @@ class Town:
 	var high_ground := Vector2i(-1, -1)   ## driest free tile near the town (refuge)
 	var has_channels := false
 	var signature := 0
+	var astar: AStarGrid2D                ## walk grid (see `find_route`)
+	var wet := PackedByteArray()          ## 1 where the walk grid knows the tile as flooded
+	var any_wet := false
 
 	func of_type(type: StringName) -> Array:
 		return by_type.get(type, [])
@@ -124,13 +129,10 @@ class Leg:
 	var next_phase := 0
 
 
-## A candidate tile route: up to four corner tiles.
+## A tile path (start tile first, goal tile last; steps may be diagonal).
 class Route:
 	extends RefCounted
-	var px := PackedInt32Array([0, 0, 0, 0])
-	var py := PackedInt32Array([0, 0, 0, 0])
-	var n := 0
-	var cost := 0.0
+	var tiles: Array[Vector2i] = []
 	var blocked := false
 
 
@@ -226,8 +228,36 @@ static func survey(grid: BasinGrid, buildings) -> Town:
 		town.center = Vector2i(sum / float(counted))
 	town.walk = walk
 	town.signature = signature
+	_build_walk_grid(town)
 	refresh_refuge(town, grid)
 	return town
+
+
+## The AStarGrid2D behind `find_route`: open ground everywhere, weights and solids from the
+## walk classes. Flooded tiles are added by `refresh_refuge`.
+static func _build_walk_grid(town: Town) -> void:
+	var astar := AStarGrid2D.new()
+	astar.region = Rect2i(0, 0, BasinGrid.SIZE, BasinGrid.SIZE)
+	astar.cell_size = Vector2.ONE
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	astar.update()
+	var size := BasinGrid.SIZE
+	var walk := town.walk
+	for i in BasinGrid.TILE_COUNT:
+		var klass := walk[i]
+		if klass == Walk.OPEN or klass == Walk.GATE:
+			continue
+		var cell := Vector2i(i % size, i / size)
+		if klass >= Walk.BUILDING:
+			astar.set_point_solid(cell, true)
+		else:
+			astar.set_point_weight_scale(cell, WALK_COST[klass])
+	town.astar = astar
+	town.wet = PackedByteArray()
+	town.wet.resize(BasinGrid.TILE_COUNT)
+	town.any_wet = false
 
 
 ## Cheap fingerprint of the facts `survey` + `assign_roles` depend on, to detect changes the
@@ -247,12 +277,21 @@ static func refresh_refuge(town: Town, grid: BasinGrid) -> void:
 	var best := -1.0e9
 	var best_tile := Vector2i(-1, -1)
 	var flood := grid.flood_level
+	var sync := town.astar != null and (flood > 0.0 or town.any_wet)
+	var any_wet := false
 	for y in size:
 		for x in size:
 			var i := y * size + x
-			if town.walk[i] > Walk.GATE:
-				continue
+			var klass := town.walk[i]
 			var e := float(grid.elevation[i])
+			if sync and klass <= Walk.CANAL:
+				var is_wet := 1 if flood > e else 0
+				any_wet = any_wet or is_wet == 1
+				if is_wet != town.wet[i]:
+					town.wet[i] = is_wet
+					town.astar.set_point_weight_scale(Vector2i(x, y), SUBMERGED_COST if is_wet == 1 else WALK_COST[klass])
+			if klass > Walk.GATE:
+				continue
 			if flood > e:
 				continue
 			var score := e * 14.0 - float(absi(x - town.center.x) + absi(y - town.center.y))
@@ -260,6 +299,8 @@ static func refresh_refuge(town: Town, grid: BasinGrid) -> void:
 				best = score
 				best_tile = Vector2i(x, y)
 	town.high_ground = best_tile
+	if sync:
+		town.any_wet = any_wet
 
 
 # --- Roles ---------------------------------------------------------------------------------
@@ -921,171 +962,106 @@ static func bank_tile(town: Town, grid: BasinGrid, near: Vector2i, pick: int, ra
 
 # --- Routes --------------------------------------------------------------------------------
 
-## Cost of walking the axis-aligned run from (x0, y0) (exclusive) to (x1, y1) (inclusive).
-## Stops early once the cost passes `limit`.
-static func _run_cost(walk: PackedByteArray, elevation: PackedByteArray, flood: float, x0: int, y0: int, x1: int, y1: int, limit: float) -> float:
-	var size := BasinGrid.SIZE
-	var step := 0
-	var count := 0
-	if x1 != x0:
-		step = 1 if x1 > x0 else -1
-		count = absi(x1 - x0)
-	elif y1 != y0:
-		step = size if y1 > y0 else -size
-		count = absi(y1 - y0)
-	var i := y0 * size + x0
-	var e := elevation[i]
-	var cost := 0.0
-	for k in count:
-		i += step
-		var ne := elevation[i]
-		cost += WALK_COST[walk[i]]
-		if ne != e:
-			cost += STEP_COST
-			e = ne
-		if flood > float(ne):
-			cost += SUBMERGED_COST
-		if cost > limit:
-			return cost
-	return cost
-
-
-static func _try(walk: PackedByteArray, elevation: PackedByteArray, flood: float, route: Route, ax: int, ay: int, bx: int, by: int, cx: int, cy: int, dx: int, dy: int) -> void:
-	# a -> b -> c -> d, each leg axis-aligned (legs of zero length are fine)
-	var limit := route.cost
-	var cost := _run_cost(walk, elevation, flood, ax, ay, bx, by, limit)
-	if cost >= limit:
-		return
-	cost += _run_cost(walk, elevation, flood, bx, by, cx, cy, limit - cost)
-	if cost >= limit:
-		return
-	cost += _run_cost(walk, elevation, flood, cx, cy, dx, dy, limit - cost)
-	if cost >= limit:
-		return
-	route.cost = cost
-	route.px[0] = ax
-	route.py[0] = ay
-	route.px[1] = bx
-	route.py[1] = by
-	route.px[2] = cx
-	route.py[2] = cy
-	route.px[3] = dx
-	route.py[3] = dy
-	route.n = 4
-
-
-## Finds the cheapest of the simple routes between two tiles: straight, the two L shapes and
-## Z shapes through a handful of intermediate columns / rows (always including the gates).
-## `route.blocked` is set when even the best one crosses the river or flooded land.
+## Finds the tile path between two tiles into `route.tiles`. Buildings, ramparts and the
+## river are never crossed (the start tile may be anything: a villager can stand on a plaza
+## or in a field); canals are waded where the way round is long. `route.blocked` is set when
+## there is no such path, or when it would lead into flooded land (wading *out* of the water
+## at the start of a walk is fine).
 static func find_route(town: Town, grid: BasinGrid, from: Vector2i, to: Vector2i, route: Route) -> void:
 	var size := BasinGrid.SIZE
-	var x0 := clampi(from.x, 0, size - 1)
-	var y0 := clampi(from.y, 0, size - 1)
-	var x1 := clampi(to.x, 0, size - 1)
-	var y1 := clampi(to.y, 0, size - 1)
-	var walk := town.walk
-	var elevation := grid.elevation
+	var a := Vector2i(clampi(from.x, 0, size - 1), clampi(from.y, 0, size - 1))
+	var b := Vector2i(clampi(to.x, 0, size - 1), clampi(to.y, 0, size - 1))
+	route.tiles = town.astar.get_id_path(a, b)
+	route.blocked = route.tiles.is_empty()
+	if route.blocked or not town.any_wet:
+		return
 	var flood := grid.flood_level
-	route.cost = 1.0e9
-	route.n = 0
-	route.blocked = false
-	_try(walk, elevation, flood, route, x0, y0, x1, y0, x1, y0, x1, y1)
-	_try(walk, elevation, flood, route, x0, y0, x0, y1, x0, y1, x1, y1)
-	var direct := float(absi(x1 - x0) + absi(y1 - y0))
-	if route.cost > direct * 1.2 + 1.5:
-		# something is in the way: try detours
-		var lo_x := maxi(mini(x0, x1) - 4, 0)
-		var hi_x := mini(maxi(x0, x1) + 4, size - 1)
-		var step_x := maxi(1, (hi_x - lo_x) / 14)
-		var c := lo_x
-		while c <= hi_x:
-			if c != x0 and c != x1:
-				_try(walk, elevation, flood, route, x0, y0, c, y0, c, y1, x1, y1)
-			c += step_x
-		var lo_y := maxi(mini(y0, y1) - 4, 0)
-		var hi_y := mini(maxi(y0, y1) + 4, size - 1)
-		var step_y := maxi(1, (hi_y - lo_y) / 14)
-		var r := lo_y
-		while r <= hi_y:
-			if r != y0 and r != y1:
-				_try(walk, elevation, flood, route, x0, y0, x0, r, x1, r, x1, y1)
-			r += step_y
-		if route.cost >= WALK_COST[Walk.WALL]:
-			for gc in town.gate_columns:
-				_try(walk, elevation, flood, route, x0, y0, gc, y0, gc, y1, x1, y1)
-			for gr in town.gate_rows:
-				_try(walk, elevation, flood, route, x0, y0, x0, gr, x1, gr, x1, y1)
-	route.blocked = route.cost >= BLOCK_COST
+	if flood > float(grid.elevation[b.y * size + b.x]):
+		route.blocked = true
+		return
+	var ashore := false
+	for tile in route.tiles:
+		var submerged := flood > float(grid.elevation[tile.y * size + tile.x])
+		if not submerged:
+			ashore = true
+		elif ashore:
+			route.blocked = true
+			return
 
 
-## Cost of the best simple route between two tiles (see find_route).
+## Cost of the walk between two tiles (tile weights times step lengths); BLOCK_COST or more
+## when it cannot be walked.
 static func route_cost(town: Town, grid: BasinGrid, from: Vector2i, to: Vector2i) -> float:
 	var route := Route.new()
 	find_route(town, grid, from, to, route)
-	return route.cost
+	if route.blocked:
+		return BLOCK_COST * 2.0
+	var cost := 0.0
+	for k in range(1, route.tiles.size()):
+		var t := route.tiles[k]
+		var p := route.tiles[k - 1]
+		cost += town.astar.get_point_weight_scale(t) * (1.41421356 if t.x != p.x and t.y != p.y else 1.0)
+	return cost
 
 
 ## Every tile a route visits, in order (for tests and debugging).
 static func route_tiles(route: Route) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	if route.n == 0:
-		return out
-	var x := route.px[0]
-	var y := route.py[0]
-	out.append(Vector2i(x, y))
-	for k in range(1, route.n):
-		while x != route.px[k] or y != route.py[k]:
-			x += signi(route.px[k] - x)
-			y += signi(route.py[k] - y)
-			out.append(Vector2i(x, y))
-	return out
+	return route.tiles
 
 
-## Turns a route into waypoints: corners, plus a pair of points across every change of
+## Turns a route into waypoints: every turn, plus a pair of points across every change of
 ## walking height so the shader can step up / down right at the terrace edge. The waypoints
 ## are written to `out[base ...]` (the start point is not written, the `goal` is, last).
 ## `offset` shifts the path sideways inside its tiles (|component| <= 0.3). Returns the
 ## number of waypoints, or -1 when they do not fit in `max_points`.
 static func expand_route(town: Town, grid: BasinGrid, route: Route, goal: Vector3, offset: Vector2, out: PackedVector3Array, base: int, max_points: int) -> int:
 	var n := 0
-	if route.n > 0:
-		var cx := route.px[0]
-		var cy := route.py[0]
-		var h := walk_height(town, grid, cx, cy)
-		for k in range(1, route.n):
-			var tx := route.px[k]
-			var ty := route.py[k]
-			if tx == cx and ty == cy:
-				continue
-			var dx := signi(tx - cx)
-			var dy := signi(ty - cy)
-			while cx != tx or cy != ty:
-				var nx := cx + dx
-				var ny := cy + dy
-				var nh := walk_height(town, grid, nx, ny)
-				if absf(nh - h) > 0.01:
-					if n + 2 > max_points - 2:
-						return -1
-					if dx != 0:
-						var edge := float(maxi(cx, nx))
-						var z := cy + 0.5 + offset.y
-						out[base + n] = Vector3(edge - dx * STEP_EDGE, h, z)
-						out[base + n + 1] = Vector3(edge + dx * STEP_EDGE, nh, z)
-					else:
-						var edge := float(maxi(cy, ny))
-						var x := cx + 0.5 + offset.x
-						out[base + n] = Vector3(x, h, edge - dy * STEP_EDGE)
-						out[base + n + 1] = Vector3(x, nh, edge + dy * STEP_EDGE)
-					n += 2
-					h = nh
-				cx = nx
-				cy = ny
+	var tiles := route.tiles
+	var count := tiles.size()
+	if count > 1:
+		var c := tiles[0]
+		var h := walk_height(town, grid, c.x, c.y)
+		var dir := Vector2i.ZERO
+		for k in range(1, count):
+			var t := tiles[k]
+			var step := t - c
+			if step != dir and k > 1:
+				# a turn on tile c
+				if n + 1 > max_points - 1:
+					return -1
+				out[base + n] = Vector3(c.x + 0.5 + offset.x, h, c.y + 0.5 + offset.y)
+				n += 1
+			dir = step
+			var nh := walk_height(town, grid, t.x, t.y)
+			if absf(nh - h) > 0.01:
+				if n + 2 > max_points - 1:
+					return -1
+				if step.y == 0:
+					var edge := float(maxi(c.x, t.x))
+					var z := c.y + 0.5 + offset.y
+					out[base + n] = Vector3(edge - step.x * STEP_EDGE, h, z)
+					out[base + n + 1] = Vector3(edge + step.x * STEP_EDGE, nh, z)
+				elif step.x == 0:
+					var edge := float(maxi(c.y, t.y))
+					var x := c.x + 0.5 + offset.x
+					out[base + n] = Vector3(x, h, edge - step.y * STEP_EDGE)
+					out[base + n + 1] = Vector3(x, nh, edge + step.y * STEP_EDGE)
+				else:
+					# diagonal step: over the shared corner
+					var corner := Vector2(maxi(c.x, t.x), maxi(c.y, t.y))
+					var lip := STEP_EDGE * 0.7071
+					out[base + n] = Vector3(corner.x - step.x * lip, h, corner.y - step.y * lip)
+					out[base + n + 1] = Vector3(corner.x + step.x * lip, nh, corner.y + step.y * lip)
+				n += 2
+				h = nh
+			c = t
+		# the last tile, unless the goal is practically there
+		var last := Vector3(c.x + 0.5 + offset.x, h, c.y + 0.5 + offset.y)
+		if Vector2(last.x - goal.x, last.z - goal.z).length_squared() >= 0.09:
 			if n + 1 > max_points - 1:
 				return -1
-			out[base + n] = Vector3(cx + 0.5 + offset.x, h, cy + 0.5 + offset.y)
+			out[base + n] = last
 			n += 1
-	if n > 0 and Vector2(out[base + n - 1].x - goal.x, out[base + n - 1].z - goal.z).length_squared() < 0.04:
-		n -= 1
 	if n + 1 > max_points:
 		return -1
 	out[base + n] = goal

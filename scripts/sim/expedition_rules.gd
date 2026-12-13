@@ -117,20 +117,18 @@ static func travel_days(sim, dest: Dictionary) -> int:
 	return maxi(1, int(ceilf(days)))
 
 
-## Fighting power of an escort: the military's own reckoning, or (while that is a
-## placeholder) the per-unit table in data/region.json.
+## Fighting power of an escort ({ unit id: units }): the military's own reckoning
+## (military.expedition_power), the scale hazard and guardian strengths in data/region.json
+## are written in. A military that cannot rate a detachment counts one point per unit.
 static func escort_power(sim, escort: Dictionary) -> float:
 	if escort.is_empty():
 		return 0.0
 	var military: Variant = sim.get("military")
-	var power := 0.0
 	if military != null and military.has_method("expedition_power"):
-		power = float(military.expedition_power(sim, escort))
-	if power > 0.0:
-		return power
-	var table: Dictionary = config().get("escort_power", {})
+		return maxf(0.0, float(military.expedition_power(sim, escort)))
+	var power := 0.0
 	for id: String in escort:
-		power += float(escort[id]) * float(table.get(id, 1.0))
+		power += float(escort[id])
 	return power
 
 
@@ -565,6 +563,8 @@ static func fit_units(sim, unit_id: String) -> int:
 	var military: Variant = sim.get("military")
 	if military == null:
 		return 0
+	if military.has_method("fit"):
+		return int(military.fit(StringName(unit_id)))
 	var roster: Dictionary = military.roster
 	return int(roster.get(unit_id, roster.get(StringName(unit_id), 0)))
 

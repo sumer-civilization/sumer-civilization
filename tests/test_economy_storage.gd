@@ -313,6 +313,14 @@ func test_army_takes_workers_and_upkeep() -> void:
 	check(sim.workforce_assigned() + sim.workforce_builders() + sim.workforce_idle() == sim.workforce_total(), "workforce adds up")
 	army.men = 1000
 	check_eq(sim.workforce_total(), 0, "never negative")
+	# The real army announces roster changes; the workforce follows at once, even when paused.
+	var real := GameSim.new()
+	real.new_campaign(7)
+	check(real.military.has_signal(&"roster_changed") and real.military.roster_changed.is_connected(real.reallocate_workforce),
+			"roster_changed is wired to reallocate_workforce")
+	var restored := GameSim.new()
+	restored.from_dict(JSON.parse_string(JSON.stringify(real.to_dict())))
+	check(restored.military.roster_changed.is_connected(restored.reallocate_workforce), "also after a load")
 	army.men = 6
 	check_eq(sim.upkeep_report()["army"], {"barley": 1.5, "silver": 0.5})
 
@@ -410,7 +418,7 @@ func test_new_state_survives_save_and_load() -> void:
 	for type: StringName in [&"kiln", &"reed_yard"]:
 		for b: BuildingInstance in sim.buildings_of_type(type):
 			sim.demolish(b.id)
-	for b: BuildingInstance in sim.buildings_of_type(&"farmland"):
+	for b: BuildingInstance in sim.buildings_of_type(&"barley_terrace"):
 		sim.set_farm_mode(b.id, BasinGrid.FarmMode.FALLOW)
 	for i in 40:
 		sim.resources[&"mudbrick"] = 0.0

@@ -240,26 +240,28 @@ func test_routes_use_gates_and_avoid_water() -> void:
 	var grid := sim.grid
 	var town := Logic.survey(grid, sim.buildings)
 	var route := Logic.Route.new()
-	# plain walk on open ground: an L, nothing in the way
+	# plain walk on open ground: nothing in the way
 	Logic.find_route(town, grid, Vector2i(45, 33), Vector2i(50, 36), route)
-	check(not route.blocked and route.cost < 12.0, "open ground: cost %.1f" % route.cost)
+	check(not route.blocked)
+	check_near(Logic.route_cost(town, grid, Vector2i(45, 33), Vector2i(50, 36)), 2.0 + 3.0 * sqrt(2.0), 0.01, "three diagonal and two straight steps")
 	var tiles := Logic.route_tiles(route)
 	check_eq(tiles[0], Vector2i(45, 33))
 	check_eq(tiles[tiles.size() - 1], Vector2i(50, 36))
-	check_eq(tiles.size(), 9, "Manhattan length")
+	check_eq(tiles.size(), 6, "start, three diagonal and two straight steps")
 	# from inside the walls to the fields: through a gate, never over the rampart
 	for target: Vector2i in [Vector2i(19, 33), Vector2i(30, 31), Vector2i(40, 34), Vector2i(8, 20), Vector2i(12, 30)]:
 		for start: Vector2i in [Vector2i(19, 27), Vector2i(25, 25), Vector2i(40, 14), Vector2i(18, 14)]:
 			Logic.find_route(town, grid, start, target, route)
 			check(not route.blocked, "%s -> %s is walkable" % [start, target])
-			check(_worst_class(town, route) <= Logic.Walk.GATE, "%s -> %s keeps to open ground and gates (worst class %d, cost %.1f)" % [start, target, _worst_class(town, route), route.cost])
+			check(_worst_class(town, route) <= Logic.Walk.GATE, "%s -> %s keeps to open ground and gates (worst class %d)" % [start, target, _worst_class(town, route)])
 			var through_gate := false
 			for tile in Logic.route_tiles(route):
 				through_gate = through_gate or _class_at(town, tile) == Logic.Walk.GATE
 			check(through_gate, "%s -> %s passes a gate" % [start, target])
 	# around the head of a canal when that is a short detour
 	Logic.find_route(town, grid, Vector2i(13, 32), Vector2i(15, 32), route)
-	check(not route.blocked and _worst_class(town, route) < Logic.Walk.CANAL, "walks round the canal head (cost %.1f)" % route.cost)
+	check(not route.blocked and _worst_class(town, route) < Logic.Walk.CANAL, "walks round the canal head")
+	check(route.tiles.size() <= 6, "a short detour: %s" % [route.tiles])
 	# one-tile canal crossing where the way round is long
 	for y in range(8, RIVER_TOP):
 		grid.canal[BasinGrid.idx(50, y)] = BasinGrid.Canal.CANAL
@@ -274,12 +276,29 @@ func test_routes_use_gates_and_avoid_water() -> void:
 	Logic.find_route(town, grid, Vector2i(30, 37), Vector2i(30, 47), route)
 	check(route.blocked, "no walking across the Euphrates")
 	check(Logic.route_cost(town, grid, Vector2i(30, 37), Vector2i(30, 47)) >= Logic.BLOCK_COST)
-	# flooded ground is not walked either
+	# a wall without a gate cannot be passed
+	var closed := _town()
+	for b: BuildingInstance in closed.buildings.values():
+		if b.type == &"lapis_gate":
+			b.progress = 0.5
+	var closed_town := Logic.survey(closed.grid, closed.buildings)
+	Logic.find_route(closed_town, closed.grid, Vector2i(25, 25), Vector2i(30, 31), route)
+	check(route.blocked, "gates under construction are still wall")
+	# flooded ground: one may wade out of it, never into it
 	grid.flood_level = 1.5
+	Logic.refresh_refuge(town, grid)
 	Logic.find_route(town, grid, Vector2i(45, 33), Vector2i(50, 36), route)
-	check(route.blocked, "submerged tiles block a route")
+	check(route.blocked, "no errands on submerged ground")
+	Logic.find_route(town, grid, Vector2i(25, 25), Vector2i(30, 31), route)
+	check(route.blocked, "nor from the dry terrace down into the water")
+	Logic.find_route(town, grid, Vector2i(30, 31), Vector2i(25, 25), route)
+	check(not route.blocked, "but out of the water onto the terrace")
 	Logic.find_route(town, grid, Vector2i(25, 25), Vector2i(24, 15), route)
 	check(not route.blocked, "the dry terrace stays walkable")
+	grid.flood_level = -0.25
+	Logic.refresh_refuge(town, grid)
+	Logic.find_route(town, grid, Vector2i(45, 33), Vector2i(50, 36), route)
+	check(not route.blocked, "the land dries again")
 
 
 func test_waypoints_step_terraces_and_end_at_the_goal() -> void:
@@ -382,7 +401,7 @@ func test_errands_are_walkable() -> void:
 	check(legs == count * 14)
 	check_eq(bad_goals, 0, "goals on dry free ground (%s)" % example)
 	check_eq(through_walls, 0, "no route over a rampart or through the river (%s)" % example)
-	check(through_buildings * 50 <= legs, "at most 2%% of the walks clip a building corner: %d of %d" % [through_buildings, legs])
+	check_eq(through_buildings, 0, "nor through a building")
 	check(blocked * 50 <= legs, "nearly every errand can be walked: %d of %d blocked" % [blocked, legs])
 
 
@@ -391,7 +410,7 @@ func test_flood_sends_everyone_to_dry_ground() -> void:
 	var grid := sim.grid
 	var town := Logic.survey(grid, sim.buildings)
 	check(town.high_ground.x >= 0)
-	check_eq(grid.elevation_at(town.high_ground.x, town.high_ground.y), 3, "the refuge of last resort is the highest free ground")
+	check(Logic.is_free(town, grid, town.high_ground.x, town.high_ground.y), "the refuge of last resort is free ground near the town")
 	grid.flood_level = 1.6
 	Logic.refresh_refuge(town, grid)
 	var leg := Logic.Leg.new()

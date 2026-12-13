@@ -147,14 +147,30 @@ static func techs(sim) -> Array:
 	return out
 
 
+## A line's wording with its numbers taken out, to spot repeats ("15 died" / "12 died").
+static func _signature(text: String) -> String:
+	var out := ""
+	for i in mini(text.length(), 60):
+		var c := text[i]
+		if c < "0" or c > "9":
+			out += c
+	return out
+
+
 ## Picks up to MAX_NOTABLE chronicle lines: the weightiest kinds first, spread over the
 ## whole reign, returned in chronological order.
 static func notable(chronicle: Array, limit: int = MAX_NOTABLE) -> Array:
 	var picked: Array = []
+	var seen := {}
 	for weight in [3, 2, 1, 0]:
 		var tier: Array = []
 		for entry: Dictionary in chronicle:
 			if int(KIND_WEIGHT.get(String(entry.get("kind", "")), 0)) == weight:
+				# The same raid every year reads as one line, not five.
+				var signature := _signature(String(entry.get("text", "")))
+				if seen.has(signature):
+					continue
+				seen[signature] = true
 				tier.append(entry)
 		var room := limit - picked.size()
 		if room <= 0:
