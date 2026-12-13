@@ -69,6 +69,7 @@ var map_id: StringName = &"bend_of_uruk"
 var day: int = 0                 ## days elapsed since the campaign began
 var resources: Dictionary = {}   ## StringName -> float
 var population: int = 0
+var peak_population: int = 0     ## most citizens the city has ever held (for the end-of-reign stele)
 var devotion: float = 50.0       ## 0..100
 var unrest: float = 10.0         ## 0..100
 var river_level: float = 1.0     ## multiplier on Euphrates flow (seasons, drought, decrees)
@@ -149,6 +150,7 @@ func new_campaign(p_seed: int = 0, p_deity: StringName = &"enki", p_map: StringN
 	for id in stock:
 		resources[StringName(id)] = float(stock[id])
 	population = int(start["population"])
+	peak_population = population
 	devotion = float(start["devotion"])
 	unrest = float(start["unrest"])
 	_create_subsystems()
@@ -235,6 +237,7 @@ func step_day() -> void:
 	Civic.step(self)
 	_step_flooding()
 	Civic.check_defeat(self)
+	peak_population = maxi(peak_population, population)
 	resources_changed.emit()
 	day_advanced.emit(day)
 	if year() != prev_year:
@@ -369,6 +372,7 @@ func apply_effects(effects: Dictionary) -> void:
 	unrest = clampf(unrest + float(effects.get("unrest", 0.0)), 0.0, 100.0)
 	if int(effects.get("population", 0)) != 0:
 		population = maxi(0, population + int(effects.get("population", 0)))
+		peak_population = maxi(peak_population, population)
 		population_changed.emit(population)
 	var new_flags: Dictionary = effects.get("flags", {})
 	for flag in new_flags:
@@ -988,6 +992,7 @@ func from_dict(data: Dictionary) -> void:
 	for id in res:
 		resources[StringName(id)] = float(res[id])
 	population = int(data.get("population", 0))
+	peak_population = maxi(population, int(data.get("peak_population", population)))
 	devotion = float(data.get("devotion", 50.0))
 	unrest = float(data.get("unrest", 0.0))
 	river_level = float(data.get("river_level", 1.0))

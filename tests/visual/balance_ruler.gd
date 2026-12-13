@@ -141,9 +141,11 @@ func _build_city() -> void:
 	_want(&"infirmary", int(pop >= 90) + int(pop >= 260))
 	if _has_def(&"granary") and sim.has_method(&"storage_capacity"):
 		var room: float = sim.storage_capacity(&"barley")
-		var wanted := sim.ration_need() * (240.0 if sim.year() >= 30 else 150.0)
+		var wanted := sim.ration_need() * (240.0 if sim.year() >= 26 else 150.0)
 		if sim.resource(&"barley") > room * 0.85 and room < wanted and sim.resource_rate(&"barley") > 0.0:
 			_want(&"granary", _count(&"granary") + 1)
+	# Before the Deluge: grow more than the town eats and fill the stores.
+	harvest_margin = 1.6 if sim.year() >= 28 and _room_left(&"barley") > 0.05 else 1.25
 
 
 ## Share (0..1) of the store-room for `id` that is still empty (1.0 when it is unlimited).
@@ -196,8 +198,48 @@ func _monument() -> void:
 
 
 func _defense() -> void:
+	var military: Variant = sim.get("military")
+	if military != null and military.has_method(&"defense_strength"):
+		_muster(military)
+		return
+	# Placeholder military: a wall before the story raid of Act III.
 	if sim.year() < 22 or sim.resource(&"mudbrick") < 80.0 or sim.flags.has("raid_repelled") or sim.flags.has("walls_breached"):
 		return
+	_raise_walls(40)
+
+
+## Keeps the city's rated defence above the strongest raid a neighbour could send this act:
+## walls first (they cost bricks, not people), then soldiers, the best the city can equip.
+func _muster(military: Variant) -> void:
+	if sim.year() < 4 or sim.flags.get("ark_launched", false):
+		return
+	var threat := _raid_threat() * 1.25
+	if float(military.defense_strength(sim)) >= threat:
+		return
+	if sim.resource(&"mudbrick") >= 120.0 and _count(&"rampart") < 44 and _sites() < 4:
+		if _raise_walls(44) > 0:
+			return
+	if int(military.soldiers_total()) >= int(float(sim.population) * 0.14) or sim.food_days() < 60.0:
+		return
+	for unit: StringName in [&"phalanx", &"archer", &"levy"]:
+		if military.can_recruit(sim, unit, 2)["ok"]:
+			military.recruit(sim, unit, 2)
+			return
+
+
+## Strength of the strongest raid any city of the plain could send in this act.
+func _raid_threat() -> float:
+	var threat := 0.0
+	if ResourceLoader.exists("res://scripts/sim/rival_raids.gd") and ResourceLoader.exists("res://scripts/sim/region_data.gd"):
+		var raids: Variant = load("res://scripts/sim/rival_raids.gd")
+		var data: Variant = load("res://scripts/sim/region_data.gd")
+		for city_id: Variant in data.city_ids():
+			threat = maxf(threat, float(raids.city_strength(sim, String(city_id))))
+	return threat
+
+
+## Places up to four more pieces of the wall ring (gates while bronze allows). Returns how many.
+func _raise_walls(limit: int) -> int:
 	if _wall_ring.is_empty():
 		for r in [9, 10, 11]:
 			for d in range(-r, r + 1):
@@ -213,10 +255,11 @@ func _defense() -> void:
 			sim.place_building(&"lapis_gate", tile.x, tile.y)
 			gates += 1
 			placed += 1
-		elif walls < 40 and sim.can_place(&"rampart", tile.x, tile.y)["ok"]:
+		elif walls < limit and sim.can_place(&"rampart", tile.x, tile.y)["ok"]:
 			sim.place_building(&"rampart", tile.x, tile.y)
 			walls += 1
 			placed += 1
+	return placed
 
 
 # --- Farms ---------------------------------------------------------------------------------
@@ -275,6 +318,8 @@ func _ark() -> void:
 		var site := _barge_site()
 		if site.z >= 0:
 			sim.place_building(&"great_barge", site.x, site.y, site.z)
+		else:
+			_clear_slip()
 		return
 	var b: BuildingInstance = barges[0]
 	if not b.is_built():
@@ -301,6 +346,52 @@ func _barge_site() -> Vector3i:
 					best_score = score
 					best = Vector3i(x, y, rot)
 	return best
+
+
+## Every bank is built over: pulls down the few walls, huts or terraces that stand on the
+## cheapest level 6 x 3 stretch of bank so the barge can be laid down there next.
+func _clear_slip() -> void:
+	const EXPENDABLE: Array[StringName] = [&"rampart", &"barley_terrace", &"house", &"granary", &"kiln", &"reed_yard", &"brewery"]
+	var size := BuildingInstance.rotated_footprint(ContentDB.building(&"great_barge"), 0)
+	var best: Array = []
+	var best_score := INF
+	for rot in 2:
+		var w := size.x if rot == 0 else size.y
+		var h := size.y if rot == 0 else size.x
+		for y in BasinGrid.SIZE - h + 1:
+			for x in BasinGrid.SIZE - w + 1:
+				var elevation := int(sim.tile_info(x, y)["elevation"])
+				if elevation > 2:
+					continue
+				var blockers := {}
+				var ok := true
+				var bank := false
+				for ty in range(y, y + h):
+					for tx in range(x, x + w):
+						var info: Dictionary = sim.tile_info(tx, ty)
+						if int(info["elevation"]) != elevation or info["is_river"] or int(info["canal"]) != 0 or float(info["flood_depth"]) > 0.0:
+							ok = false
+							break
+						var id := int(info["building_id"])
+						if id != 0:
+							var other: BuildingInstance = sim.building(id)
+							if other == null or not EXPENDABLE.has(other.type):
+								ok = false
+								break
+							blockers[id] = true
+						for n: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+							if sim.tile_info(tx + n.x, ty + n.y).get("is_river", false):
+								bank = true
+					if not ok:
+						break
+				if not ok or not bank or blockers.is_empty():
+					continue
+				var score := float(blockers.size()) * 10.0 + float([30, 0, 12][elevation])
+				if score < best_score:
+					best_score = score
+					best = blockers.keys()
+	for id: int in best:
+		sim.demolish(id)
 
 
 # --- Act IV --------------------------------------------------------------------------------
@@ -345,10 +436,11 @@ func _evacuate() -> void:
 		var spot := _high_spot(&"house", 3)
 		if spot.x >= 0:
 			sim.place_building(&"house", spot.x, spot.y)
-	if _has_def(&"granary") and sim.has_method(&"storage_capacity") and sim.year() >= 36:
-		var need := sim.ration_need() * 240.0
+	# Grain for the last years goes up to the mound: the terraces drown one after another.
+	if _has_def(&"granary") and sim.has_method(&"storage_capacity"):
+		var need := sim.ration_need() * 480.0
 		var per := float(ContentDB.building(&"granary").get("storage", {}).get("barley", 800.0))
-		if float(high_grain) * per < need:
+		if float(high_grain) * per < need and sim.resource(&"mudbrick") >= 80.0:
 			var spot := _high_spot(&"granary", 3)
 			if spot.x >= 0:
 				sim.place_building(&"granary", spot.x, spot.y)
@@ -433,6 +525,12 @@ func _answer_petition() -> void:
 		for i in defs.size():
 			if defs[i].get("default", false):
 				sim.narrative.resolve(sim, i)
+				return
+	if id == "great_barge_launch":
+		for i in mini(options.size(), defs.size()):
+			if defs[i].get("effects", {}).get("flags", {}).get("ark_launched", false) and options[i].get("available", true):
+				sim.narrative.resolve(sim, i)
+				milestones.append([sim.day, "barge launched by petition"])
 				return
 	var best := -1
 	var best_score := -INF

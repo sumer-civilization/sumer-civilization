@@ -156,7 +156,12 @@ func _run(ruler_id: String, seed_value: int, map_id: StringName, deity: StringNa
 	for flag: String in ["raid_repelled", "walls_breached", "ark_unlocked", "ark_launched", "cedar_route_open", "ziggurat_complete"]:
 		if Conditions.flag(sim, flag):
 			flags.append(flag)
-	print("  flags: %s; techs %d; decrees %d; buildings %d" % [", ".join(flags), sim.techs.researched.size(), sim.decrees.enacted.size(), sim.buildings.size()])
+	var army := ""
+	if sim.military != null and sim.military.has_method(&"soldiers_total"):
+		army = "; soldiers %d, ramparts %d" % [int(sim.military.soldiers_total()), sim.buildings_of_type(&"rampart").size()]
+		if sim.military.get("battles_won") != null:
+			army += ", battles won %d lost %d" % [int(sim.military.battles_won), int(sim.military.battles_lost)]
+	print("  flags: %s; techs %d; decrees %d; buildings %d%s" % [", ".join(flags), sim.techs.researched.size(), sim.decrees.enacted.size(), sim.buildings.size(), army])
 
 
 func _row(sim: GameSim) -> String:

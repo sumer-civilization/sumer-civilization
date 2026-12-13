@@ -4,6 +4,8 @@ extends Node
 ## plus a small header so slots can be listed without parsing the whole simulation.
 
 signal saved(slot: String)
+## Emitted instead of `saved` for the silent yearly autosave.
+signal autosaved(slot: String)
 signal loaded(slot: String)
 signal failed(message: String)
 
@@ -49,7 +51,8 @@ func has_slot(slot: String) -> bool:
 
 
 ## Writes the running campaign to a slot. Returns false (and emits `failed`) on error.
-func save_slot(slot: String) -> bool:
+## `quiet` saves emit `autosaved` instead of `saved`, so the HUD does not announce them.
+func save_slot(slot: String, quiet: bool = false) -> bool:
 	var sim = CampaignState.sim
 	if sim == null:
 		return _fail("No campaign to save.")
@@ -74,7 +77,10 @@ func save_slot(slot: String) -> bool:
 		return _fail("Could not write save file (error %d)." % FileAccess.get_open_error())
 	file.store_string(JSON.stringify(payload, "", true, true))
 	file.close()
-	saved.emit(slot)
+	if quiet:
+		autosaved.emit(slot)
+	else:
+		saved.emit(slot)
 	return true
 
 
@@ -137,7 +143,7 @@ func _on_campaign_started(sim) -> void:
 
 func _on_year_advanced(_year: int) -> void:
 	if autosave_enabled:
-		save_slot(AUTO_SLOT)
+		save_slot(AUTO_SLOT, true)
 
 
 func _fail(message: String) -> bool:

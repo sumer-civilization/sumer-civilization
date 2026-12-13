@@ -11,10 +11,12 @@ tools/shot.sh res://tests/visual/foo.tscn out.png 40 --days=200 --speed=4
 ```
 
 - `tools/shot.sh` uses `xvfb-run` and the lavapipe software Vulkan driver when there is no display/GPU. Software rendering is slow (roughly 0.1–1 s per frame); keep frame counts low.
-- Extra args after the frame count reach the game via `OS.get_cmdline_user_args()`. `DevCapture` (autoload) understands `--shot= --frames= --speed= --days=`; `world_root.gd` understands `--seed=`.
-- Checks that need autoloads / the scene tree live in `tests/scenes/` and run as scenes: `godot --headless --path . res://tests/scenes/save_manager_check.tscn`.
+- Extra args after the frame count reach the game via `OS.get_cmdline_user_args()`. `DevCapture` (autoload) understands `--shot= --frames= --speed= --days=` and switches the yearly autosave off for the run.
+- The main scene is the menu (`scenes/main_menu.tscn`). With `--shot=` (unless `--menu` is also given) or `--skip-menu` it starts a campaign at once and enters `scenes/world_basin.tscn`; `--seed= --deity= --map=` choose the campaign (parsed by `scripts/ui/ui_session.gd`).
+- Checks that need autoloads / the scene tree live in `tests/scenes/` and run as scenes: `godot --headless --path . res://tests/scenes/save_manager_check.tscn` (also `king_list_check`, `menu_skip_check`).
 - `--ruler` together with `--days=N` lets the scripted test ruler (`tests/test_economy_town.gd`) build a town first, for populated screenshots: `tools/shot.sh "" .shots/town.png 40 --days=2160 --ruler`.
-- Demo scenes with their own user args: `tests/visual/world_demo.tscn` (terrain, water, moods, lenses), `models_demo.tscn` (voxel gallery, `--city`, `--night`), `ui_demo.tscn` (`--state=...`), and `tests/visual/map_preview.gd` (headless map PNGs).
+- Demo scenes with their own user args: `tests/visual/world_demo.tscn` (terrain, water, moods, lenses), `deluge_demo.tscn` (flood stages, `--stage=N`), `models_demo.tscn` (voxel gallery, `--city`, `--night`), `citizens_demo.tscn` (villagers, moods, `--bench=`), `ui_demo.tscn` and `menu_demo.tscn` (`--state=...`), and `tests/visual/map_preview.gd` (headless map PNGs).
+- Balance harness: `godot --headless --path . --script res://tests/visual/balance_run.gd -- <args>` plays whole campaigns with scripted rulers (`tests/visual/balance_ruler.gd`) and prints tables.
 - Put throwaway screenshots in `.shots/` (git-ignored).
 - The Godot binary is `godot` on PATH (override with `GODOT_BIN`).
 
@@ -23,13 +25,15 @@ tools/shot.sh res://tests/visual/foo.tscn out.png 40 --days=200 --speed=4
 - `scripts/sim/` — pure simulation (RefCounted, no nodes, no autoload references). `game_sim.gd` is the campaign: one `step_day()` = one in-game day. Deterministic for a seed; everything serialises through `to_dict()/from_dict()`.
   - Daily order in `step_day()`: story subsystems (`timeline`, `decrees`, `techs`, `region`, `military`, `narrative`; each has `on_new_campaign(sim)`, `on_day(sim)`, `to_dict()`, `from_dict()`) → river level and hydrology → salinity → construction → workforce → production → rations and population → civic meters → flooding → defeat checks.
   - Helpers with static functions taking `sim`: `workforce.gd`, `construction.gd`, `economy.gd`, `civic.gd`; `hydrology.gd` and `map_generator.gd` work on a `BasinGrid`.
-  - Story: `narrative_director.gd` (Court Petitions), `decrees.gd`, `techs.gd`, `campaign_timeline.gd` (acts, events, Deluge, endings), `deities.gd`, `conditions.gd` (shared conditions / extended effects for all content), `military.gd`, `region.gd`.
+  - Story: `narrative_director.gd` (Court Petitions), `decrees.gd`, `techs.gd`, `campaign_timeline.gd` (acts, events, Deluge, endings), `deities.gd`, `conditions.gd` (shared conditions / extended effects for all content).
+  - Military: `military.gd` (roster, training, wounded, city defence; roster counts are units, `soldiers_total()` is men), `combat_resolver.gd` (pure four-phase battle), `story_raid.gd` (story raids, delegates to the military). Detached escorts leave `sim.population` and come back through `return_detachment()`.
+  - Region: `region.gd` with `region_data.gd`, `region_contracts.gd`, `rival_raids.gd`, `expedition_rules.gd` (rival cities, relations, Clay Contracts, voyages and expeditions).
   - Subsystems reach the sim only through its public methods; they never preload `game_sim.gd` (it preloads them).
-- `scripts/autoload/` — `SimClock` (pause/1×/2×/4×, 4 ticks/s, 3 ticks/day, 360 days/year), `CampaignState` (owns `sim`, steps it each day), `InputActions` (all key bindings), `SaveManager` (JSON slots in `user://saves/`, F5/F9, yearly autosave; loading reloads the world scene), `DevCapture`.
-- `scripts/world/` — 3D views of the sim. `world_root.gd` builds the scene tree in code; `world_space.gd` holds the tile ↔ world conventions.
+- `scripts/autoload/` — `SimClock` (pause/1×/2×/4×, 4 ticks/s, 3 ticks/day, 360 days/year), `CampaignState` (owns `sim`, steps it each day), `InputActions` (all key bindings), `SaveManager` (JSON slots in `user://saves/`, F5/F9, silent yearly autosave; loading reloads the world scene), `KingList` (finished reigns in `user://king_list.json`), `DevCapture`.
+- `scripts/world/` — 3D views of the sim. `world_root.gd` builds the scene tree in code; `world_space.gd` holds the tile ↔ world conventions. `citizen_view.gd` (MultiMesh villagers, garrison, `traffic_view.gd` river barges) is cosmetic; its testable logic is in `citizen_logic.gd` / `traffic_logic.gd`.
 - `scripts/voxel/` — procedural voxel model builder and models (no external art assets).
-- `scripts/ui/` — HUD and modals (`game_ui.gd` is the entry point; `ui_theme.gd` holds the theme, `clay_modal.gd` the reusable narrative modal). Building and tool hotkeys are defined next to their dock entries in `build_dock.gd`; global bindings live in `InputActions`.
-- `data/*.json` — data-driven content, loaded through `scripts/sim/content_db.gd`: `buildings`, `balance` (economy tuning), `deities`, `decrees`, `techs`, `events` (timeline, acts, endings, Deluge curve), `petitions/*.json`. `tests/test_content.gd` validates every key, id and flag reference, so new content keys must be registered in `conditions.gd`.
+- `scripts/ui/` — HUD and modals (`game_ui.gd` is the entry point; `ui_theme.gd` holds the theme, `clay_modal.gd` the reusable narrative modal). Building and tool hotkeys are defined next to their dock entries in `build_dock.gd`; global bindings live in `InputActions`. Strategy screens (`decree_book.gd` F1, `edubba_screen.gd` F2, `chronicle_screen.gd` F3, `system_menu.gd` F10 / Esc) share `screen_panel.gd` and `pause_lock.gd`; `main_menu.gd`, `new_reign_flow.gd`, `stele_screen.gd` and `king_list_screen.gd` cover the campaign start and end.
+- `data/*.json` — data-driven content, loaded through `scripts/sim/content_db.gd`: `buildings`, `balance` (economy tuning), `units` (army and combat tuning), `region` (cities, contracts, destinations), `deities`, `decrees`, `techs`, `events` (timeline, acts, endings, Deluge curve), `petitions/*.json`. `tests/test_content.gd` validates every key, id and flag reference, so new content keys must be registered in `conditions.gd`.
 - `tests/` — headless tests (`extends "res://tests/test_case.gd"`), visual demo scenes in `tests/visual/`.
 
 ## Conventions
@@ -89,3 +93,5 @@ Petitions, decrees, techs and events express outcomes as data consumed by `sim.a
   "modifiers": {"decree_corvee": {"kiln_output_mult": 1.25, "unrest_base_add": 12}},
   "notice": "short HUD message", "chronicle": "line for the Clay Chronicle" }
 ```
+
+Extended keys handled by `conditions.gd` include `raid` (story battle spec), `relations` (`{"ur": -15, "downstream": 5}`) and `contract` (`{city, kind, days, free}`); conditions include `min_relation` / `max_relation` and `contracts_all` / `contracts_none` (`"kish:non_aggression"`).

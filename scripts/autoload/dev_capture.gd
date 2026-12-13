@@ -29,6 +29,8 @@ func _ready() -> void:
 	if _shot_path == "":
 		set_process(false)
 		return
+	# Capture runs must not overwrite the player's autosave slot.
+	SaveManager.autosave_enabled = false
 	await get_tree().process_frame
 	var sim = CampaignState.sim
 	var ruler = null

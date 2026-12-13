@@ -265,6 +265,14 @@ func test_placement_warnings() -> void:
 		check(text.contains("year %d" % years[limit]), "%s on low ground: %s" % [type, text])
 		_level_block(sim, 2, 10, 4, 4, limit + 1)
 		check_eq(sim.placement_warning(type, marsh.x, marsh.y), "", "%s on the terraces needs no caution" % type)
+	# Once the Deluge is foretold, every terrace it will reach gets a caution.
+	_level_block(sim, 2, 10, 4, 4, need - 1)
+	sim.flags["deluge_warned"] = true
+	var foretold := sim.placement_warning(&"granary", 2, 10)
+	check(foretold.contains("year %d" % years[need - 1]) and foretold.contains("elevation %d+" % need), "foretold: %s" % foretold)
+	_level_block(sim, 2, 10, 4, 4, need)
+	check_eq(sim.placement_warning(&"granary", 2, 10), "", "the high mound stays dry")
+	sim.flags.erase("deluge_warned")
 	_level_block(sim, 2, 10, 4, 4, 0)
 	check_eq(sim.placement_warning(&"rampart", 2, 10), "", "walls belong on low ground")
 	check_eq(sim.placement_warning(&"house", -3, 10), "", "outside the basin")

@@ -9,6 +9,7 @@ const BuildingView := preload("res://scripts/world/building_view.gd")
 const SceneryView := preload("res://scripts/world/scenery_view.gd")
 const CitizenView := preload("res://scripts/world/citizen_view.gd")
 const GameUI := preload("res://scripts/ui/game_ui.gd")
+const UISession := preload("res://scripts/ui/ui_session.gd")
 const MapGenerator := preload("res://scripts/sim/map_generator.gd")
 const WorldSpace := preload("res://scripts/world/world_space.gd")
 
@@ -25,7 +26,8 @@ var ui: GameUI
 func _ready() -> void:
 	sim = CampaignState.sim
 	if sim == null:
-		sim = CampaignState.new_campaign(_seed_from_args())
+		var launch := UISession.parse_launch_args(OS.get_cmdline_user_args())
+		sim = CampaignState.new_campaign(int(launch["seed"]), launch["deity"], launch["map"])
 
 	atmosphere = Atmosphere.new()
 	atmosphere.name = "Atmosphere"
@@ -67,9 +69,3 @@ func _ready() -> void:
 	add_child(ui)
 	ui.setup(self)
 
-
-func _seed_from_args() -> int:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--seed="):
-			return int(arg.trim_prefix("--seed="))
-	return 1

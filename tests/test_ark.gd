@@ -105,7 +105,9 @@ func test_placement_needs_the_teaching_a_bank_and_low_ground() -> void:
 	var rot: int = slip[2]
 	check(sim.grid.elevation_at(x, y) <= 2, "slips are low")
 
+	check(sim.ark_free_slips() > 0, "free slips are counted for the build menu")
 	sim.flags.erase("ark_unlocked")
+	check_eq(sim.ark_free_slips(), 0, "none before the teaching")
 	var locked: Dictionary = sim.check_placement(BARGE, x, y, rot, false)
 	check(not locked["ok"], "not before Ark Hull Waterproofing")
 	check_eq(locked["reason"], String(_def()["placement"]["requires_text"]))
@@ -144,6 +146,7 @@ func test_placement_needs_the_teaching_a_bank_and_low_ground() -> void:
 	check_eq(Ark.barge(sim), b)
 	var again := _slip(sim)
 	check(again.is_empty(), "only one barge")
+	check_eq(sim.ark_free_slips(), 0, "no slip is wanted once she is laid down")
 	_stock(sim)
 	var second: Dictionary = sim.can_place(BARGE, x + 8, y, rot) if x + 14 < BasinGrid.SIZE else {"ok": false}
 	check(not second["ok"])
